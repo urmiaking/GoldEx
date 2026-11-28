@@ -1,0 +1,150 @@
+/* Standalone calculator layout on the shared GoldEx workspace. */
+.goldex-mini-shell .goldex-main-content { padding-inline: clamp(18px, 3vw, 44px); }
+.mini-page { width: 100%; max-width: 1240px; margin-inline: auto; }
+.goldex-mini-shell .gex-topbar { padding-inline-end: 226px; }
+.mini-live-rate {
+    position: fixed;
+    z-index: calc(var(--mud-zindex-drawer) - 2);
+    inset-inline-end: 20px;
+    inset-block-start: calc(env(safe-area-inset-top, 0px) + (var(--gex-appbar-height) - 36px) / 2);
+    width: 196px;
+}
+.mini-rate {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 10px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 10px;
+    background: var(--mud-palette-background);
+    color: var(--mud-palette-text-secondary);
+    font: inherit;
+    font-size: 11px;
+    white-space: nowrap;
+}
+button.mini-rate { cursor: pointer; }
+button.mini-rate:hover { background: rgba(var(--mud-palette-primary-rgb), .08); }
+.mini-rate .gex-shell-icon { width: 15px; height: 15px; }
+.mini-rate-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--mud-palette-success); }
+.mini-rate-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mini-rate-value { color: var(--mud-palette-text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.mini-rate-unit { flex: none; }
+
+.mini-page .gex-calculator-tab { text-decoration: none; }
+.mini-page .gex-calculator-tab:hover { color: var(--mud-palette-primary); }
+.mini-page .gex-calculator-context h1 {
+    margin: 0;
+    color: var(--mud-palette-text-primary);
+    font-size: clamp(16px, 2vw, 20px);
+    font-weight: 600;
+    line-height: 1.55;
+}
+.mini-tool-panel { min-width: 0; padding: 8px; }
+.mini-tool-panel > :is(.mud-card, .mud-table) {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.mini-tool-panel > .mud-expansion-panels {
+    margin: 12px clamp(4px, 2vw, 16px) 8px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 14px;
+    box-shadow: none;
+}
+.mini-tool-panel .mud-table-container {
+    height: auto;
+    max-height: max(260px, calc(var(--gex-viewport-height) - var(--gex-content-offset) - 255px));
+}
+.mini-page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.mini-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 7px 12px;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 10px;
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+.mini-action:hover { background: rgba(var(--mud-palette-primary-rgb), .075); color: var(--mud-palette-primary); }
+.mini-action .gex-shell-icon { width: 17px; height: 17px; }
+.mini-invoice-signin { display: grid; justify-items: center; gap: 12px; padding: 32px 16px; text-align: center; }
+.mini-invoice-signin > .gex-shell-icon { color: var(--mud-palette-primary); }
+.mini-invoice-signin p { margin: 0; }
+
+.mini-about { display: grid; gap: 16px; }
+.mini-about-section { padding: clamp(14px, 3vw, 24px); }
+.mini-about h1, .mini-about h2, .mini-about h3 { margin: 0; font-weight: 600; line-height: 1.6; }
+.mini-about h1 { font-size: clamp(20px, 3vw, 26px); }
+.mini-about h2 { font-size: 17px; }
+.mini-about h3 { font-size: 14px; }
+.mini-about p { margin: 7px 0 0; max-width: 76ch; color: var(--mud-palette-text-secondary); font-size: 13px; line-height: 1.85; }
+.mini-about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 10px; margin-block-start: 12px; }
+.mini-about-grid article { padding: 14px; border: 1px solid var(--mud-palette-lines-default); border-radius: 12px; }
+.mini-about-grid article > .gex-shell-icon { width: 20px; height: 20px; margin-block-end: 8px; color: var(--mud-palette-primary); }
+.mini-about .mini-page-actions { margin-block: 14px 10px; }
+
+.mini-history-list {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    min-height: 0;
+    margin: 0;
+    padding: 14px 14px max(14px, env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+}
+.mini-history-list li { min-width: 0; padding: 12px; border: 1px solid var(--mud-palette-lines-default); border-radius: 12px; overflow-wrap: anywhere; }
+.mini-history-list h3 { margin: 8px 0 4px; font-size: 14px; font-weight: 600; }
+.mini-history-list p { margin: 0; color: var(--mud-palette-text-secondary); font-size: 12px; }
+.mini-history-meta, .mini-history-result { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--mud-palette-text-secondary); font-size: 12px; }
+.mini-history-result { margin-block-start: 10px; padding-block-start: 8px; border-block-start: 1px solid var(--mud-palette-lines-default); }
+.mini-history-result bdi { color: var(--mud-palette-primary); font-weight: 600; }
+
+@media (max-width: 959.98px) {
+    .goldex-mini-shell .goldex-main-content { padding-inline: clamp(10px, 2.5vw, 24px); }
+    .goldex-mini-shell .gex-topbar { padding-inline-end: 12px; }
+    .mini-route-bar { padding-inline-end: 184px; }
+    .goldex-mini-shell .gex-sidebar > .gex-shell-brand .brand-text { font-size: clamp(15px, 5.4vw, 22px); }
+    .mini-live-rate {
+        inset-inline-end: 10px;
+        inset-block-start: calc(env(safe-area-inset-top, 0px) + var(--gex-appbar-height) + 5px);
+        max-width: 164px;
+        z-index: calc(var(--mud-zindex-drawer) - 3);
+    }
+}
+@media (max-width: 599.98px) {
+    .mini-route-bar { padding-inline-start: 6px; }
+    .mini-route-bar .gex-route-trail-item:not(.is-current), .mini-route-bar .gex-route-trail-separator { display: none; }
+    .mini-topbar .gex-shell-brand--compact strong { font-size: clamp(13px, 4vw, 17px); }
+    .mini-page .gex-calculator-context { flex-wrap: wrap; }
+    .mini-page .gex-calculator-context .mini-page-actions { flex-basis: 100%; }
+    .mini-tool-panel { padding: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .goldex-mini-shell .brand-text { animation: none; }
+}
+
+.mini-breakdown-card { border: 1px solid var(--mud-palette-lines-default); border-radius: 12px; }
+.calc-breakdown-bar {
+    display: flex;
+    height: 10px;
+    margin-block: 12px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--mud-palette-background);
+}
+.calc-breakdown-gold { background: #f59e0b; }
+.calc-breakdown-wage { background: #3b82f6; }
+.calc-breakdown-profit { background: #10b981; }
+.calc-breakdown-tax { background: #ef4444; }
+.calc-breakdown-stone { background: #8b5cf6; }

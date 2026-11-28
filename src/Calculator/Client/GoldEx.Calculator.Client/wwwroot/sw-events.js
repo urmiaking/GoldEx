@@ -1,12 +1,15 @@
 ﻿window.swEvents = {
-    startListening: function () {
+    startListening: function (blazorReady) {
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
                 .then(reg => {
-                    reg.addEventListener('updatefound', () => {
+                    reg.addEventListener('updatefound', async () => {
                         const installingWorker = reg.installing;
                         if (installingWorker) {
-                            DotNet.invokeMethodAsync('GoldEx.Client.Components', 'OnServiceWorkerInstalling');
+                            try {
+                                await blazorReady;
+                                await DotNet.invokeMethodAsync('GoldEx.Client.Components', 'OnServiceWorkerInstalling');
+                            } catch { /* The update can proceed without the optional toast. */ }
                         }
                     });
                 });

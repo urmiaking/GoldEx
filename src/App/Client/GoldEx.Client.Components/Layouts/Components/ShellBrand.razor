@@ -1,8 +1,12 @@
-<a class="gex-shell-brand @(Compact ? "gex-shell-brand--compact" : null)" href="@ClientRoutes.Home.Index" aria-label="GoldEx، صفحه اصلی">
-    <span class="gex-shell-brand-mark" aria-hidden="true"><img src="/apple-touch-icon-180x180.png" alt="" width="180" height="180" /></span>
-    <span class="gex-shell-brand-copy"><strong class="brand-text" lang="en" dir="ltr">GoldEx</strong>@if (!Compact) { <small>مدیریت طلا و جواهر</small> }</span>
+<a class="gex-shell-brand @(Compact ? "gex-shell-brand--compact" : null)" href="@ClientRoutes.Home.Index" aria-label="@($"{Name}، صفحه اصلی")" @onclick="OnNavigate">
+    <span class="gex-shell-brand-mark" aria-hidden="true"><img src="@IconPath" alt="" width="180" height="180" /></span>
+    <span class="gex-shell-brand-copy"><strong class="brand-text" lang="en" dir="ltr">@Name</strong>@if (!Compact) { <small>@Description</small> }</span>
 </a>
 
 @code {
     [Parameter] public bool Compact { get; set; }
+    [Parameter] public string Name { get; set; } = "GoldEx";
+    [Parameter] public string Description { get; set; } = "مدیریت طلا و جواهر";
+    [Parameter] public string IconPath { get; set; } = "/apple-touch-icon-180x180.png";
+    [Parameter] public EventCallback OnNavigate { get; set; }
 }

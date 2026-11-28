@@ -1,0 +1,22 @@
+<section class="gex-calculator-workspace mini-calculator" aria-labelledby="mini-calculator-title">
+    <CalculatorSegmentedNav />
+    <header class="gex-calculator-context">
+        <span class="gex-calculator-context-icon"><ShellIcon Name="@Icon" /></span>
+        <div>
+            <h1 id="mini-calculator-title">@Title</h1>
+            <p>@Description</p>
+        </div>
+        @Actions
+    </header>
+    <div class="mini-tool-panel">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Icon { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

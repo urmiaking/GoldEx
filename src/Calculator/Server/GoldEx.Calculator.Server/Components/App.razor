@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 
 <head>
     <meta charset="utf-8" />
@@ -11,9 +11,10 @@
     <link rel="stylesheet" href="@Assets["css/lib/bootstrap/dist/css/bootstrap.min.css"]" />
     <link rel="stylesheet" href="@Assets["css/app.css"]" />
     <link rel="stylesheet" href="@Assets["css/quick-invoice-fab.css"]" />
-    <link rel="stylesheet" href="@Assets["css/calculator-luxury.css"]" />
     <link rel="stylesheet" href="@Assets["GoldEx.Calculator.Server.styles.css"]" />
     <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+    <link rel="stylesheet" href="_content/GoldEx.Client.Components/css/appearance.css" />
+    <link rel="stylesheet" href="css/mini-workspace.css" />
 
     <ImportMap />
 
@@ -35,12 +36,12 @@
     <script src="_framework/blazor.web.js" autostart="false"></script>
 
     <script>
-        Blazor.start({
+        const goldexMiniReady = Blazor.start({
             webAssembly: {}
         });
     </script>
 
     <script src="sw-events.js"></script>
-    <script>swEvents.startListening();</script>
+    <script>swEvents.startListening(goldexMiniReady);</script>
 </body>
 </html>

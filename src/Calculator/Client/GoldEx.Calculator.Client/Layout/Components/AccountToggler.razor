@@ -1,56 +1,27 @@
 @using GoldEx.Shared.Routings
-@using ClientRoutes = GoldEx.Shared.Routings.ClientRoutes
+@using AccountRoutes = GoldEx.Shared.Routings.ClientRoutes.Accounts
 
-@inherits GoldExComponentBase
-
-@if (_loggedIn)
-{
-    <MudTooltip Text="خروج از حساب کاربری" Arrow="true">
-        <MudIconButton Icon="@Icons.Material.Filled.Logout"
-                       Color="Color.Inherit"
-                       Title="خروج از حساب"
-                       Href="@ApiUrls.Account.Logout(_currentUrl)" />
-    </MudTooltip>
-}
-else
-{
-    <MudTooltip Text="ورود به حساب کاربری" Arrow="true">
-        <MudIconButton Icon="@Icons.Material.Filled.Login"
-                       Color="Color.Inherit"
-                       Title="ورود به حساب"
-                       Href="@ClientRoutes.Accounts.Login" />
-    </MudTooltip>
-}
+<div class="gex-sidebar-identity">
+    <AuthorizeView>
+        <Authorized>
+            <div class="gex-identity-link">
+                <span class="gex-avatar"><ShellIcon Name="user" /></span>
+                <span class="gex-identity-copy"><strong>@(context.User.Identity?.Name ?? "حساب کاربری")</strong></span>
+            </div>
+            <a href="@ApiUrls.Account.Logout(ReturnUrl)" data-enhance-nav="false"
+               class="gex-icon-button gex-signout" title="خروج" aria-label="خروج از حساب">
+                <ShellIcon Name="log-out" /><span class="gex-signout-label">خروج از حساب</span>
+            </a>
+        </Authorized>
+        <NotAuthorized>
+            <a href="@AccountRoutes.Login" class="gex-identity-link" aria-label="ورود به حساب">
+                <span class="gex-avatar"><ShellIcon Name="user" /></span>
+                <span class="gex-identity-copy"><strong>ورود به حساب</strong></span>
+            </a>
+        </NotAuthorized>
+    </AuthorizeView>
+</div>
 
 @code {
-    private bool _loggedIn;
-    private string? _currentUrl;
-
-    [Parameter] public string? Class { get; set; }
-
-    protected override async Task OnInitializedAsync()
-    {
-        _loggedIn = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated is true;
-
-        AuthenticationStateProvider.AuthenticationStateChanged += async (task) =>
-        {
-            var authState = await task;
-            _loggedIn = authState.User.Identity?.IsAuthenticated is true;
-            StateHasChanged();
-        };
-
-        await base.OnInitializedAsync();
-    }
-
-    protected override void OnInitialized()
-    {
-        _currentUrl = Navigation.ToBaseRelativePath(Navigation.Uri);
-        Navigation.LocationChanged += OnLocationChanged;
-    }
-
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        _currentUrl = Navigation.ToBaseRelativePath(e.Location);
-        StateHasChanged();
-    }
+    [Parameter] public string? ReturnUrl { get; set; }
 }

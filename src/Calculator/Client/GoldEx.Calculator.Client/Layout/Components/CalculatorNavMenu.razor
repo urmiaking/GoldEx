@@ -1,0 +1,16 @@
+<nav class="gex-navigation-menu" aria-label="بخش‌های گلدکس مینی">
+    @foreach (var tool in MiniNavigation.Tools)
+    {
+        <CalculatorToolLink href="@tool.Href" Match="NavLinkMatch.All" @onclick="OnNavigate">
+            <ShellIcon Name="@tool.Icon" /><span>@tool.Label</span>
+        </CalculatorToolLink>
+    }
+    <AuthorizeView>
+        <NavLink href="@MiniNavigation.Invoices.Href" Match="NavLinkMatch.All" @onclick="OnNavigate"><ShellIcon Name="file" /><span>فاکتورها</span></NavLink>
+    </AuthorizeView>
+    <NavLink href="@MiniNavigation.About.Href" Match="NavLinkMatch.All" @onclick="OnNavigate"><ShellIcon Name="info" /><span>درباره ما</span></NavLink>
+</nav>
+
+@code {
+    [Parameter] public EventCallback OnNavigate { get; set; }
+}

@@ -19,7 +19,7 @@ public sealed class ThemeService(ILocalStorageService localStorage, IJSRuntime j
     public bool IsChanging { get; private set; }
     public event Func<Task>? OnAppearanceChanged;
 
-    // Compatibility for the standalone calculator, which does not host the animated app shell.
+    // Compatibility for callers without a source element for the appearance transition.
     public void ToggleMode() => _ = ToggleLegacyModeAsync();
 
     private async Task ToggleLegacyModeAsync()
@@ -83,7 +83,6 @@ public sealed class ThemeService(ILocalStorageService localStorage, IJSRuntime j
 
     public async Task LoadSettingsAsync()
     {
-        if (!OperatingSystem.IsBrowser()) return;
         try
         {
             var palette = await localStorage.GetItemAsStringAsync(LocalStorageKeys.SelectedPalette);

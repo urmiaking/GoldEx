@@ -14,9 +14,6 @@ public class CalculationHistoryStore(ILocalStorageService localStorage)
     {
         try
         {
-            if (!OperatingSystem.IsBrowser())
-                return [];
-
             return await localStorage.GetItemAsync<List<CalculationHistoryItem>>(StorageKey) ?? [];
         }
         catch
@@ -37,11 +34,7 @@ public class CalculationHistoryStore(ILocalStorageService localStorage)
                 list = list.Take(MaxItems).ToList();
             }
 
-            if (OperatingSystem.IsBrowser())
-            {
-                await localStorage.SetItemAsync(StorageKey, list);
-            }
-
+            await localStorage.SetItemAsync(StorageKey, list);
             Changed?.Invoke(this, EventArgs.Empty);
         }
         catch
@@ -54,10 +47,7 @@ public class CalculationHistoryStore(ILocalStorageService localStorage)
     {
         try
         {
-            if (OperatingSystem.IsBrowser())
-            {
-                await localStorage.RemoveItemAsync(StorageKey);
-            }
+            await localStorage.RemoveItemAsync(StorageKey);
 
             Changed?.Invoke(this, EventArgs.Empty);
         }

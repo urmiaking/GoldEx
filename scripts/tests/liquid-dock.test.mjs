@@ -5,7 +5,7 @@ import {test} from 'node:test';
 
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const js=read('src/App/Client/GoldEx.Client.Components/wwwroot/js/liquid-dock.js');
-const css=read('src/App/Server/GoldEx.Server/wwwroot/css/appearance.css');
+const css=read('src/App/Client/GoldEx.Client.Components/wwwroot/css/appearance.css');
 const appbar=read('src/App/Client/GoldEx.Client.Components/Layouts/Components/AppBar.razor');
 const drawer=read('src/App/Client/GoldEx.Client.Components/Layouts/Components/Drawer.razor');
 

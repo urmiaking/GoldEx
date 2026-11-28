@@ -31,7 +31,7 @@ test('all, inside, outside vitrine options remain confined to Product with reset
   assert.match(directory, /_vitrineFilter = ItemType is ItemType.Product \? result.VitrineFilter : null/);
 });
 test('inventory, invoice, customer date-range icons use a shared leading RTL adornment', () => {
-  const css = read('Server/GoldEx.Server/wwwroot/css/appearance.css');
+  const css = read('Client/GoldEx.Client.Components/wwwroot/css/appearance.css');
   for(const path of [
     'Client/GoldEx.Client/Pages/InventoryStocks/Components/InventoryDirectoryFiltersDialog.razor',
     'Client/GoldEx.Client/Pages/Customers/Components/CustomerFiltersDialog.razor',

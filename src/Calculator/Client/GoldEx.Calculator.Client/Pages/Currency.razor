@@ -1,16 +1,7 @@
 @attribute [Route(ClientRoutes.Calculator.Currency)]
 
-<PageTitle>مبدل ارز</PageTitle>
+<PageTitle>تبدیل ارز | گلدکس مینی</PageTitle>
 
-<div class="container">
-    <div class="row">
-        <div class="col-md-12 text-center">
-            <MudText Typo="Typo.h4" Class="mb-2 mt-4">مبدل ارز</MudText>
-            <MudText Typo="Typo.body1">با دریافت نرخ لحظه ای تمامی ارزها</MudText>
-        </div>
-    </div>
-
-    <CalculatorSegmentedNav />
-
-    <CurrencyExchange Class="mt-2" Elevation="24"></CurrencyExchange>
-</div>
+<CalculatorWorkspace Title="تبدیل ارز" Description="تبدیل مبالغ با نرخ لحظه‌ای ارزها" Icon="wallet">
+    <CurrencyExchange Elevation="0" />
+</CalculatorWorkspace>

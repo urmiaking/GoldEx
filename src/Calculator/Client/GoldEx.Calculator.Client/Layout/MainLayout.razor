@@ -1,45 +1,52 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @layout BaseLayout
-@using GoldEx.Calculator.Client.Components
 @inject NavigationManager Navigation
 
-<MudLayout>
-    <CalcAppBar @bind-DrawerOpen="_drawerOpen" OnToggleHistory="() => _historyDrawerOpen = !_historyDrawerOpen" />
-    <CalcDrawer @bind-IsDrawerOpen="_drawerOpen" />
+<div class="goldex-shell goldex-mini-shell" dir="rtl">
+    <a class="gex-skip-link" href="#gex-main-content">رفتن به محتوای اصلی</a>
+    <Drawer @ref="_navigation" @bind-IsDrawerOpen="_drawerOpen">
+        <BrandContent>
+            <ShellBrand Name="GoldEx Mini" Description="محاسبه و فاکتور طلا" IconPath="@MiniNavigation.IconPath" OnNavigate="CloseDrawerAsync" />
+        </BrandContent>
+        <NavigationContent>
+            <CalculatorNavMenu OnNavigate="CloseDrawerAsync" />
+        </NavigationContent>
+        <FooterContent>
+            <AccountToggler ReturnUrl="@Navigation.ToBaseRelativePath(Navigation.Uri)" />
+        </FooterContent>
+    </Drawer>
+    <div class="gex-workspace">
+        <CalcAppBar @bind-DrawerOpen="_drawerOpen" Current="@MiniNavigation.GetCurrent(Navigation)" OnOpenHistory="OpenHistoryAsync" />
+        <main id="gex-main-content" class="goldex-main-content" tabindex="-1">
+            <div class="goldex-page-container mini-page">
+                @Body
+            </div>
+        </main>
+        <QuickInvoiceFloatingFab />
+    </div>
+    <CalculatorMobileNav />
+    <PalettePicker />
+    <CalculationHistoryDrawer @ref="_history" />
+</div>
 
-    <MudMainContent Class="mt-12 mb-sm-4 mb-20 pa-md-4 py-3">
-        <div class="px-2 px-md-4 calc-page-container page-transition" @key="Navigation.Uri">
-            @Body
-        </div>
-        <MobileNav Class="d-sm-none d-block" />
-    </MudMainContent>
-
-    <QuickInvoiceFloatingFab />
-    <CalculationHistoryDrawer @bind-IsOpen="_historyDrawerOpen" />
-</MudLayout>
-
-@code
-{
+@code {
     private bool _drawerOpen;
-    private bool _historyDrawerOpen;
+    private Drawer? _navigation;
+    private CalculationHistoryDrawer? _history;
 
-    protected override void OnInitialized()
-    {
-        Navigation.LocationChanged += OnLocationChanged;
-    }
+    protected override void OnInitialized() => Navigation.LocationChanged += LocationChanged;
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        if (_drawerOpen)
-        {
-            _drawerOpen = false;
-        }
-        _ = InvokeAsync(StateHasChanged);
-    }
+    private Task CloseDrawerAsync() => _navigation?.CloseAsync() ?? Task.CompletedTask;
+    private Task OpenHistoryAsync() => _history?.OpenAsync() ?? Task.CompletedTask;
 
-    public void Dispose()
+    private void LocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(async () =>
     {
-        Navigation.LocationChanged -= OnLocationChanged;
-    }
+        await CloseDrawerAsync();
+        if (_history is not null)
+            await _history.CloseAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => Navigation.LocationChanged -= LocationChanged;
 }

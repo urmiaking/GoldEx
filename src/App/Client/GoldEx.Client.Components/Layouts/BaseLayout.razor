@@ -36,7 +36,8 @@ else
         _staticToastService = ToastService;
         if (!StoreContext.IsCustomDomain)
         {
-            await ThemeService.LoadSettingsAsync();
+            if (OperatingSystem.IsBrowser())
+                await ThemeService.LoadSettingsAsync();
             ThemeService.OnAppearanceChanged += RenderAppearanceAsync;
         }
         await base.OnInitializedAsync();
@@ -56,6 +57,12 @@ else
         _appearanceRendered = null;
         if (firstRender && !StoreContext.IsCustomDomain)
         {
+            if (!OperatingSystem.IsBrowser())
+            {
+                // Interactive Server can read browser storage only after prerendering.
+                await ThemeService.LoadSettingsAsync();
+                await RenderAppearanceAsync();
+            }
             try { await ThemeService.SyncBrowserAsync(); }
             catch (JSException) { /* Browser metadata must not prevent the app from starting. */ }
             try { await JSRuntime.InvokeVoidAsync("GoldEx.removeSplash"); }

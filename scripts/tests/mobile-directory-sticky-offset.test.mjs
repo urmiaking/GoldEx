@@ -14,7 +14,7 @@ const directoryStyles = [
 ];
 
 test('directory sticky offset includes the 46px mobile breadcrumb and preserves desktop offset', () => {
-    const css = source('src/App/Server/GoldEx.Server/wwwroot/css/appearance.css');
+    const css = source('src/App/Client/GoldEx.Client.Components/wwwroot/css/appearance.css');
     assert.match(css, /--gex-directory-sticky-top:\s*calc\(var\(--gex-appbar-height\) \+ env\(safe-area-inset-top, 0px\) \+ 8px\)/);
     assert.match(css, /@media \(max-width: 959\.98px\) \{\s*\.goldex-shell \{\s*--gex-mobile-crumb-height: 46px;[\s\S]*?--gex-directory-sticky-top:\s*calc\(var\(--gex-appbar-height\) \+ var\(--gex-mobile-crumb-height\) \+ env\(safe-area-inset-top, 0px\) \+ 8px\)/);
     assert.match(css, /top: calc\(var\(--gex-appbar-height\) \+ env\(safe-area-inset-top, 0px\)\);\s*inset-inline: 0; height: var\(--gex-mobile-crumb-height\)/);

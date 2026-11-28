@@ -29,7 +29,7 @@ Enterprise `appearance.css` also retains a restrained highlight on enabled prima
 
 `AppearanceControls.razor` supplies accessible native buttons and a native palette popover, reused in AppBar and Profile. Each palette preview shows both light and dark colors. `IsChanging` prevents overlapping changes across both instances.
 
-The JS module is a Razor class-library asset at `_content/GoldEx.Client.Components/js/appearance.js`. Keep it in the shared component project: the standalone Calculator also uses the shared `BaseLayout` and `IThemeService`. Server-only placement would break its initial browser synchronization. The legacy synchronous `ToggleMode()` entry point remains for its existing toggler.
+The JS module is a Razor class-library asset at `_content/GoldEx.Client.Components/js/appearance.js`. Keep it in the shared component project: the standalone Calculator also uses the shared `BaseLayout` and `IThemeService`. Server-only placement would break its initial browser synchronization. Both workspace headers use `AppearanceControls` to update the shared theme.
 
 For explicit enterprise changes, the module starts one root View Transition and calls `ThemeService.ApplyAppearanceAsync` through a .NET object reference. The `OnAppearanceChanged` asynchronous event lets BaseLayout acknowledge `OnAfterRenderAsync` before capturing the new MudThemeProvider stylesheet. Do not replace this acknowledgement with an arbitrary delay or remount the route to force an update.
 
@@ -55,7 +55,7 @@ The shared RCL `navigation.js`, adapted from Mkx, traps Tab/Shift+Tab in the mob
 
 Notifications are mounted at shell root instead of inside the header stacking context. The native notification button opens the Mkx-style native notification dialog and receives its unread count. Browser modality handles focus containment; closed dialog content cannot receive focus. The bottom bar sits below the header, menu scrim and notifications; authenticated destinations are Home, Calculator, Quick Create (raised central plus button), Customers and Invoices. Inventory is reachable from the sidebar. Guests see Home, Calculator, Login and About. The notification center now keeps read/dismiss state per user; existing SMS actions remain explicit.
 
-Enterprise `appearance.css` is loaded after MudBlazor CSS and excluded from public vitrine pages. The standalone Calculator keeps its own layout and menus. The shared appearance module and legacy theme entry points remain compatible.
+Both workspaces load the shared `_content/GoldEx.Client.Components/css/appearance.css` after MudBlazor CSS. GoldEx Mini supplies its own routes, branded header and account links to the shared native navigation. Its mobile bottom bar shows the four calculator shortcuts and adds فاکتورها after sign-in. The Mini toolbar includes the live price ticker and the calculation history drawer. Public vitrine uses its dedicated stylesheet.
 
 ## Floating left-edge palette
 
@@ -65,7 +65,7 @@ The tab stays attached to physical `left: 0`, with Mkx's rounded edge shape and 
 
 The shared RCL `js/palette-picker.js`, adapted from Mkx, supports mouse/pen dragging, touch dragging without page scrolling or ghost clicks, and ArrowUp/ArrowDown/Home/End keyboard positioning. A normalized fraction is persisted under `GoldEx.PickerPosition`; invalid values or blocked storage fall back safely. Header/bottom-nav bounds and the visual viewport keep the tab and sheet reachable after resizing or opening the keyboard. Route navigation closes the sheet; disposal clears pointer/touch, popover and viewport listeners. The picker remains visible on mobile, with no hide action depending on the removed NavMenu palette.
 
-The floating tab sits below navigation/notification overlays. Opening mobile navigation closes its top-layer popover and makes the floating widget inert alongside the workspace. Public vitrine and standalone Calculator retain their independent shells.
+The floating tab sits below navigation/notification overlays. Opening mobile navigation closes its top-layer popover and makes the floating widget inert alongside the workspace. GoldEx Mini mounts the same floating palette. Public vitrine retains its separate appearance.
 
 ## Mobile quick-create menu and wordmark
 
@@ -114,7 +114,7 @@ The header avatar now links directly to the existing `/user-accounts` management
 
 The calculator's six tools now share a workspace frame based on MeetFlow's Organization tabs: line icons, readable labels, a primary-colored bottom indicator and a small selected-tool title/description area connecting the tabbar to its content. The user clarified that the tabs themselves must be native, so the former MudTabs/MudTabPanel implementation has been removed. Native buttons and hidden tabpanel containers provide ARIA relationships; shared calculator-tabs.js handles roving focus, manual keyboard activation and physical-direction overflow arrows. Only the selected tool component is instantiated, retaining the prior inactive-tool disposal behavior without initializing all six tools upfront.
 
-Enterprise appearance.css scopes the styling to `.gex-calculator-*`. Only each tool's direct outer card loses its separate border/shadow, so the content joins the frame; nested result cards and existing editor/popover styles remain intact. Phone layouts use native horizontal scrolling and 44px physical left/right controls. Arrow clicks only scroll; they never change the selected tool. Edge states are measured from bounding rectangles, avoiding RTL scroll-offset ambiguity. Reduced motion removes the small selection/content animations. The public/authenticated visibility split, Smart Tray query aliases, help context and embedded Home calculator behavior remain unchanged. No calculation formulas or API logic changed.
+Shared appearance.css scopes the styling to `.gex-calculator-*`. Only each tool's direct outer card loses its separate border/shadow, so the content joins the frame; nested result cards and existing editor/popover styles remain intact. Phone layouts use native horizontal scrolling and 44px physical left/right controls. Arrow clicks only scroll; they never change the selected tool. Edge states are measured from bounding rectangles, avoiding RTL scroll-offset ambiguity. Reduced motion removes the small selection/content animations. The public/authenticated visibility split, Smart Tray query aliases, help context and embedded Home calculator behavior remain unchanged. No calculation formulas or API logic changed.
 
 Verification: checked installed MudBlazor 9.5.0 component metadata for TabContent, PrePanelContent and tab styling parameters, preserved all six tool components/auth boundaries in source, validated release JSON and checked the diff for whitespace errors. No automatic build or compiled-app visual verification was performed for these Razor/CSS-only changes, following AGENTS.md; the open running app needs recompilation to render the new markup.
 

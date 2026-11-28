@@ -4,28 +4,20 @@
 @if (_prices.Count > 0 && _currentIndex < _prices.Count)
 {
     var item = _prices[_currentIndex];
-    <div class="calc-appbar-ticker" @onclick="NextPrice" title="نرخ لحظه‌ای (برای مشاهده نرخ بعدی کلیک کنید)">
-        <div class="ticker-content" @key="_currentIndex">
-            <span class="ticker-title">@item.Title:</span>
-            <span class="ticker-value">@item.FormattedValue</span>
-            <span class="ticker-unit">@item.Unit</span>
-        </div>
-    </div>
+    <button type="button" class="mini-rate" @onclick="NextPrice" title="نمایش نرخ بعدی">
+        <span class="mini-rate-dot" aria-hidden="true"></span>
+        <span class="mini-rate-label">@item.Title</span>
+        <bdi class="mini-rate-value">@item.FormattedValue</bdi>
+        <span class="mini-rate-unit">@item.Unit</span>
+    </button>
 }
 else if (_isLoading)
 {
-    <div class="calc-appbar-ticker">
-        <div class="ticker-loading">
-            <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Inherit" Style="width: 12px; height: 12px;" />
-            <span style="font-size: 0.75rem;">دریافت نرخ‌ها...</span>
-        </div>
-    </div>
+    <span class="mini-rate">دریافت نرخ‌ها…</span>
 }
 else
 {
-    <div class="calc-appbar-ticker" @onclick="RefreshAsync" title="تلاش مجدد برای دریافت نرخ‌ها">
-        <div class="ticker-empty">
-            <span style="font-size: 0.75rem;">نرخ لحظه‌ای طلا</span>
-        </div>
-    </div>
+    <button type="button" class="mini-rate" @onclick="RefreshAsync" title="تلاش دوباره برای دریافت نرخ‌ها">
+        <ShellIcon Name="refresh" /><span>دریافت نرخ‌ها</span>
+    </button>
 }

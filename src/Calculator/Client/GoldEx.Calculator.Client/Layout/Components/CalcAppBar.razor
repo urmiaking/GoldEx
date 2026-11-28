@@ -1,36 +1,28 @@
-@using GoldEx.Calculator.Client.Components
-@using GoldEx.Calculator.Client.Layout.Components
-
-<MudAppBar Elevation="2" Dense="true" Gutters="false">
-    <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@DrawerToggle" Title="منو" Class="mr-1" />
-    
-    <a class="brand-text fs-5 mr-2 ml-3 d-none d-md-inline" href="https://goldexsoft.ir" target="_blank" style="text-decoration: none; font-weight: 800; color: inherit; letter-spacing: 0.5px;">GoldEx Mini</a>
-
-    <!-- نوار متحرک نرخ زنده درون اپ‌بار -->
-    <div class="d-flex flex-grow-1 justify-center align-center mx-2" style="min-width: 0;">
-        <LivePriceTicker />
+<header class="gex-topbar mini-topbar">
+    <button type="button" class="gex-icon-button gex-menu-toggle" aria-label="باز کردن منوی اصلی" aria-controls="gex-navigation"
+            aria-expanded="@DrawerOpen.ToString().ToLowerInvariant()" @onclick="ToggleMenuAsync"><ShellIcon Name="menu" /></button>
+    <a class="gex-desktop-mark" href="@ClientRoutes.Home.Index" aria-label="گلدکس مینی، صفحه اصلی">
+        <img src="@MiniNavigation.IconPath" width="180" height="180" alt="" />
+    </a>
+    <div class="gex-desktop-route-trail"><CalculatorRouteTrail Current="Current" /></div>
+    <a class="gex-desktop-wordmark brand-text" href="@ClientRoutes.Home.Index" lang="en" dir="ltr">GoldEx Mini</a>
+    <div class="gex-mobile-brand"><ShellBrand Compact="true" Name="GoldEx Mini" IconPath="@MiniNavigation.IconPath" /></div>
+    <div class="gex-topbar-actions">
+        <AppearanceControls ModeOnly="true" />
+        <button type="button" class="gex-icon-button" title="تاریخچه محاسبات" aria-label="تاریخچه محاسبات"
+                aria-haspopup="dialog" aria-controls="mini-history" @onclick="OnOpenHistory"><ShellIcon Name="history" /></button>
     </div>
+</header>
+<div class="gex-mobile-route-bar mini-route-bar">
+    <CalculatorRouteTrail Current="Current" />
+</div>
+<div class="mini-live-rate"><LivePriceTicker /></div>
 
-    <!-- دکمه‌های کنترلی با فاصله‌گذاری دقیق و یکدست -->
-    <div class="d-flex align-center">
-        <MudTooltip Text="تاریخچه محاسبات" Arrow="true">
-            <MudIconButton Icon="@Icons.Material.Filled.History" Color="Color.Inherit" OnClick="() => OnToggleHistory.InvokeAsync()" Title="تاریخچه محاسبات" />
-        </MudTooltip>
-
-        <AccountToggler />
-        <DarkModeToggler />
-    </div>
-</MudAppBar>
-
-@code
-{
-    [Parameter] public EventCallback<bool> DrawerOpenChanged { get; set; }
+@code {
     [Parameter] public bool DrawerOpen { get; set; }
-    [Parameter] public EventCallback OnToggleHistory { get; set; }
+    [Parameter] public EventCallback<bool> DrawerOpenChanged { get; set; }
+    [Parameter, EditorRequired] public MiniDestination Current { get; set; } = MiniNavigation.Gold;
+    [Parameter] public EventCallback OnOpenHistory { get; set; }
 
-    private void DrawerToggle()
-    {
-        DrawerOpen = !DrawerOpen;
-        DrawerOpenChanged.InvokeAsync(DrawerOpen);
-    }
+    private Task ToggleMenuAsync() => DrawerOpenChanged.InvokeAsync(!DrawerOpen);
 }

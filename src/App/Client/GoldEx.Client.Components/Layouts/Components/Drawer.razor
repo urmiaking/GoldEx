@@ -7,14 +7,33 @@
 }
 <aside id="gex-navigation" @ref="_panel" class="gex-sidebar gex-liquid-dock @(IsDrawerOpen ? "mobile-open" : null)" aria-label="ناوبری اصلی" tabindex="-1" @onkeydown="HandleKeyDown">
     <button type="button" class="gex-icon-button gex-menu-close" aria-label="بستن منو" @onclick="CloseAsync"><ShellIcon Name="close" /></button>
-    <ShellBrand />
+    @if (BrandContent is null)
+    {
+        <ShellBrand />
+    }
+    else
+    {
+        @BrandContent
+    }
     @* One continuous glass silhouette morphs out of the main Dock on hover; the active droplet travels between routes. *@
     <div class="gex-dock-glass-frame" aria-hidden="true"><div class="gex-dock-glass"></div></div>
     <div class="gex-dock-active-drop" aria-hidden="true"></div>
-    <AuthorizeView>
-        <a class="gex-sidebar-create" href="@ClientRoutes.Invoices.Create" @onclick="CloseAsync"><ShellIcon Name="plus" /><span>فاکتور جدید</span></a>
-    </AuthorizeView>
-    <div class="gex-menu-scroll"><NavMenu OnNavigate="HandleNavigate" /></div>
+    @if (NavigationContent is null)
+    {
+        <AuthorizeView>
+            <a class="gex-sidebar-create" href="@ClientRoutes.Invoices.Create" @onclick="CloseAsync"><ShellIcon Name="plus" /><span>فاکتور جدید</span></a>
+        </AuthorizeView>
+    }
+    <div class="gex-menu-scroll">
+        @if (NavigationContent is null)
+        {
+            <NavMenu OnNavigate="HandleNavigate" />
+        }
+        else
+        {
+            @NavigationContent
+        }
+    </div>
     <div class="gex-dock-more">
         <button type="button" class="gex-dock-more-trigger" aria-label="نمایش سایر بخش‌ها و اطلاعات سامانه"
                 aria-controls="gex-dock-overflow" aria-haspopup="true" aria-expanded="false" title="بیشتر">
@@ -25,12 +44,22 @@
             <nav class="gex-dock-overflow-links" aria-label="بخش‌های بیشتر"></nav>
         </div>
     </div>
-    <ShellIdentity />
+    @if (FooterContent is null)
+    {
+        <ShellIdentity />
+    }
+    else
+    {
+        @FooterContent
+    }
 </aside>
 
 @code {
     [Parameter] public bool IsDrawerOpen { get; set; }
     [Parameter] public EventCallback<bool> IsDrawerOpenChanged { get; set; }
+    [Parameter] public RenderFragment? BrandContent { get; set; }
+    [Parameter] public RenderFragment? NavigationContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
     private ElementReference _panel;
     private IJSObjectReference? _module, _menu, _dockModule, _dockBinding;
     private bool? _lastSyncedOpen;

@@ -1,0 +1,21 @@
+<nav class="gex-route-trail" aria-label="مسیر صفحه">
+    <ol class="gex-route-trail-list">
+        @if (Current != MiniNavigation.Gold)
+        {
+            <li class="gex-route-trail-item">
+                <a href="@ClientRoutes.Home.Index"><ShellIcon Name="home" /><span>محاسبه‌گر</span></a>
+            </li>
+        }
+        <li class="gex-route-trail-item is-current">
+            @if (Current != MiniNavigation.Gold)
+            {
+                <span class="gex-route-trail-separator" aria-hidden="true">‹</span>
+            }
+            <span class="gex-route-trail-current" aria-current="page"><ShellIcon Name="@Current.Icon" /><span>@Current.Label</span></span>
+        </li>
+    </ol>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public MiniDestination Current { get; set; } = MiniNavigation.Gold;
+}

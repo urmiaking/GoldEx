@@ -1,102 +1,88 @@
-@namespace GoldEx.Calculator.Client.Components
-@using GoldEx.Calculator.Client.Services
-@using GoldEx.Calculator.Client.ViewModels
+@implements IAsyncDisposable
 @inject CalculationHistoryStore HistoryStore
 @inject ISnackbar Snackbar
+@inject IJSRuntime JS
 
-<MudDrawer @bind-Open="IsOpen" Anchor="Anchor.End" Elevation="16" Variant="DrawerVariant.Temporary" Width="360px">
-    <MudDrawerHeader Class="d-flex justify-space-between align-center border-b pa-4">
-        <div class="d-flex align-center gap-2">
-            <MudIcon Icon="@Icons.Material.Filled.History" Color="Color.Primary" />
-            <MudText Typo="Typo.h6" Class="font-weight-bold">تاریخچه محاسبات اخیر</MudText>
+<dialog id="mini-history" class="gex-notifications mini-history" aria-labelledby="mini-history-title" @ref="_panel">
+    <header class="gex-notification-heading">
+        <div class="gex-notification-heading-title">
+            <span class="gex-notification-symbol"><ShellIcon Name="history" /></span>
+            <h2 id="mini-history-title">تاریخچه محاسبات</h2>
         </div>
-        <div class="d-flex align-center gap-1">
-            @if (_historyItems.Count > 0)
+        <div class="gex-notification-heading-actions">
+            @if (_items.Count > 0)
             {
-                <MudTooltip Text="پاکسازی تاریخچه">
-                    <MudIconButton Icon="@Icons.Material.Filled.DeleteSweep" Color="Color.Error" Size="Size.Small" OnClick="ClearHistoryAsync" />
-                </MudTooltip>
+                <button type="button" class="gex-icon-button" title="پاک کردن تاریخچه" aria-label="پاک کردن تاریخچه" @onclick="ClearAsync"><ShellIcon Name="trash" /></button>
             }
-            <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => IsOpen = false" />
+            <button type="button" class="gex-icon-button" aria-label="بستن تاریخچه" data-panel-close autofocus><ShellIcon Name="close" /></button>
         </div>
-    </MudDrawerHeader>
-
-    <div class="pa-3 overflow-y-auto" style="height: calc(100vh - 80px);">
-        @if (_historyItems.Count == 0)
-        {
-            <div class="d-flex flex-column align-center justify-center py-12 text-center">
-                <MudIcon Icon="@Icons.Material.Outlined.HistoryEdu" Size="Size.Large" Color="Color.Default" Class="mb-2" />
-                <MudText Typo="Typo.body2" Color="Color.Secondary">هنوز هیچ محاسبه‌ای ثبت نشده است.</MudText>
-                <MudText Typo="Typo.caption" Color="Color.Default" Class="mt-1">محاسبات انجام شده به صورت خودکار در این قسمت ذخیره می‌شوند.</MudText>
-            </div>
-        }
-        else
-        {
-            <div class="d-flex flex-column gap-3">
-                @foreach (var item in _historyItems)
-                {
-                    <MudCard Elevation="2" Class="pa-3 border rounded-lg hover-card">
-                        <div class="d-flex justify-space-between align-center mb-1">
-                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text" Class="ma-0 pa-0 font-weight-bold">
-                                @item.Category
-                            </MudChip>
-                            <span style="font-size: 0.72rem; color: #71717a;">
-                                @item.Timestamp.ToString("HH:mm:ss")
-                            </span>
-                        </div>
-
-                        <MudText Typo="Typo.subtitle2" Class="font-weight-bold my-1">
-                            @item.Title
-                        </MudText>
-
-                        <MudText Typo="Typo.body2" Color="Color.Secondary" Style="font-size: 0.82rem;">
-                            @item.SummaryText
-                        </MudText>
-
-                        <div class="d-flex justify-space-between align-center mt-2 pt-2 border-t">
-                            <span style="font-size: 0.78rem; color: #71717a;">نتیجه:</span>
-                            <span class="font-weight-black" style="color: var(--mud-palette-primary); direction: ltr;">
-                                @item.ResultValue @item.Unit
-                            </span>
-                        </div>
-                    </MudCard>
-                }
-            </div>
-        }
-    </div>
-</MudDrawer>
+    </header>
+    @if (_items.Count == 0)
+    {
+        <div class="gex-notification-empty">
+            <span><ShellIcon Name="history" /></span>
+            <p>هنوز محاسبه‌ای در تاریخچه ذخیره نشده است.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="mini-history-list">
+            @foreach (var item in _items)
+            {
+                <li>
+                    <div class="mini-history-meta"><span>@item.Category</span><time>@item.Timestamp.ToString("HH:mm:ss")</time></div>
+                    <h3>@item.Title</h3>
+                    <p>@item.SummaryText</p>
+                    <div class="mini-history-result"><span>نتیجه</span><bdi>@item.ResultValue @item.Unit</bdi></div>
+                </li>
+            }
+        </ul>
+    }
+</dialog>
 
 @code {
-    [Parameter] public bool IsOpen { get; set; }
-    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    private ElementReference _panel;
+    private IJSObjectReference? _module, _binding;
+    private List<CalculationHistoryItem> _items = [];
 
-    private List<CalculationHistoryItem> _historyItems = [];
-
-    protected override async Task OnParametersSetAsync()
+    public async Task OpenAsync()
     {
-        if (IsOpen)
-        {
-            await LoadHistoryAsync();
-        }
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/side-panel.js");
+        _binding ??= await _module.InvokeAsync<IJSObjectReference>("bind", _panel);
+        await RefreshAsync();
+        await _binding.InvokeVoidAsync("open");
     }
 
-    protected override async Task OnInitializedAsync()
+    public async Task CloseAsync()
     {
-        HistoryStore.Changed += async (_, _) => await LoadHistoryAsync();
-        await LoadHistoryAsync();
+        if (_binding is not null)
+            await _binding.InvokeVoidAsync("close");
     }
 
-    private async Task LoadHistoryAsync()
+    private async Task RefreshAsync()
     {
-        _historyItems = await HistoryStore.GetAllAsync();
+        _items = await HistoryStore.GetAllAsync();
         StateHasChanged();
     }
 
-    private async Task ClearHistoryAsync()
+    private async Task ClearAsync()
     {
         await HistoryStore.ClearAsync();
-        _historyItems.Clear();
+        _items = [];
         Snackbar.Add("تاریخچه محاسبات پاک شد", Severity.Info);
-        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_binding is not null)
+            {
+                await _binding.InvokeVoidAsync("dispose");
+                await _binding.DisposeAsync();
+            }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
     }
 }

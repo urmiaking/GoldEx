@@ -1,16 +1,7 @@
 @attribute [Route(ClientRoutes.Calculator.Reverse)]
 
-<PageTitle>محاسبه گر وزن</PageTitle>
+<PageTitle>ارز به طلا | گلدکس مینی</PageTitle>
 
-<div class="container">
-    <div class="row">
-        <div class="col-md-12 text-center">
-            <MudText Typo="Typo.h4" Class="mb-2 mt-4">ارز به طلا</MudText>
-            <MudText Typo="Typo.body1">نرخ ارز رو وارد کن وزن طلا بگیر!</MudText>
-        </div>
-    </div>
-
-    <CalculatorSegmentedNav />
-
-    <ReverseCalculator Class="mt-2" Elevation="24"></ReverseCalculator>
-</div>
+<CalculatorWorkspace Title="ارز به طلا" Description="محاسبه وزن طلا بر اساس بودجه، اجرت و سود" Icon="gem">
+    <ReverseCalculator Elevation="0" />
+</CalculatorWorkspace>

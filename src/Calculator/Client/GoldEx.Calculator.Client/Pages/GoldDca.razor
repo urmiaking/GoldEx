@@ -1,18 +1,7 @@
 @attribute [Route(ClientRoutes.Calculator.Dca)]
-@using GoldEx.Calculator.Client.Components
-@using GoldEx.Calculator.Shared.Routings
 
-<PageTitle>میانگین خرید پله‌ای طلا</PageTitle>
+<PageTitle>میانگین خرید طلا | گلدکس مینی</PageTitle>
 
-<div class="container">
-    <div class="row">
-        <div class="col-md-12 text-center">
-            <MudText Typo="Typo.h4" Class="mb-2 mt-4">میانگین خرید پله‌ای طلا</MudText>
-            <MudText Typo="Typo.body1">ثبت خریدهای پله‌ای در قیمت‌های مختلف و تحلیل سود/زیان و نقطه سر‌به‌سر</MudText>
-        </div>
-    </div>
-
-    <CalculatorSegmentedNav />
-
-    <GoldDcaComponent Class="mt-2" Elevation="24" />
-</div>
+<CalculatorWorkspace Title="میانگین خرید طلا" Description="محاسبه میانگین نرخ خرید بر اساس وزن و مبلغ هر خرید" Icon="chart-bar">
+    <GoldDcaComponent Elevation="0" />
+</CalculatorWorkspace>

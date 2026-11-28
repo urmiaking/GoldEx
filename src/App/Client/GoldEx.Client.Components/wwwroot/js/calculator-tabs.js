@@ -1,14 +1,14 @@
 // Native tabs. Scroll arrows describe physical screen directions, independent of RTL scrollLeft.
-export function bind(root) {
+export function bind(root, routeLinks = false) {
     const bar = root.querySelector('.gex-calculator-tabbar');
     const viewport = bar.querySelector('.gex-calculator-tab-viewport');
-    const track = bar.querySelector('[role="tablist"]');
+    const track = bar.querySelector(routeLinks ? 'nav' : '[role="tablist"]');
     const left = bar.querySelector('[data-tab-scroll="left"]');
     const right = bar.querySelector('[data-tab-scroll="right"]');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0, disposed = false;
     const tabs = () => [...track.querySelectorAll('[role="tab"]')];
-    const selected = () => track.querySelector('[role="tab"][aria-selected="true"]');
+    const selected = () => track.querySelector(routeLinks ? 'a.active' : '[role="tab"][aria-selected="true"]');
     const behavior = () => reducedMotion.matches ? 'auto' : 'smooth';
     const update = () => {
         if (disposed) return;
@@ -55,18 +55,20 @@ export function bind(root) {
         reveal(items[next]);
     };
     const focusout = event => { if (!track.contains(event.relatedTarget)) normalize(); };
-    const changed = () => { update(); normalize(); reveal(selected()); };
+    const changed = () => { update(); if (!routeLinks) normalize(); reveal(selected()); };
     const resized = () => { update(); reveal(selected()); };
     const resize = new ResizeObserver(resized);
     resize.observe(bar);
     resize.observe(track);
     const mutation = new MutationObserver(changed);
-    mutation.observe(track, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
+    mutation.observe(track, { childList: true, subtree: true, attributes: true, attributeFilter: [routeLinks ? 'class' : 'aria-selected'] });
     left.addEventListener('click', scrollLeft);
     right.addEventListener('click', scrollRight);
     viewport.addEventListener('scroll', schedule, { passive: true });
-    track.addEventListener('keydown', keydown);
-    track.addEventListener('focusout', focusout);
+    if (!routeLinks) {
+        track.addEventListener('keydown', keydown);
+        track.addEventListener('focusout', focusout);
+    }
     changed();
     return {
         dispose() {

@@ -7,7 +7,7 @@ function target() {
     return { listeners, addEventListener: (type, fn) => listeners.set(type, fn), removeEventListener: type => listeners.delete(type),
         emit(type, event = {}) { if (type !== 'click' || !this.disabled) listeners.get(type)?.(event); } };
 }
-function environment({ width = 360, count = 6, rtl = true, reduced = false } = {}) {
+function environment({ width = 360, count = 6, rtl = true, reduced = false, routeLinks = false } = {}) {
     const classes = new Set(), frames = new Map(), scrolls = [], observers = [];
     let barWidth = width, offset = 0, frameId = 0;
     globalThis.document = { activeElement: null };
@@ -19,7 +19,7 @@ function environment({ width = 360, count = 6, rtl = true, reduced = false } = {
     globalThis.MutationObserver = globalThis.ResizeObserver;
     const left = target(), right = target();
     const bar = { get clientWidth() { return barWidth; }, classList: { toggle(name, on) { if (on) classes.add(name); else classes.delete(name); } },
-        querySelector: selector => selector.includes('viewport') ? viewport : selector.includes('tablist') ? track : selector.includes('"left"') ? left : right };
+        querySelector: selector => selector.includes('viewport') ? viewport : selector === 'nav' || selector.includes('tablist') ? track : selector.includes('"left"') ? left : right };
     const viewport = { ...target(),
         get clientWidth() { return barWidth - (classes.has('has-overflow') ? 88 : 0); },
         getBoundingClientRect() { const start = classes.has('has-overflow') ? 44 : 0; return { left: start, right: start + this.clientWidth }; },
@@ -31,7 +31,7 @@ function environment({ width = 360, count = 6, rtl = true, reduced = false } = {
         }
     };
     const items = Array.from({ length: count }, (_, index) => ({
-        index, tabIndex: index ? -1 : 0, selected: index === 0,
+        index, tabIndex: routeLinks || index === 0 ? 0 : -1, selected: index === 0,
         getAttribute(name) { return name === 'aria-selected' ? String(this.selected) : null; },
         closest() { return this; }, focus() { document.activeElement = this; },
         getBoundingClientRect() {
@@ -49,13 +49,23 @@ function environment({ width = 360, count = 6, rtl = true, reduced = false } = {
         },
         querySelectorAll: () => items, querySelector: () => items.find(x => x.selected), contains: item => items.includes(item)
     };
-    const binding = bind({ querySelector: () => bar });
+    const binding = bind({ querySelector: () => bar }, routeLinks);
     const flush = () => { for (const [id, fn] of [...frames]) { frames.delete(id); fn(); } };
     return { binding, left, right, viewport, track, items, scrolls, frames, observers,
         offset: () => offset, flush,
         resize(value) { barWidth = value; observers[0].fn(); flush(); },
         select(index) { items.forEach(x => x.selected = x.index === index); observers[1].fn(); flush(); } };
 }
+
+test('Mini route links retain native tab stops and reveal the active route', () => {
+    const e = environment({ routeLinks: true });
+    e.select(5);
+    assert.ok(e.offset() < 0);
+    assert.equal(e.items[5].selected, true);
+    assert.ok(e.items.every(link => link.tabIndex === 0));
+    assert.equal(e.track.listeners.has('keydown'), false);
+    e.binding.dispose();
+});
 
 test('RTL physical left arrow scrolls left; right arrow returns right without changing selection', () => {
     const e = environment();

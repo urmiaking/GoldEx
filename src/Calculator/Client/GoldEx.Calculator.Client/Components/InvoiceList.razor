@@ -4,13 +4,11 @@
 
 @if (!_isLoggedIn)
 {
-    <MudCard Elevation="8" Class="calc-glass-card pa-6 text-center">
-        <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" Color="Color.Primary" Class="mb-2" />
-        <MudText Typo="Typo.h6" Class="mb-3">لطفاً برای مشاهده فاکتورها وارد حساب کاربری خود شوید</MudText>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Login" Href="/Account/Login">
-            ورود به حساب کاربری
-        </MudButton>
-    </MudCard>
+    <div class="mini-invoice-signin">
+        <ShellIcon Name="file" />
+        <p>برای مشاهده فاکتورها وارد حساب خود شوید.</p>
+        <a class="mini-action" href="@GoldEx.Shared.Routings.ClientRoutes.Accounts.Login"><ShellIcon Name="user" /><span>ورود به حساب</span></a>
+    </div>
 }
 else
 {
@@ -24,7 +22,7 @@ else
               ContainerClass="responsive-table-toolbar"
               ServerData="GetInvoiceData"
               Breakpoint="Breakpoint.Sm"
-              Elevation="8">
+              Elevation="0">
 
         <ToolBarContent>
             <div class="d-flex justify-space-between align-center w-100 flex-wrap gap-2">

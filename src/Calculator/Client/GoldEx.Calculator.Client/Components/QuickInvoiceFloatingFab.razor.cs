@@ -22,8 +22,18 @@ public partial class QuickInvoiceFloatingFab : IAsyncDisposable
     protected override async Task OnInitializedAsync()
     {
         BasketStore.Changed += OnBasketChanged;
-        _basketCount = await BasketStore.GetCountAsync();
         await base.OnInitializedAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _basketCount = await BasketStore.GetCountAsync();
+            if (_basketCount > 0) StateHasChanged();
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
     }
 
     private async void OnBasketChanged(object? sender, EventArgs e)

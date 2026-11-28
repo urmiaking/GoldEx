@@ -11,7 +11,7 @@ const customerSheet = source('src/App/Client/GoldEx.Client/Pages/Customers/Compo
 const code = source('src/App/Client/GoldEx.Client/Pages/Invoices/Components/InvoicesList.razor.cs');
 const markup = source('src/App/Client/GoldEx.Client/Pages/Invoices/Components/InvoicesList.razor');
 const js = source('src/App/Server/GoldEx.Server/wwwroot/js/invoice-sticky-header.js');
-const shell = source('src/App/Server/GoldEx.Server/wwwroot/css/appearance.css');
+const shell = source('src/App/Client/GoldEx.Client.Components/wwwroot/css/appearance.css');
 
 test('document-scrolling native invoice table has no clipping ancestor and sticky header follows filters', () => {
     assert.match(sheet, /\.invoice-results \{[^}]*overflow: visible/);

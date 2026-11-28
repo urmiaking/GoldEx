@@ -1,0 +1,22 @@
+<AuthorizeView>
+    <Authorized>
+        <nav class="gex-bottom-nav" aria-label="ناوبری موبایل">
+            @Tools
+            <NavLink href="@ClientRoutes.Invoices.Index" Match="NavLinkMatch.All"><ShellIcon Name="file" /><span>فاکتورها</span></NavLink>
+        </nav>
+    </Authorized>
+    <NotAuthorized>
+        <nav class="gex-bottom-nav gex-bottom-nav--guest" aria-label="ناوبری موبایل">
+            @Tools
+        </nav>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private RenderFragment Tools => @<text>
+        <CalculatorToolLink href="@ClientRoutes.Home.Index" Match="NavLinkMatch.All"><ShellIcon Name="calculator" /><span>طلا</span></CalculatorToolLink>
+        <NavLink href="@ClientRoutes.Calculator.TradeIn" Match="NavLinkMatch.All"><ShellIcon Name="transfer" /><span>تعویض</span></NavLink>
+        <NavLink href="@ClientRoutes.Calculator.CoinBubble" Match="NavLinkMatch.All"><ShellIcon Name="coin" /><span>سکه</span></NavLink>
+        <NavLink href="@ClientRoutes.Calculator.Assay" Match="NavLinkMatch.All"><ShellIcon Name="scale" /><span>عیارسنجی</span></NavLink>
+    </text>;
+}
