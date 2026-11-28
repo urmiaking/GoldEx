@@ -9,7 +9,6 @@ namespace GoldEx.Calculator.Client.Components;
 
 public partial class GoldDcaComponent : IAsyncDisposable
 {
-    [Parameter] public int Elevation { get; set; } = 24;
     [Parameter] public string? Class { get; set; }
 
     [Inject] private IPriceStateService PriceStateService { get; set; } = default!;

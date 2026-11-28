@@ -20,7 +20,17 @@
         <CalcAppBar @bind-DrawerOpen="_drawerOpen" Current="@MiniNavigation.GetCurrent(Navigation)" OnOpenHistory="OpenHistoryAsync" />
         <main id="gex-main-content" class="goldex-main-content" tabindex="-1">
             <div class="goldex-page-container mini-page">
-                @Body
+                @if (Current == MiniNavigation.About)
+                {
+                    <div class="mini-route-content" @key="Current.Href">@Body</div>
+                }
+                else
+                {
+                    <div class="gex-calculator-workspace mini-calculator">
+                        <CalculatorSegmentedNav />
+                        <div class="mini-route-content" @key="Current.Href">@Body</div>
+                    </div>
+                }
             </div>
         </main>
         <QuickInvoiceFloatingFab />
@@ -34,6 +44,7 @@
     private bool _drawerOpen;
     private Drawer? _navigation;
     private CalculationHistoryDrawer? _history;
+    private MiniDestination Current => MiniNavigation.GetCurrent(Navigation);
 
     protected override void OnInitialized() => Navigation.LocationChanged += LocationChanged;
 

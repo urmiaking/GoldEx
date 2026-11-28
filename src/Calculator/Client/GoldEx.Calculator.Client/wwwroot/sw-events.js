@@ -13,15 +13,6 @@
                         }
                     });
                 });
-
-            // Listen for the new Service Worker taking control, then reload automatically
-            let refreshing = false;
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-                if (!refreshing) {
-                    refreshing = true;
-                    window.location.reload();
-                }
-            });
         }
 
         // ---- PWA install state ----

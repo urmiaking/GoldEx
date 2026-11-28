@@ -1,21 +1,18 @@
-﻿@attribute [Route(ClientRoutes.Accounts.Login)]
+@attribute [Route(ClientRoutes.Accounts.Login)]
 
 @inject SignInManager<AppUser> SignInManager
 @inject ILogger<Login> Logger
 @inject IdentityRedirectManager RedirectManager
 @inject IHttpClientFactory HttpClientFactory
 @inject IConfiguration Config
-@layout EmptyBoxLayout
+@layout GoldEx.Calculator.Server.Components.MiniPublicLayout
 
 <PageTitle>ورود</PageTitle>
 
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
-<MudStack AlignItems="AlignItems.Center">
-    <MudItem>
-        <span class="brand-text fs-1" dir="ltr">GoldEx Mini</span>
-    </MudItem>
-</MudStack>
+<h1>ورود به گلدکس مینی</h1>
+<p class="mini-result-note">برای دسترسی به فاکتورها وارد حساب خود شوید.</p>
 
 <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
     <DataAnnotationsValidator />
@@ -30,7 +27,7 @@
                                 Label="رمز عبور" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
                                 UserAttributes="@(new Dictionary<string, object?> { { "autocomplete", "current-password" }, { "aria-required", "true" }, { "dir", "ltr" } })" />
         </MudItem>
-        <MudItem xs="12" Class="m-0 p-0">
+        <MudItem xs="12" Class="pt-2">
             <MudStaticCheckBox For="@(() => Input.RememberMe)" @bind-Value="Input.RememberMe">مرا بخاطر بسپار</MudStaticCheckBox>
         </MudItem>
 
@@ -55,11 +52,7 @@
     </MudGrid>
 </EditForm>
 
-<MudGrid>
-    <MudItem xs="12" Class="text-center mt-3">
-        <MudLink Href="@ClientRoutes.Home.Index">بازگشت به صفحه اصلی</MudLink><br />
-    </MudItem>
-</MudGrid>
+<a class="mini-action mini-back-link" href="@ClientRoutes.Home.Index">بازگشت به محاسبه‌گر</a>
 
 @code {
     private string? _errorMessage;

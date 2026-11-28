@@ -2,240 +2,99 @@
 @using GoldEx.Calculator.Client.ViewModels
 @inherits GoldExComponentBase
 
-<MudCard Elevation="@Elevation" Class="@($"pa-2 pa-sm-4 {Class}")">
-    <MudGrid Spacing="3">
-        <!-- پنل تنظیم نرخ بازار و پله‌های خرید -->
-        <MudItem xs="12" lg="7">
-            <MudPaper Outlined="true" Class="pa-3 pa-sm-4 h-100 rounded-lg">
-                <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-3 pb-2 border-b">
-                    <div class="d-flex align-center gap-2">
-                        <MudIcon Icon="@Icons.Material.Filled.TrendingUp" Color="Color.Primary" />
-                        <div>
-                            <MudText Typo="Typo.h6" Class="font-weight-bold">پله‌های خرید و سرمایه‌گذاری طلا</MudText>
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">ثبت خریدهای مختلف در قیمت‌های متفاوت جهت محاسبه میانگین قیمت تمام‌شده</MudText>
-                        </div>
-                    </div>
-
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               Size="Size.Small"
-                               StartIcon="@Icons.Material.Filled.Add"
-                               OnClick="AddPurchaseItem"
-                               Class="w-100 w-sm-auto">
-                        افزودن پله جدید
-                    </MudButton>
-                </div>
-
-                <div class="pa-3 rounded-lg mb-3" style="background: var(--mud-palette-background, rgba(0, 0, 0, 0.03)); border: 1px solid var(--mud-palette-divider);">
-                    <MudGrid Spacing="2">
-                        <MudItem xs="12" sm="8">
-                            <MudNumericField T="decimal"
-                                             @bind-Value="_model.LiveGramPrice"
-                                             Label="نرخ روز هر گرم طلای ۱۸"
-                                             Format="#,##0.##"
-                                             Immediate="true"
-                                             HideSpinButtons="true"
-                                             Variant="Variant.Outlined"
-                                             Margin="Margin.Dense"
-                                             Adornment="Adornment.End"
-                                             AdornmentText="تومان"
-                                             dir="ltr" />
-                        </MudItem>
-
-                        <MudItem xs="12" sm="4">
-                            <MudNumericField T="decimal"
-                                             @bind-Value="_model.SalesFeePercent"
-                                             Label="کارمزد فروش (%)"
-                                             Format="0.###"
-                                             Immediate="true"
-                                             HideSpinButtons="true"
-                                             Variant="Variant.Outlined"
-                                             Margin="Margin.Dense"
-                                             Adornment="Adornment.End"
-                                             AdornmentText="%"
-                                             dir="ltr" />
-                        </MudItem>
-                    </MudGrid>
-                </div>
-
-                @if (_model.TotalWeight > 0)
-                {
-                    <div class="d-flex d-lg-none justify-space-between align-center pa-2 px-3 mb-3 rounded-lg"
-                         style="background: @(_model.IsProfitable ? "rgba(16, 185, 129, 0.08)" : "rgba(239, 68, 68, 0.08)"); border: 1px solid @(_model.IsProfitable ? "rgba(16, 185, 129, 0.25)" : "rgba(239, 68, 68, 0.25)");">
-                        <div class="d-flex flex-column">
-                            <span class="text-secondary" style="font-size: 0.72rem;">میانگین قیمت خرید:</span>
-                            <span class="font-weight-black text-primary" style="font-size: 0.88rem; direction: ltr;">
-                                @_model.WeightedAverageBuyPrice.ToString("N0") <small style="font-size: 0.65rem; color: var(--mud-palette-text-secondary);">تومان</small>
-                            </span>
-                        </div>
-                        <div class="d-flex flex-column align-end">
-                            <span class="text-secondary" style="font-size: 0.72rem;">سود / زیان تخمینی:</span>
-                            <span class="font-weight-black" style="font-size: 0.88rem; color: @(_model.IsProfitable ? "#10b981" : "#ef4444"); direction: ltr;">
-                                @(_model.IsProfitable ? "+" : "")@_model.NetProfitLossAmount.ToString("N0")
-                                <span style="font-size: 0.75rem; font-weight: normal;">(@(_model.IsProfitable ? "+" : "")@_model.NetProfitLossPercent.ToString("0.#")%)</span>
-                            </span>
-                        </div>
-                    </div>
-                }
-
-                <div class="d-flex flex-column gap-2 overflow-y-auto pr-1" style="max-height: 480px;">
-                    @for (var i = 0; i < _model.Purchases.Count; i++)
-                    {
-                        var item = _model.Purchases[i];
-                        var index = i;
-
-                        <div class="pa-3 border rounded-lg dca-step-card" style="background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-divider);">
-                            <div class="d-flex justify-space-between align-center mb-2 pb-2 border-b">
-                                <div class="d-flex align-center gap-2">
-                                    <span class="dca-step-badge">پله @(index + 1)</span>
-                                    <span class="text-secondary d-none d-sm-inline" style="font-size: 0.82rem;">
-                                        @(string.IsNullOrWhiteSpace(item.Title) ? $"خرید پله {index + 1}" : item.Title)
-                                    </span>
-                                </div>
-
-                                <div class="d-flex align-center gap-2">
-                                    <div class="dca-step-total px-2 py-1 rounded d-flex align-center gap-1">
-                                        <span class="text-secondary" style="font-size: 0.72rem;">پرداخت:</span>
-                                        <span class="font-weight-bold" style="font-size: 0.82rem; direction: ltr;">
-                                            @item.TotalCost.ToString("N0")
-                                        </span>
-                                        <span class="text-secondary" style="font-size: 0.68rem;">تومان</span>
-                                    </div>
-
-                                    @if (_model.Purchases.Count > 1)
-                                    {
-                                        <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline"
-                                                       Color="Color.Error"
-                                                       Size="Size.Small"
-                                                       Title="حذف این پله"
-                                                       OnClick="() => RemovePurchaseItem(index)" />
-                                    }
-                                </div>
-                            </div>
-
-                            <MudGrid Spacing="2">
-                                <MudItem xs="12" sm="4">
-                                    <MudTextField @bind-Value="item.Title"
-                                                  Label="عنوان پله"
-                                                  Variant="Variant.Outlined"
-                                                  Margin="Margin.Dense" />
-                                </MudItem>
-
-                                <MudItem xs="6" sm="4">
-                                    <MudNumericField T="decimal"
-                                                     @bind-Value="item.WeightGrams"
-                                                     Label="وزن (گرم)"
-                                                     Format="0.###"
-                                                     Immediate="true"
-                                                     HideSpinButtons="true"
-                                                     Variant="Variant.Outlined"
-                                                     Margin="Margin.Dense"
-                                                     Adornment="Adornment.End"
-                                                     AdornmentText="گرم"
-                                                     dir="ltr" />
-                                </MudItem>
-
-                                <MudItem xs="6" sm="4">
-                                    <MudNumericField T="decimal"
-                                                     @bind-Value="item.BuyGramPrice"
-                                                     Label="قیمت هر گرم"
-                                                     Format="#,##0.##"
-                                                     Immediate="true"
-                                                     HideSpinButtons="true"
-                                                     Variant="Variant.Outlined"
-                                                     Margin="Margin.Dense"
-                                                     Adornment="Adornment.End"
-                                                     AdornmentText="تومان"
-                                                     dir="ltr" />
-                                </MudItem>
-                            </MudGrid>
-                        </div>
-                    }
-                </div>
-
-                <MudButton Variant="Variant.Outlined"
-                           Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.AddCircleOutline"
-                           FullWidth="true"
-                           OnClick="AddPurchaseItem"
-                           Class="mt-2 py-2 dca-add-step-btn">
-                    افزودن پله خرید جدید
-                </MudButton>
-            </MudPaper>
-        </MudItem>
-
-        <!-- پنل تحلیل سود/زیان و نقطه سربه سر -->
-        <MudItem xs="12" lg="5">
-            <MudPaper Outlined="true" Class="pa-3 pa-sm-4 h-100 d-flex flex-column justify-space-between rounded-lg">
-                <div>
-                    <div class="d-flex align-center gap-2 mb-3 pb-2 border-b">
-                        <MudIcon Icon="@Icons.Material.Filled.PieChart" Color="Color.Success" />
-                        <MudText Typo="Typo.h6" Class="font-weight-bold">تحلیل بازدهی و نقطه سر‌به‌سر</MudText>
-                    </div>
-
-                    <!-- کارت سود / زیان اصلی -->
-                    <div class="pa-3 rounded-lg mb-3 text-center"
-                         style="background: @(_model.IsProfitable ? "rgba(16, 185, 129, 0.10)" : "rgba(239, 68, 68, 0.10)"); border: 1px solid @(_model.IsProfitable ? "rgba(16, 185, 129, 0.35)" : "rgba(239, 68, 68, 0.35)");">
-                        <span class="text-secondary" style="font-size: 0.85rem;">سود / زیان کل پورتفوی طلا</span>
-                        <div class="d-flex justify-center align-center gap-2 my-2">
-                            <MudIcon Icon="@(_model.IsProfitable ? Icons.Material.Filled.ArrowUpward : Icons.Material.Filled.ArrowDownward)"
-                                     Color="@(_model.IsProfitable ? Color.Success : Color.Error)"
-                                     Size="Size.Medium" />
-                            <span class="font-weight-black" style="font-size: 1.45rem; color: @(_model.IsProfitable ? "#10b981" : "#ef4444"); direction: ltr;">
-                                @(_model.IsProfitable ? "+" : "")@_model.NetProfitLossAmount.ToString("N0") <small style="font-size: 0.85rem; font-weight: normal;">تومان</small>
-                            </span>
-                        </div>
-                        <div class="d-inline-flex align-center gap-1 px-3 py-1 rounded-pill"
-                             style="background: @(_model.IsProfitable ? "rgba(16, 185, 129, 0.18)" : "rgba(239, 68, 68, 0.18)");">
-                            <span class="font-weight-bold" style="font-size: 0.88rem; color: @(_model.IsProfitable ? "#10b981" : "#ef4444"); direction: ltr;">
-                                بازدهی: @(_model.IsProfitable ? "+" : "")@_model.NetProfitLossPercent.ToString("0.##")%
-                            </span>
-                        </div>
-                    </div>
-
-                    <div class="d-flex flex-column gap-2 mb-3" style="font-size: 0.88rem;">
-                        <div class="d-flex justify-space-between align-center pa-2 rounded" style="background: var(--mud-palette-background, rgba(0, 0, 0, 0.02));">
-                            <span class="text-secondary">کل وزن طلای اندوخته:</span>
-                            <span class="font-weight-bold">@_model.TotalWeight.ToString("0.###") گرم</span>
-                        </div>
-
-                        <div class="d-flex justify-space-between align-center pa-2 rounded" style="background: var(--mud-palette-background, rgba(0, 0, 0, 0.02));">
-                            <span class="text-secondary">کل سرمایه‌گذاری شده:</span>
-                            <span class="font-weight-bold">@_model.TotalInvested.ToString("N0") تومان</span>
-                        </div>
-
-                        <div class="d-flex justify-space-between align-center pa-2 rounded" style="background: var(--mud-palette-background, rgba(0, 0, 0, 0.02));">
-                            <span class="text-secondary">میانگین موزون قیمت خرید:</span>
-                            <span class="font-weight-black text-primary">
-                                @_model.WeightedAverageBuyPrice.ToString("N0") تومان
-                            </span>
-                        </div>
-
-                        <div class="d-flex justify-space-between align-center pa-2 rounded" style="background: var(--mud-palette-background, rgba(0, 0, 0, 0.02));">
-                            <span class="text-secondary">ارزش روز دارایی:</span>
-                            <span class="font-weight-bold">@_model.CurrentMarketValue.ToString("N0") تومان</span>
-                        </div>
-
-                        <div class="d-flex justify-space-between align-center pa-2 rounded-lg" style="background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35);">
-                            <span class="font-weight-bold text-secondary">قیمت سر‌به‌سر فروش (با کارمزد):</span>
-                            <span class="font-weight-black" style="color: #f59e0b; font-size: 1.05rem;">
-                                @_model.BreakEvenGramPrice.ToString("N0") تومان
-                            </span>
-                        </div>
+<div class="mini-tool mini-tool-split mini-dca @Class">
+    <section class="mini-surface" aria-labelledby="mini-purchases-title">
+        <header class="mini-section-header">
+            <span class="mini-section-icon"><ShellIcon Name="list" /></span>
+            <h2 id="mini-purchases-title">خریدها و نرخ بازار</h2>
+            <button type="button" class="mini-action mini-section-action" @onclick="AddPurchaseItem"><ShellIcon Name="plus" /><span>افزودن خرید</span></button>
+        </header>
+        <div class="mini-fields">
+            <MudNumericField T="decimal"
+                @bind-Value="_model.LiveGramPrice"
+                Label="نرخ روز هر گرم طلای ۱۸"
+                Format="#,##0.##"
+                Immediate="true"
+                HideSpinButtons="true"
+                Variant="Variant.Outlined"
+                Margin="Margin.Dense"
+                Adornment="Adornment.End"
+                AdornmentText="تومان"
+                dir="ltr" />
+            <MudNumericField T="decimal"
+                @bind-Value="_model.SalesFeePercent"
+                Label="کارمزد فروش (%)"
+                Format="0.###"
+                Immediate="true"
+                HideSpinButtons="true"
+                Variant="Variant.Outlined"
+                Margin="Margin.Dense"
+                Adornment="Adornment.End"
+                AdornmentText="%"
+                dir="ltr" />
+        </div>
+        <div class="mini-entry-list">
+            @for (var i = 0; i < _model.Purchases.Count; i++)
+            {
+                var item = _model.Purchases[i];
+                var index = i;
+                <div class="mini-entry" @key="item">
+                    <header class="mini-entry-header">
+                        <h3>خرید @(index + 1)</h3>
+                        <span class="mini-result-note">پرداخت <bdi>@item.TotalCost.ToString("N0")</bdi> تومان</span>
+                        @if (_model.Purchases.Count > 1)
+                        {
+                            <button type="button" class="mini-action mini-danger-action" aria-label="@($"حذف خرید {index + 1}")" @onclick="() => RemovePurchaseItem(index)"><ShellIcon Name="trash" /></button>
+                        }
+                    </header>
+                    <div class="mini-fields mini-fields--three">
+                        <MudTextField @bind-Value="item.Title"
+                            Label="عنوان پله"
+                            Variant="Variant.Outlined"
+                            Margin="Margin.Dense" />
+                        <MudNumericField T="decimal"
+                            @bind-Value="item.WeightGrams"
+                            Label="وزن (گرم)"
+                            Format="0.###"
+                            Immediate="true"
+                            HideSpinButtons="true"
+                            Variant="Variant.Outlined"
+                            Margin="Margin.Dense"
+                            Adornment="Adornment.End"
+                            AdornmentText="گرم"
+                            dir="ltr" />
+                        <MudNumericField T="decimal"
+                            @bind-Value="item.BuyGramPrice"
+                            Label="قیمت هر گرم"
+                            Format="#,##0.##"
+                            Immediate="true"
+                            HideSpinButtons="true"
+                            Variant="Variant.Outlined"
+                            Margin="Margin.Dense"
+                            Adornment="Adornment.End"
+                            AdornmentText="تومان"
+                            dir="ltr" />
                     </div>
                 </div>
-
-                <div class="d-flex justify-end mt-3">
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               StartIcon="@Icons.Material.Filled.BookmarkAdd"
-                               OnClick="SaveToHistoryAsync"
-                               Class="w-100 w-sm-auto"
-                               Size="Size.Medium">
-                        ذخیره در تاریخچه
-                    </MudButton>
-                </div>
-            </MudPaper>
-        </MudItem>
-    </MudGrid>
-</MudCard>
+            }
+        </div>
+    </section>
+    <section class="mini-surface mini-dca-summary" aria-labelledby="mini-dca-summary-title">
+        <header class="mini-section-header">
+            <span class="mini-section-icon"><ShellIcon Name="chart-bar" /></span>
+            <h2 id="mini-dca-summary-title">خلاصهٔ خرید و بازدهی</h2>
+        </header>
+        <div class="mini-result">
+            <p class="mini-result-note">میانگین نرخ خرید هر گرم</p>
+            <p class="mini-result-value"><bdi>@_model.WeightedAverageBuyPrice.ToString("N0")</bdi> <small>تومان</small></p>
+        </div>
+        <dl class="mini-metrics">
+            <div><dt>وزن کل</dt><dd><bdi>@_model.TotalWeight.ToString("0.###")</bdi> گرم</dd></div>
+            <div><dt>مبلغ کل خرید</dt><dd><bdi>@_model.TotalInvested.ToString("N0")</bdi> تومان</dd></div>
+            <div><dt>ارزش روز دارایی</dt><dd><bdi>@_model.CurrentMarketValue.ToString("N0")</bdi> تومان</dd></div>
+            <div><dt>نرخ سربه‌سر با کارمزد</dt><dd><bdi>@_model.BreakEvenGramPrice.ToString("N0")</bdi> تومان</dd></div>
+            <div class="mini-metric-total"><dt>سود یا زیان تخمینی</dt><dd class="@(_model.IsProfitable ? "mini-positive" : "mini-negative")"><bdi>@_model.NetProfitLossAmount.ToString("+#,##0;-#,##0;0")</bdi> تومان <bdi>(@_model.NetProfitLossPercent.ToString("+0.##;-0.##;0")%)</bdi></dd></div>
+        </dl>
+        <button type="button" class="mini-action" @onclick="SaveToHistoryAsync"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
+    </section>
+</div>

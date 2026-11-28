@@ -3,72 +3,37 @@
 <PageTitle>درباره گلدکس مینی</PageTitle>
 
 <div class="mini-about">
-    <header class="gex-calculator-workspace mini-about-section">
-        <h1>درباره گلدکس مینی</h1>
-        <p>گلدکس مینی برای محاسبات روزانه طلا، مدیریت سبد خرید و صدور فاکتور فروشگاهی است. محاسبات و فاکتورهای این دستگاه در مرورگر ذخیره می‌شوند.</p>
+    <header class="mini-surface mini-about-hero">
+        <img src="@MiniNavigation.IconPath" alt="" width="64" height="64" />
+        <div>
+            <h1>درباره گلدکس مینی</h1>
+            <p>ابزارهای محاسبهٔ طلا و ارز و صدور فاکتور فروشگاهی در یک برنامه.</p>
+        </div>
+        <a class="mini-action mini-action--primary" href="@ClientRoutes.Home.Index"><ShellIcon Name="calculator" /><span>شروع محاسبه</span></a>
     </header>
-    <section class="gex-calculator-workspace mini-about-section">
-        <h2>قابلیت‌های گلدکس مینی</h2>
-        <div class="mini-about-grid">
-            <article>
-                <ShellIcon Name="scale" />
-                <h3>محاسبه طلای آب‌شده</h3>
-                <p>محاسبه آنی قیمت طلای آب‌شده بر اساس نرخ روز مظنه (۱۷ عیار) یا طلا ۱۸ عیار با فرمول‌های دقیق اتحادیه طلا و احتساب درصد سود دلخواه گالری.</p>
-            </article>
-            <article>
-                <ShellIcon Name="gem" />
-                <h3>خرید طلای متفرقه و دست‌دوم</h3>
-                <p>محاسبه بهای طلای خریداری شده از مشتریان (طلای کهنه یا شکسته) با اعمال دقیق کسر عیار، کسر اجرت و محاسبات کسورات مربوطه در چند ثانیه.</p>
-            </article>
-            <article>
-                <ShellIcon Name="calculator" />
-                <h3>محاسبه‌گر معکوس طلا</h3>
-                <p>تبدیل مستقیم بودجه ریالی مشتری به وزن دقیق طلایی که گالری می‌تواند با احتساب اجرت، سود و تخفیف‌ها به وی بفروشد (پاسخ آنی به سوال «با این پول چند گرم طلا می‌دهید؟»).</p>
-            </article>
-            <article>
-                <ShellIcon Name="wallet" />
-                <h3>سبد فاکتور سریع</h3>
-                <p>امکان افزودن چندین کالا به صورت همزمان به فاکتور، بازنگری اقلام، ثبت تخفیف‌های نهایی، وارد کردن اطلاعات مشتری و نهایی‌سازی سریع فاکتور فروش.</p>
-            </article>
-            <article>
-                <ShellIcon Name="print" />
-                <h3>چاپ استاندارد A5 افقی</h3>
-                <p>طراحی هوشمند قالب فاکتور متناسب با ابعاد چاپگرهای حرارتی یا لیزری A5 به صورت افقی، با جدول‌بندی دقیق گرم خام، سود، اجرت و جمع کل پرداختی مشتری.</p>
-            </article>
-            <article>
-                <ShellIcon Name="file" />
-                <h3>آرشیو محلی فاکتورها</h3>
-                <p>ثبت و آرشیو امن تاریخچه فاکتورهای قبلی صادر شده به طور مستقیم در حافظه مرورگر دستگاه (بدون نیاز به سرور) جهت مرور مجدد، بازخوانی فروش روزانه و چاپ دوباره فاکتورها.</p>
-            </article>
+    <section class="mini-surface mini-about-section" aria-labelledby="mini-about-tools">
+        <h2 id="mini-about-tools">ابزارهای محاسبه</h2>
+        <div class="mini-about-links">
+            @foreach (var tool in MiniNavigation.Tools)
+            {
+                <a href="@tool.Href" class="mini-action"><ShellIcon Name="@tool.Icon" /><span>@tool.Label</span><ShellIcon Name="next" /></a>
+            }
         </div>
     </section>
-    <section class="gex-calculator-workspace mini-about-section">
-        <h2>کار با گلدکس مینی</h2>
-        <div class="mini-about-grid">
-            <article>
-                <ShellIcon Name="wifi" />
-                <h3>کارکرد کاملاً آفلاین</h3>
-                <p>پس از اولین بارگذاری برنامه، برنامه بدون نیاز به اینترنت یا شبکه محلی کار می‌کند. قطع ارتباط با سرور خللی در روند فروش و محاسبات مغازه شما ایجاد نخواهد کرد.</p>
-            </article>
-            <article>
-                <ShellIcon Name="spark" />
-                <h3>سرعت پاسخگویی بی‌نظیر</h3>
-                <p>به دلیل پردازش مستقیم کدهای محاسباتی در مرورگر دستگاه شما و عدم نیاز به رفت و برگشت‌های شبکه با سرور، تمامی عملیات‌ها و انتقالات صفحه در کسری از ثانیه انجام می‌شوند.</p>
-            </article>
-            <article>
-                <ShellIcon Name="key" />
-                <h3>امنیت و حفظ حریم خصوصی</h3>
-                <p>تمام داده‌های محاسباتی، انبار محلی و تاریخچه فاکتورها مستقیماً در حافظه دستگاه شما ذخیره می‌شوند و بر روی هیچ سروری بارگذاری نخواهند شد که امنیت کامل داده‌ها را تضمین می‌کند.</p>
-            </article>
-        </div>
-    </section>
-    <section class="gex-calculator-workspace mini-about-section">
-        <h2>پشتیبانی</h2>
-        <p>برای راه‌اندازی، چاپ فاکتور یا تنظیم ابزارهای گالری با پشتیبانی گلدکس مینی در ارتباط باشید.</p>
-        <div class="mini-page-actions">
-            <a class="mini-action" href="mailto:masoud.xpress@gmail.com"><ShellIcon Name="mail" /><span>ایمیل پشتیبانی</span></a>
-            <a class="mini-action" href="https://goldexsoft.ir" target="_blank" rel="noopener noreferrer"><ShellIcon Name="external-link" /><span>وب‌سایت گلدکس</span></a>
-        </div>
-        <p>توسعه‌دهنده مسعود خدادادی · متن‌باز</p>
-    </section>
+    <div class="mini-tool-split">
+        <section class="mini-surface mini-about-section">
+            <h2>فاکتور و اطلاعات این دستگاه</h2>
+            <p>می‌توانید چند کالا را در یک فاکتور ثبت کنید و آن را در قالب A5 یا فیش حرارتی چاپ کنید. سبد، تاریخچه و فاکتورها در مرورگر همین دستگاه ذخیره می‌شوند.</p>
+            <a class="mini-action" href="@ClientRoutes.Invoices.Index"><ShellIcon Name="file" /><span>فاکتورها و پشتیبان‌گیری</span></a>
+        </section>
+        <section class="mini-surface mini-about-section">
+            <h2>پشتیبانی</h2>
+            <p>برای راه‌اندازی و چاپ فاکتور با پشتیبانی گلدکس مینی در ارتباط باشید.</p>
+            <div class="mini-page-actions">
+                <a class="mini-action" href="mailto:masoud.xpress@gmail.com"><ShellIcon Name="mail" /><span>ایمیل پشتیبانی</span></a>
+                <a class="mini-action" href="https://goldexsoft.ir" target="_blank" rel="noopener noreferrer"><ShellIcon Name="external-link" /><span>وب‌سایت گلدکس</span></a>
+            </div>
+            <p>توسعه‌دهنده مسعود خدادادی · متن‌باز</p>
+        </section>
+    </div>
 </div>

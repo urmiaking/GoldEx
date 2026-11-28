@@ -7,7 +7,6 @@ namespace GoldEx.Calculator.Client.Components;
 
 public partial class AssayConverterComponent
 {
-    [Parameter] public int Elevation { get; set; } = 24;
     [Parameter] public string? Class { get; set; }
 
     [Inject] private CalculationHistoryStore HistoryStore { get; set; } = default!;

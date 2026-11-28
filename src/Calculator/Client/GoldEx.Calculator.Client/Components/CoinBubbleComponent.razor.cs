@@ -11,7 +11,6 @@ namespace GoldEx.Calculator.Client.Components;
 
 public partial class CoinBubbleComponent : IAsyncDisposable
 {
-    [Parameter] public int Elevation { get; set; } = 24;
     [Parameter] public string? Class { get; set; }
 
     [Inject] private IPriceStateService PriceStateService { get; set; } = default!;
@@ -186,13 +185,6 @@ public partial class CoinBubbleComponent : IAsyncDisposable
             return rawVal / 10;
         }
         return rawVal;
-    }
-
-    private static string GetBubbleBadgeClass(decimal bubblePct)
-    {
-        if (bubblePct <= 10m) return "bubble-badge-fair";
-        if (bubblePct <= 25m) return "bubble-badge-warning";
-        return "bubble-badge-danger";
     }
 
     private async Task SaveCoinToHistoryAsync(CoinItemModel coin, decimal intrinsic, decimal bubbleAmount, decimal bubblePct)
