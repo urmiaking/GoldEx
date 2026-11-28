@@ -1,7 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using DevExpress.AspNetCore;
-using DevExpress.AspNetCore.Reporting;
-using DevExpress.Security.Resources;
 using GoldEx.Client;
 using GoldEx.Client.Extensions;
 using GoldEx.Sdk.Common;
@@ -35,8 +32,6 @@ public static class WebHostingExtensions
         public WebApplication ConfigureServices()
         {
             var configuration = builder.Configuration;
-
-            SetupIconDirectory(builder);
 
             builder.Services
                 .AddClientServerServices()
@@ -142,13 +137,6 @@ public static class WebHostingExtensions
             app.UseMiddleware<ExceptionHandlerMiddleware>();
 
             app.UseHttpsRedirection();
-
-            app.UseReporting(settings =>
-            {
-                settings.UserDesignerOptions.DataBindingMode =
-                    DevExpress.XtraReports.UI.DataBindingMode.ExpressionsAdvanced;
-            });
-            app.UseDevExpressControls();
 
             app.UseStaticFiles(new StaticFileOptions
             {
@@ -298,8 +286,6 @@ public static class WebHostingExtensions
                     $"Scheme = {ctx.Request.Scheme}, Host = {ctx.Request.Host}");
             });
 
-            AppDomain.CurrentDomain.SetData("DXResourceDirectory", app.Environment.ContentRootPath);
-
             return app;
         }
 
@@ -369,16 +355,5 @@ public static class WebHostingExtensions
                 productLicense.UpdateLicense(Guid.Empty, LicensePlan.Unregistered, DateTime.MinValue, DateTime.MinValue);
             }
         }
-    }
-
-    private static void SetupIconDirectory(WebApplicationBuilder builder)
-    {
-        var env = builder.Environment;
-
-        var iconPath = env.GetAppIconDirectory();
-        var absoluteIconPath = Path.Combine(env.WebRootPath, iconPath);
-
-        AppDomain.CurrentDomain.SetData("DXResourceDirectory", absoluteIconPath);
-        AccessSettings.StaticResources.TrySetRules(DirectoryAccessRule.Allow(absoluteIconPath));
     }
 }

@@ -275,9 +275,6 @@ public class ApiUrls
 
         public static string SendReminder(Guid id) => BuildUrl(ApiRoutes.Invoices.Base, ApiRoutes.Invoices.SendReminder).FormatRoute(new { id });
 
-        public static string DownloadPdf(Guid id) =>
-            BuildUrl(ApiRoutes.Invoices.Base, ApiRoutes.Invoices.DownloadPdf).FormatRoute(new { id });
-
         public static string GetCustomerInvoices(RequestFilter filter, Guid customerId) =>
             BuildUrl(ApiRoutes.Invoices.Base, ApiRoutes.Invoices.GetCustomerInvoices)
                 .FormatRoute(new { customerId })
@@ -285,12 +282,6 @@ public class ApiUrls
 
         public static string GetOverviewStats() =>
             BuildUrl(ApiRoutes.Invoices.Base, ApiRoutes.Invoices.GetOverviewStats);
-    }
-
-    public class Reports
-    {
-        public static string GetList() =>
-            BuildUrl(ApiRoutes.Reports.Base, ApiRoutes.Reports.GetList);
     }
 
     public class FinancialAccounts

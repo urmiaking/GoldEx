@@ -59,7 +59,7 @@ internal partial class DashboardRepository
             .ThenBy(x => x.Invoice.InvoiceNumber).ThenBy(x => x.Invoice.InvoiceType)
             .Select(x => new
             {
-                x.Invoice.InvoiceNumber, x.Invoice.InvoiceType, DueDate = x.Invoice.DueDate!.Value,
+                x.Invoice.Id, x.Invoice.InvoiceNumber, x.Invoice.InvoiceType, DueDate = x.Invoice.DueDate!.Value,
                 Customer = x.Invoice.Customer == null ? "مشتری بدون نام" : x.Invoice.Customer.FullName,
                 PriceUnit = x.Invoice.PriceUnit == null ? "واحد نامشخص" : x.Invoice.PriceUnit.Title,
                 x.Amounts,
@@ -87,7 +87,7 @@ internal partial class DashboardRepository
                 overdueCount++;
 
             if (due.Count < 5)
-                due.Add(new(invoice.InvoiceNumber, invoice.InvoiceType, invoice.DueDate, invoice.Customer, remaining, invoice.PriceUnit));
+                due.Add(new(invoice.Id.Value, invoice.InvoiceNumber, invoice.InvoiceType, invoice.DueDate, invoice.Customer, remaining, invoice.PriceUnit));
         }
 
         var paymentStart = start.ToDateTime(TimeOnly.MinValue);

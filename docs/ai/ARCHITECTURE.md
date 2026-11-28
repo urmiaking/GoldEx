@@ -113,6 +113,5 @@ GoldEx has transitioned to a shared database multi-tenancy model:
 - **Global Filters:** EF Core applies dynamic global query filters to enforce isolation: `e.StoreId == CurrentStoreId`. To prevent LINQ translation exceptions against relational databases, the filter must reference a property on the `DbContext` class itself (e.g. `CurrentStoreId`) rather than inline constructor instantiations (like `new StoreId(...)`). EF Core evaluates this property at query execution time and applies the registered `StoreIdConverter` to the parameter.
 - **Automatic Assignment:** `GoldExDbContext.SaveChangesAsync` automatically assigns `StoreId` for new entities if not explicitly provided.
 - **Unique Indexes:** Database-level unique constraints must always include `StoreId` (e.g. `{ StoreId, Barcode }` or `{ StoreId, InvoiceNumber, InvoiceType }`).
-- **Reports & Static Assets:** Reports are scoped using file suffixes (e.g., `InvoiceReport_{storeSlug}.repx` with fallback to `InvoiceReport.repx`). Logos are written/read at `logo_{storeSlug}.png`.
-- **Administration Restriction:** Report lists and designers are restricted exclusively to the `Administrators` role.
+- **Store assets and printing**. App logos are stored as logo_{storeSlug}.png. Invoice print previews read within the active store. Public customer copies use protected share links with sensitive fields masked. Legacy template files are archived.
 

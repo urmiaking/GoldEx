@@ -398,14 +398,8 @@ else
                                 <MudButton Class="invoice-form-action-print"
                                            Color="Color.Success" Variant="Variant.Outlined"
                                            StartIcon="@Icons.Material.Outlined.Print"
-                                           Disabled="@(IsBusy || _processing)" OnClick="() => OnPrintAsync()">
+                                           Disabled="@(IsBusy || _processing)" OnClick="OnPrintAsync">
                                     چاپ
-                                </MudButton>
-                                <MudButton Class="invoice-form-action-print"
-                                           Color="Color.Success" Variant="Variant.Outlined"
-                                           StartIcon="@Icons.Material.Outlined.Print"
-                                           Disabled="@(IsBusy || _processing)" OnClick="() => OnPrintAsync(useNewPrint: true)">
-                                    چاپ گلدکس
                                 </MudButton>
                             </div>
                         }

@@ -56,11 +56,5 @@ public static class WebHostEnvironmentExtensions
         }
 
         public string GetCheckPaymentDirectoryPath() => Path.Combine(environment.ContentRootPath, "uploads", "check-payments");
-
-        public string GetReportsDirectory() => Path.Combine(environment.ContentRootPath, "Reports");
-
-        public string GetStoreReportPath(string reportName, string storeSlug) => Path.Combine(environment.GetReportsDirectory(), $"{reportName}_{storeSlug}.repx");
-
-        public string GetReportPath(string reportName) => Path.Combine(environment.GetReportsDirectory(), $"{reportName}.repx");
     }
 }

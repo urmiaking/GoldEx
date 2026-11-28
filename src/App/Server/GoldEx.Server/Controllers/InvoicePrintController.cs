@@ -1,7 +1,7 @@
 using GoldEx.Sdk.Common;
+using GoldEx.Sdk.Common.Extensions;
 using GoldEx.Server.Common.Authorization;
 using GoldEx.Shared.Enums;
-using DevExpress.XtraReports.Services;
 using GoldEx.Server.Application.Reporting;
 using GoldEx.Server.Application.Services;
 using GoldEx.Server.Application.Services.Abstractions;
@@ -48,30 +48,37 @@ public sealed class InvoicePrintController(
         if (DemoAccess.IsDemo(User))
             return await RenderPreviewAsync(invoice, null, isShared: false, cancellationToken);
 
-        var payload = new byte[2 * GuidLength];
-        storeId.TryWriteBytes(payload.AsSpan(0, GuidLength));
-        id.TryWriteBytes(payload.AsSpan(GuidLength));
-        var token = WebEncoders.Base64UrlEncode(_shareProtector.Protect(payload));
-        return await RenderPreviewAsync(invoice, token, isShared: false, cancellationToken);
+        return await RenderPreviewAsync(invoice, CreateShareToken(storeId, id), isShared: false, cancellationToken);
     }
 
-    // Generate the configured report in this request; never use shared viewer caches for demo.
-    [HttpGet("/invoices/demo-report/{number:long}/{invoiceType}")]
+    [HttpGet(ClientRoutes.Invoices.LegacyViewer)]
     [DemoRead]
-    [Authorize(Roles = DemoAccess.Role)]
-    public async Task<IResult> DemoReportAsync(long number, string invoiceType,
-        [FromServices] IReportProviderAsync reports, CancellationToken cancellationToken)
+    public async Task<IResult> LegacyViewerAsync(long number, string invoiceType, CancellationToken cancellationToken)
     {
-        if (!DemoAccess.IsDemo(User) || store.StoreId is null || number <= 0
-            || !Enum.TryParse<InvoiceType>(invoiceType, true, out var type)
-            || !Enum.IsDefined(type))
+        if (store.StoreId is null || number <= 0
+            || !Enum.TryParse<InvoiceType>(invoiceType, true, out var type) || !Enum.IsDefined(type))
             return Results.NotFound();
 
-        using var report = await reports.GetReportAsync($"InvoiceReport?invoiceNumber={number}&invoiceType={type}", null!);
-        using var output = new MemoryStream();
-        await report.ExportToPdfAsync(output, token: cancellationToken);
-        Response.Headers["Content-Disposition"] = $"inline; filename=invoice-{number}.pdf";
-        return Results.File(output.ToArray(), "application/pdf");
+        var id = await invoices.FindInvoiceIdAsync(number, type, cancellationToken);
+        return id is { } invoiceId
+            ? Results.LocalRedirect(ClientRoutes.Invoices.PrintPreview.FormatRoute(new { id = invoiceId }))
+            : Results.NotFound();
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Vitrine)]
+    [HttpGet(ApiRoutes.Invoices.Base + "/" + ApiRoutes.Invoices.LegacyPrintQr, Name = nameof(LegacyQrAsync))]
+    public async Task<IResult> LegacyQrAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (id == Guid.Empty || await invoices.FindLegacyQrStoreIdAsync(id, cancellationToken) is not { } storeId)
+            return Results.NotFound();
+
+        var slug = await invoices.GetActiveStoreSlugAsync(storeId, cancellationToken);
+        if (slug is null or "demo")
+            return Results.NotFound();
+
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        return Results.RedirectToRoute(nameof(SharedPreviewAsync), new { token = CreateShareToken(storeId, id) });
     }
 
     [AllowAnonymous]
@@ -97,6 +104,14 @@ public sealed class InvoicePrintController(
             Payments = invoice.Payments.Select(payment => payment with { Reference = null }).ToArray(),
         };
         return await RenderPreviewAsync(customerCopy, token, isShared: true, cancellationToken);
+    }
+
+    private string CreateShareToken(Guid storeId, Guid invoiceId)
+    {
+        var payload = new byte[2 * GuidLength];
+        storeId.TryWriteBytes(payload.AsSpan(0, GuidLength));
+        invoiceId.TryWriteBytes(payload.AsSpan(GuidLength));
+        return WebEncoders.Base64UrlEncode(_shareProtector.Protect(payload));
     }
 
     private (Guid StoreId, Guid InvoiceId)? ReadShareToken(string token)

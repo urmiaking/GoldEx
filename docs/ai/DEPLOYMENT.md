@@ -124,7 +124,7 @@ files can inject dependencies that a direct XML reference scan cannot prove.
 | `GoldEx.Server`, `GoldEx.Client`, their private assets/Dockerfile | GoldEx |
 | Calculator server/client/shared projects and Dockerfile | Calculator (`goldex-karat`) |
 | Enterprise Client.Components/Services/Abstractions, Shared, Application/Infrastructure/Domain, SDK | Both |
-| `fonts/` (copied only by the enterprise Dockerfile) | GoldEx |
+| Archived `fonts/` and `src/App/Server/GoldEx.Server/Reports/*.repx` | Neither |
 | NuGet packages/config, `.props`/`.targets`, `.dockerignore`, shared workflow/deploy tooling | Both |
 | Documentation, test tooling, `src/Tests`, unreferenced project directories | Neither |
 | Unknown runtime input or unavailable history/dependency graph | Conservative rebuild |

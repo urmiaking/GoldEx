@@ -322,7 +322,7 @@ internal class StoreService(
 
             await storeRepository.SaveAsync(cancellationToken);
 
-            // File operations copying (Logo & Report)
+            // Copy the default store logo.
             var defaultStore = await storeRepository.Get(new StoreByIdSpecification(defaultStoreId))
                 .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(cancellationToken);
@@ -346,23 +346,6 @@ internal class StoreService(
                         Directory.CreateDirectory(appIconDir);
                     }
                     File.Copy(defaultIconPath, newIconPath);
-                }
-
-                // Invoice Report copy
-                var reportsDir = webHostEnvironment.GetReportsDirectory();
-                var defaultReportPath = webHostEnvironment.GetStoreReportPath("InvoiceReport", defaultSlug);
-                if (!File.Exists(defaultReportPath))
-                {
-                    defaultReportPath = webHostEnvironment.GetReportPath("InvoiceReport");
-                }
-                var newReportPath = webHostEnvironment.GetStoreReportPath("InvoiceReport", newSlug);
-                if (File.Exists(defaultReportPath) && !File.Exists(newReportPath))
-                {
-                    if (!Directory.Exists(reportsDir))
-                    {
-                        Directory.CreateDirectory(reportsDir);
-                    }
-                    File.Copy(defaultReportPath, newReportPath);
                 }
             }
             catch (Exception ex)
@@ -443,27 +426,6 @@ internal class StoreService(
                         File.Delete(newLogoPath);
                     }
                     File.Move(oldLogoPath, newLogoPath);
-                }
-
-                // 2. Rename Report Files
-                var reportsDir = webHostEnvironment.GetReportsDirectory();
-                if (Directory.Exists(reportsDir))
-                {
-                    var oldSuffix = $"_{oldSlug}.repx";
-                    var newSuffix = $"_{newSlug}.repx";
-                    var reportFiles = Directory.GetFiles(reportsDir, $"*{oldSuffix}");
-                    foreach (var file in reportFiles)
-                    {
-                        var fileName = Path.GetFileName(file);
-                        var newFileName = fileName.Substring(0, fileName.Length - oldSuffix.Length) + newSuffix;
-                        var newFilePath = Path.Combine(reportsDir, newFileName);
-
-                        if (File.Exists(newFilePath))
-                        {
-                            File.Delete(newFilePath);
-                        }
-                        File.Move(file, newFilePath);
-                    }
                 }
             }
             catch (Exception ex)
@@ -554,25 +516,6 @@ internal class StoreService(
             catch (Exception ex)
             {
                 Console.WriteLine($"Error deleting store logo: {ex.Message}");
-            }
-        }
-
-        // Delete associated reports
-        var reportsDir = webHostEnvironment.GetReportsDirectory();
-        if (Directory.Exists(reportsDir))
-        {
-            try
-            {
-                var suffix = $"_{slug}.repx";
-                var reportFiles = Directory.GetFiles(reportsDir, $"*{suffix}");
-                foreach (var file in reportFiles)
-                {
-                    File.Delete(file);
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error deleting store reports: {ex.Message}");
             }
         }
 

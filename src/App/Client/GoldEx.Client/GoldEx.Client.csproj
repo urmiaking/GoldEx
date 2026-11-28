@@ -17,7 +17,6 @@
 	<PropertyGroup>
 		<NoWarn>$(NoWarn);CS8669</NoWarn>
 		<NoWarn>$(NoWarn);MUD0002</NoWarn>
-		<NoWarn>$(NoWarn);DX1000</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -41,7 +40,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="DevExpress.Blazor.Reporting.JSBasedControls.WebAssembly" Version="24.2.7" />
 		<PackageReference Include="TinyMCE.Blazor" Version="2.2.1" />
 		<PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
 	</ItemGroup>

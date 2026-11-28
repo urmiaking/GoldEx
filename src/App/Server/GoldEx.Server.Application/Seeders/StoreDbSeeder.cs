@@ -29,7 +29,7 @@ internal class StoreDbSeeder(
 
     public async Task SeedAsync(DbSeedContext context, CancellationToken cancellationToken = default)
     {
-        // Copy Logo & Reports for Default Store if they do not exist
+        // Copy the default store logo if needed.
         try
         {
             var appIconDir = Path.Combine(webHostEnvironment.ContentRootPath, "uploads", "icons", "app");
@@ -44,23 +44,10 @@ internal class StoreDbSeeder(
                 File.Copy(defaultIconPath, storeIconPath);
                 logger.LogInformation("Copied default app icon logo.png to logo_default.png.");
             }
-
-            var reportsDir = Path.Combine(webHostEnvironment.ContentRootPath, "Reports");
-            var defaultReportPath = Path.Combine(reportsDir, "InvoiceReport.repx");
-            var storeReportPath = Path.Combine(reportsDir, "InvoiceReport_default.repx");
-            if (File.Exists(defaultReportPath) && !File.Exists(storeReportPath))
-            {
-                if (!Directory.Exists(reportsDir))
-                {
-                    Directory.CreateDirectory(reportsDir);
-                }
-                File.Copy(defaultReportPath, storeReportPath);
-                logger.LogInformation("Copied default InvoiceReport.repx to InvoiceReport_default.repx.");
-            }
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to copy default templates/icons.");
+            logger.LogError(ex, "Failed to copy the default store logo.");
         }
         var defaultStoreId = new StoreId(Guid.Empty);
 

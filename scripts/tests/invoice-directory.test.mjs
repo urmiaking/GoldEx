@@ -78,7 +78,7 @@ test('registration date filter survives dialogs, paging, URL persistence and res
 });
 
 test('invoice operation and detail actions are still accessible on both views', () => {
-    for (const fn of ['OnViewInvoice(invoice)', 'OnEditInvoice(invoice)', 'OnRemoveInvoice(invoice)', 'ToggleDetails(invoice)'])
+    for (const fn of ['data-invoice-print-popup', 'OnEditInvoice(invoice)', 'OnRemoveInvoice(invoice)', 'ToggleDetails(invoice)'])
         assert.equal(list.split(fn).length - 1, 2, fn);
     assert.match(detail, /<ol class="invoice-event-timeline"/);
     assert.equal(detail.split('<ol class="invoice-event-timeline"').length - 1, 2);

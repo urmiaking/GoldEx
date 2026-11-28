@@ -1,0 +1,175 @@
+using System.Net;
+using GoldEx.Sdk.Server.Infrastructure.Specifications;
+using GoldEx.Server.Application.Reporting;
+using GoldEx.Server.Application.Services;
+using GoldEx.Server.Application.Services.Abstractions;
+using GoldEx.Server.Controllers;
+using GoldEx.Server.Domain.InvoiceAggregate;
+using GoldEx.Server.Domain.StoreAggregate;
+using GoldEx.Server.Infrastructure;
+using GoldEx.Server.Infrastructure.Repositories.Abstractions;
+using GoldEx.Shared.Constants;
+using GoldEx.Shared.Enums;
+using GoldEx.Shared.Services.Abstractions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Moq;
+
+namespace GoldEx.Tests.Server.Api;
+
+[TestFixture]
+public sealed class InvoicePrintTester
+{
+    [Test]
+    public async Task LegacyQr_OriginalUrlRedirectsAnAnonymousBrowser()
+    {
+        var invoiceId = Guid.NewGuid();
+        var storeId = Guid.NewGuid();
+        var invoices = new Mock<IInvoicePrintService>(MockBehavior.Strict);
+        invoices.Setup(x => x.FindLegacyQrStoreIdAsync(invoiceId, It.IsAny<CancellationToken>())).ReturnsAsync(storeId);
+        invoices.Setup(x => x.GetActiveStoreSlugAsync(storeId, It.IsAny<CancellationToken>())).ReturnsAsync("store");
+
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Logging.ClearProviders();
+        builder.Services.AddControllers().AddApplicationPart(typeof(InvoicePrintController).Assembly);
+        builder.Services.AddAuthorization();
+        builder.Services.AddSingleton<IDataProtectionProvider, EphemeralDataProtectionProvider>();
+        builder.Services.AddSingleton(invoices.Object);
+        builder.Services.AddSingleton(Mock.Of<ISettingService>());
+        builder.Services.AddScoped<StoreContext>();
+        builder.Services.AddRateLimiter(options => options.AddFixedWindowLimiter(RateLimitPolicies.Vitrine, limiter =>
+        {
+            limiter.PermitLimit = 10;
+            limiter.Window = TimeSpan.FromMinutes(1);
+        }));
+
+        await using var app = builder.Build();
+        app.UseDeveloperExceptionPage();
+        app.UseRouting();
+        app.UseRateLimiter();
+        app.UseAuthorization();
+        app.MapControllers();
+        await app.StartAsync();
+
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            BaseAddress = new Uri(app.Urls.Single())
+        };
+        using var response = await client.GetAsync($"/api/invoices/{invoiceId}/download-pdf");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Found), await response.Content.ReadAsStringAsync());
+        Assert.That(response.Headers.Location, Is.Not.Null);
+        var customerUrl = new Uri(client.BaseAddress!, response.Headers.Location!);
+        Assert.Multiple(() =>
+        {
+            Assert.That(customerUrl.Authority, Is.EqualTo(client.BaseAddress!.Authority));
+            Assert.That(customerUrl.AbsolutePath, Does.StartWith("/invoices/shared/"));
+            Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
+        });
+    }
+
+    [Test]
+    public async Task LegacyQr_RedirectsToTheOwningStoresMaskedCustomerCopy()
+    {
+        var invoiceId = Guid.NewGuid();
+        var ownerStoreId = Guid.NewGuid();
+        var store = new StoreContext();
+        store.SetStore(Guid.NewGuid(), "other-store");
+        var date = new DateOnly(2026, 11, 29);
+        var invoice = new InvoicePrintDocument(23, InvoiceType.Sell, TradeScale.Retail, date, null,
+            new InvoicePrintParty("Customer", "09120000000", "Private address", "Private code"),
+            "Toman", [], [],
+            [new InvoicePrintPayment(date, PaymentType.InternalCash, PaymentSide.Receive, 10m, "Toman", 10m,
+                "Private reference", null, null, null, null)],
+            50m, 0m, 0m, 50m, 0m, 10m, 0m, 40m, null, null, new([], [], 0m));
+
+        var invoices = new Mock<IInvoicePrintService>(MockBehavior.Strict);
+        invoices.Setup(x => x.FindLegacyQrStoreIdAsync(invoiceId, default)).ReturnsAsync(ownerStoreId);
+        invoices.Setup(x => x.GetActiveStoreSlugAsync(ownerStoreId, default)).ReturnsAsync("owner-store");
+        invoices.Setup(x => x.GetPrintDocumentAsync(invoiceId, false, default)).ReturnsAsync(() =>
+        {
+            Assert.That(store.StoreId, Is.EqualTo(ownerStoreId));
+            return invoice;
+        });
+        var controller = CreateController(invoices.Object, store);
+
+        var redirect = (RedirectToRouteHttpResult)await controller.LegacyQrAsync(invoiceId, default);
+        Assert.That(redirect.RouteName, Is.EqualTo(nameof(InvoicePrintController.SharedPreviewAsync)));
+        Assert.That(redirect.Permanent, Is.False);
+        Assert.That(controller.Response.Headers["Referrer-Policy"].ToString(), Is.EqualTo("no-referrer"));
+
+        var token = (string)redirect.RouteValues!["token"]!;
+        var result = (RazorComponentResult)await controller.SharedPreviewAsync(token, default);
+        var copy = (InvoicePrintDocument)result.Parameters["Invoice"]!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(copy.Number, Is.EqualTo(invoice.Number));
+            Assert.That(copy.Customer, Is.EqualTo(new InvoicePrintParty("Customer", null, null)));
+            Assert.That(copy.Payments.Single().Reference, Is.Null);
+            Assert.That(result.Parameters["IsShared"], Is.True);
+        });
+    }
+
+    [TestCase(null)]
+    [TestCase("demo")]
+    public async Task LegacyQr_RejectsInactiveOrDemoStores(string? slug)
+    {
+        var storeId = Guid.NewGuid();
+        var invoiceId = Guid.NewGuid();
+        var invoices = new Mock<IInvoicePrintService>(MockBehavior.Strict);
+        invoices.Setup(x => x.FindLegacyQrStoreIdAsync(invoiceId, default)).ReturnsAsync(storeId);
+        invoices.Setup(x => x.GetActiveStoreSlugAsync(storeId, default)).ReturnsAsync(slug);
+
+        var result = await CreateController(invoices.Object, new StoreContext()).LegacyQrAsync(invoiceId, default);
+
+        Assert.That(result, Is.TypeOf<NotFound>());
+    }
+
+    [Test]
+    public async Task PrintLookups_UseTheStoreForInvoiceNumbersAndTheExactGuidForLegacyQr()
+    {
+        var options = new DbContextOptionsBuilder<GoldExDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        var store = new StoreContext();
+        await using var db = new GoldExDbContext(options, store);
+        var legacyInvoice = Invoice.Create(23, null, null, InvoiceType.Sell, TradeScale.Retail,
+            default, default, default, null, new(2026, 11, 29), null);
+        var currentStoreId = Guid.NewGuid();
+        var currentInvoice = Invoice.Create(23, null, null, InvoiceType.Sell, TradeScale.Retail,
+            default, default, default, null, new(2026, 11, 29), null, new StoreId(currentStoreId));
+        db.Set<Invoice>().AddRange(legacyInvoice, currentInvoice);
+        await db.SaveChangesAsync();
+        store.SetStore(currentStoreId, "current-store");
+
+        var repository = new Mock<IInvoiceRepository>();
+        repository.Setup(x => x.Get(It.IsAny<ISpecification<Invoice>>()))
+            .Returns((ISpecification<Invoice> spec) => db.Set<Invoice>().Where(spec.Criteria!));
+        var service = new InvoicePrintService(repository.Object, Mock.Of<ITransactionRepository>(), Mock.Of<IStoreRepository>());
+
+        Assert.That(await service.FindInvoiceIdAsync(23, InvoiceType.Sell), Is.EqualTo(currentInvoice.Id.Value));
+        Assert.That(await service.FindLegacyQrStoreIdAsync(legacyInvoice.Id.Value), Is.EqualTo(Guid.Empty));
+        Assert.That(await service.FindLegacyQrStoreIdAsync(Guid.NewGuid()), Is.Null);
+    }
+
+    private static InvoicePrintController CreateController(IInvoicePrintService invoices, StoreContext store)
+    {
+        var environment = Mock.Of<IWebHostEnvironment>(x => x.ContentRootPath == Path.GetTempPath());
+        var http = new DefaultHttpContext();
+        http.Request.Scheme = "https";
+        return new InvoicePrintController(invoices, Mock.Of<ISettingService>(), store, environment,
+            new EphemeralDataProtectionProvider())
+        {
+            ControllerContext = new ControllerContext { HttpContext = http },
+            Url = Mock.Of<IUrlHelper>(x => x.RouteUrl(It.IsAny<UrlRouteContext>()) == "https://localhost/invoices/shared/test"),
+        };
+    }
+}

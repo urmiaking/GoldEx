@@ -45,9 +45,9 @@
 - [x] Modify `AppBar.razor` to show current store info and a button to open the selector dialog
 - [x] Integrate store switching with client-side state reloading
 
-## Phase 5: DevExpress Reports & Suffix Separation
-- [x] Restrict report settings lists to the `Administrators` role
-- [x] Set up report template naming separation with store slugs/suffixes (e.g. `InvoiceReport_{storeSlug}.repx`)
+## Phase 5: HTML Invoice Printing
+- [x] Print invoices from the active store and preserve legacy QR links.
+- [x] Retain the former per-store templates as archived files.
 
 ## Phase 6: Integration Testing Setup
 - [x] Configure integration tests to use a separate database `GoldEx_IntegrationTest` and verify store-scoping behavior

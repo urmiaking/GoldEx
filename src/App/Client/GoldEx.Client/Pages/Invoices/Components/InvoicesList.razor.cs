@@ -287,14 +287,6 @@ public partial class InvoicesList
         NavigationManager.NavigateTo(ClientRoutes.Invoices.SetInvoice.FormatRoute(new { model.Id }));
     }
 
-    private void OnViewInvoice(InvoiceListVm model)
-    {
-        NavigationManager.NavigateTo(ClientRoutes.Invoices.ViewInvoice.FormatRoute(new
-        {
-            number = model.InvoiceNumber,
-            invoiceType = model.InvoiceType.ToString()
-        }));
-    }
 
     private async Task SetStatusFilterText(InvoicePaymentStatus? status)
     {

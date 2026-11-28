@@ -8,6 +8,8 @@ using GoldEx.Server.Application.Services;
 using GoldEx.Server.Infrastructure;
 using GoldEx.Server.Domain.StoreAggregate;
 using GoldEx.Shared.Routings;
+using GoldEx.Server.Controllers;
+using Microsoft.AspNetCore.Routing;
 
 namespace GoldEx.Server.Common.Middlewares;
 
@@ -117,7 +119,7 @@ public class StoreResolutionMiddleware(RequestDelegate next)
                 {
                     // User is authenticated but has no associated active store
                     var path = context.Request.Path.Value ?? string.Empty;
-                    if (!IsWhitelisted(path))
+                    if (!IsWhitelisted(context))
                     {
                         if (path.StartsWith("/api", StringComparison.OrdinalIgnoreCase))
                         {
@@ -185,8 +187,12 @@ public class StoreResolutionMiddleware(RequestDelegate next)
         await next(context);
     }
 
-    private static bool IsWhitelisted(string path)
+    private static bool IsWhitelisted(HttpContext context)
     {
+        if (context.GetEndpoint()?.Metadata.GetMetadata<IRouteNameMetadata>()?.RouteName == nameof(InvoicePrintController.LegacyQrAsync))
+            return true;
+
+        var path = context.Request.Path.Value;
         if (string.IsNullOrEmpty(path))
             return false;
 

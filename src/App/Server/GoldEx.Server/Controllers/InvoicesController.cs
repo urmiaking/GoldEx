@@ -2,7 +2,6 @@ using GoldEx.Server.Common.Authorization;
 using GoldEx.Sdk.Common;
 using GoldEx.Sdk.Common.Data;
 using GoldEx.Sdk.Server.Api;
-using GoldEx.Server.Application.Services.Abstractions;
 using GoldEx.Shared.DTOs.Invoices;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Routings;
@@ -14,7 +13,7 @@ namespace GoldEx.Server.Controllers;
 
 [Route(ApiRoutes.Invoices.Base)]
 [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
-public class InvoicesController(IInvoiceService service, IServerInvoiceService serverService) : ApiControllerBase
+public class InvoicesController(IInvoiceService service) : ApiControllerBase
 {
     [HttpPost(ApiRoutes.Invoices.Create)]
     [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
@@ -96,14 +95,5 @@ public class InvoicesController(IInvoiceService service, IServerInvoiceService s
     {
         var stats = await service.GetOverviewStatsAsync(cancellationToken);
         return Ok(stats);
-    }
-
-    [AllowAnonymous]
-    [HttpGet(ApiRoutes.Invoices.DownloadPdf)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
-    public async Task<IActionResult> DownloadPdfAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var pdfBytes = await serverService.GeneratePdfAsync(id, cancellationToken);
-        return File(pdfBytes, "application/pdf", $"invoice-{id}.pdf");
     }
 }

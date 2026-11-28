@@ -2,12 +2,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 EXPOSE 8080
 EXPOSE 8081
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    grep \
-    fontconfig \
-    libgdiplus \
-    fonts-dejavu-core \
+RUN apt-get update && apt-get install -y --no-install-recommends curl grep \
     && rm -rf /var/lib/apt/lists/*
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
@@ -46,24 +41,11 @@ LABEL org.opencontainers.image.version=$APP_VERSION \
       ir.goldex.health.ready=true
 WORKDIR /app
 COPY --from=publish /app/publish .
-COPY ./fonts /usr/local/share/fonts/custom/
-
 USER root
 
-RUN mkdir -p /app/Reports_Seed && \
-    if [ -d "/app/Reports" ]; then cp -r /app/Reports/* /app/Reports_Seed/; fi
-
-RUN echo '#!/bin/bash' > /app/start.sh && \
-    echo 'cp -rn /app/Reports_Seed/* /app/Reports/ 2>/dev/null || true' >> /app/start.sh && \
-    echo 'exec "$@"' >> /app/start.sh && \
-    chmod +x /app/start.sh
-
-RUN mkdir -p /app/uploads /app/Reports /app/shared /var/cache/fontconfig && \
-    chmod -R 777 /var/cache/fontconfig && \
-    fc-cache -fv && \
-    chown -R $APP_UID:$APP_UID /app/uploads /app/Reports /app/shared /app/Reports_Seed
+RUN mkdir -p /app/uploads /app/shared && \
+    chown -R $APP_UID:$APP_UID /app/uploads /app/shared
 
 USER $APP_UID
 
-ENTRYPOINT ["/app/start.sh"]
 CMD ["dotnet", "GoldEx.Server.dll"]

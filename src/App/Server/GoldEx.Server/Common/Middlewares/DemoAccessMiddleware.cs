@@ -145,9 +145,7 @@ public sealed class DemoAccessMiddleware(RequestDelegate next)
             return true;
         if (path == "/" || path == "/Account/Login")
             return true;
-        // Shared invoice links and designer routes are not part of the demo.
-        if (path.StartsWithSegments("/invoices/shared")
-            || path.StartsWithSegments("/reporting/designer"))
+        if (path.StartsWithSegments(ClientRoutes.Invoices.SharedPrintPrefix))
             return false;
         return PagePrefixes.Any(p => path.StartsWithSegments(p));
     }

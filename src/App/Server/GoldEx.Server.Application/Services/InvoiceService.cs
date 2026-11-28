@@ -1,4 +1,3 @@
-using DevExpress.XtraReports.Services;
 using FluentValidation;
 using GoldEx.Sdk.Common.Data;
 using GoldEx.Sdk.Common.DependencyInjections;
@@ -40,7 +39,6 @@ internal class InvoiceService(
     IServerInvoicePaymentService invoicePaymentService,
     IServerCoinInstanceService coinInstanceService,
     IFinancialAccountService financialAccountService,
-    IReportProvider reportProvider,
     IMapper mapper,
     IWebHostEnvironment environment,
     ILogger<InvoiceService> logger,
@@ -483,30 +481,8 @@ internal class InvoiceService(
         return reminderService.SendReminderAsync(id, cancellationToken);
     }
 
-    public async Task<byte[]> GeneratePdfAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var reportId = await GenerateReportIdAsync(id, cancellationToken);
-
-        var report = reportProvider.GetReport(reportId, null);
-        using var ms = new MemoryStream();
-        await report.ExportToPdfAsync(ms, token: cancellationToken);
-        ms.Position = 0;
-        return ms.ToArray();
-    }
     public Task<InvoiceOverviewStatsResponse> GetOverviewStatsAsync(CancellationToken cancellationToken = default)
     {
         return invoiceRepository.GetOverviewStatsAsync(cancellationToken);
-    }
-
-    private async Task<string> GenerateReportIdAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var invoice = await invoiceRepository
-            .Get(new InvoicesByIdSpecification(new InvoiceId(id)))
-            .AsNoTracking()
-            .FirstOrDefaultAsync(cancellationToken) ?? throw new NotFoundException();
-
-        var reportId = $"InvoiceReport?invoiceNumber={invoice.InvoiceNumber}&invoiceType={invoice.InvoiceType}";
-
-        return reportId;
     }
 }

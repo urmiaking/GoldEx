@@ -31,11 +31,9 @@ services:
 
     volumes:
       - uploads_data:/app/uploads
-      - reports_data:/app/Reports
 
     restart: always
 
 volumes:
   sqldb_data:
   uploads_data:
-  reports_data:

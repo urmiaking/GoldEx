@@ -7,7 +7,6 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<NoWarn>$(NoWarn);DX1000</NoWarn>
 		<NoWarn>$(NoWarn);NU1903</NoWarn>
 	</PropertyGroup>
 
@@ -18,8 +17,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="DevExpress.AspNetCore.Reporting" Version="24.2.7" />
-		<PackageReference Include="DevExpress.Drawing.Skia" Version="24.2.7" />
 		<PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.23.0" />
 		<PackageReference Include="VHDLicenseManager" Version="1.0.36" />
 		<PackageReference Include="WebPush" Version="1.0.13" />

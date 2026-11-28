@@ -4,12 +4,11 @@
     </DialogContent>
     <DialogActions>
         <div class="invoice-print-dialog-actions">
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => Dialog.Close(DialogResult.Ok(true))">چاپ</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" DisableElevation="true"
                        Href="@PreviewUrl" Target="_blank" rel="noopener"
                        data-invoice-print-popup="true" data-enhance-nav="false"
-                       OnClick="() => Dialog.Close(DialogResult.Ok(false))">چاپ گلدکس</MudButton>
-            <MudButton Class="invoice-print-dialog-cancel" Color="Color.Default" OnClick="() => Dialog.Cancel()">انصراف</MudButton>
+                       OnClick="() => Dialog.Close()">چاپ</MudButton>
+            <MudButton Color="Color.Default" OnClick="() => Dialog.Cancel()">انصراف</MudButton>
         </div>
     </DialogActions>
 </MudDialog>

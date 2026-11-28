@@ -10,7 +10,6 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<NoWarn>$(NoWarn);DX1000</NoWarn>
 		<NoWarn>$(NoWarn);BL0008</NoWarn>
 	</PropertyGroup>
 
@@ -72,9 +71,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Update="Reports\InvoiceReport.repx">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </None>
 	  <None Update="uploads\icons\app\logo.png">
 	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 	  </None>

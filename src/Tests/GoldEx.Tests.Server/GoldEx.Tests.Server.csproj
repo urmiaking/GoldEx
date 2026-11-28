@@ -8,10 +8,6 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-	<PropertyGroup>
-		<NoWarn>$(NoWarn);DX1000</NoWarn>
-	</PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="10.1.0">
       <PrivateAssets>all</PrivateAssets>

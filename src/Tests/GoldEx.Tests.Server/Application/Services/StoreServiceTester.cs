@@ -315,7 +315,7 @@ public class StoreServiceTester
     }
 
     [Test]
-    public async Task UpdateStoreAsync_RenamesLogoAndReportFilesOnSlugChange()
+    public async Task UpdateStoreAsync_RenamesLogoAndKeepsArchivedTemplates()
     {
         // Arrange
         using var dbContext = new GoldExDbContext(_dbContextOptions, _storeContext);
@@ -397,12 +397,12 @@ public class StoreServiceTester
         var newReportPath2 = Path.Combine(reportsDir, "OtherReport_new-slug.repx");
 
         Assert.That(File.Exists(newLogoPath), Is.True);
-        Assert.That(File.Exists(newReportPath1), Is.True);
-        Assert.That(File.Exists(newReportPath2), Is.True);
+        Assert.That(File.Exists(newReportPath1), Is.False);
+        Assert.That(File.Exists(newReportPath2), Is.False);
 
         Assert.That(File.Exists(oldLogoPath), Is.False);
-        Assert.That(File.Exists(oldReportPath1), Is.False);
-        Assert.That(File.Exists(oldReportPath2), Is.False);
+        Assert.That(File.Exists(oldReportPath1), Is.True);
+        Assert.That(File.Exists(oldReportPath2), Is.True);
 
         // Cleanup
         try
@@ -416,7 +416,7 @@ public class StoreServiceTester
     }
 
     [Test]
-    public async Task DeleteStoreAsync_DeletesLogoAndReportFiles()
+    public async Task DeleteStoreAsync_DeletesLogoAndKeepsArchivedTemplates()
     {
         // Arrange
         using var dbContext = new GoldExDbContext(_dbContextOptions, _storeContext);
@@ -512,8 +512,8 @@ public class StoreServiceTester
 
         // Assert
         Assert.That(File.Exists(logoPath), Is.False);
-        Assert.That(File.Exists(reportPath1), Is.False);
-        Assert.That(File.Exists(reportPath2), Is.False);
+        Assert.That(File.Exists(reportPath1), Is.True);
+        Assert.That(File.Exists(reportPath2), Is.True);
 
         // Cleanup
         try

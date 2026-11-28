@@ -130,10 +130,6 @@ class Snapshot:
             name = PurePosixPath(path).name.lower()
             if path.lower() in SHARED_INPUTS or path.startswith("nuget/") or name.endswith((".props", ".targets")):
                 return path
-            if path.startswith("fonts/"):
-                if app == "goldex":
-                    return path
-                continue
             if any(fnmatch.fnmatchcase(path, pattern) for pattern in inputs):
                 return path
             owners = [directory for directory in directories if path.startswith(directory + "/")]
@@ -150,7 +146,8 @@ class Snapshot:
 def ignored(path):
     name = PurePosixPath(path).name.lower()
     return (
-        path.startswith(("docs/", "src/Tests/", "scripts/tests/"))
+        path.startswith(("docs/", "src/Tests/", "scripts/tests/", "fonts/"))
+        or (path.startswith("src/App/Server/GoldEx.Server/Reports/") and name.endswith(".repx"))
         or name in {"agents.md", "readme.md", "license.txt", "license", ".gitignore", ".gitattributes"}
         or name.endswith((".md", ".sln", ".slnx", ".dotsettings", ".user"))
         or path.startswith("scripts/test_")

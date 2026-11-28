@@ -101,7 +101,6 @@ public static class ClientRoutes
         public const string Index = $"{SettingsPrefix}";
         public const string PriceSettings = $"{SettingsPrefix}/price-settings";
         public const string PriceUnits = $"{SettingsPrefix}/price-units";
-        public const string ReportsList = $"{SettingsPrefix}/reports-list";
         public const string FinancialAccounts = $"{SettingsPrefix}/financial-accounts";
         public const string LedgerAccounts = $"{SettingsPrefix}/ledger-accounts";
         public const string Coins = $"{SettingsPrefix}/coins";
@@ -142,7 +141,7 @@ public static class ClientRoutes
         public const string SetInvoice = $"{InvoicesPrefix}/set/{{id?}}";
         public const string MoltenGoldDesk = $"{InvoicesPrefix}/molten-gold";
         public const string Create = $"{InvoicesPrefix}/create";
-        public const string ViewInvoice = $"{InvoicesPrefix}/viewer/{{number:long}}/{{invoiceType}}";
+        public const string LegacyViewer = $"{InvoicesPrefix}/viewer/{{number:long}}/{{invoiceType}}";
         public const string PrintPreview = $"{InvoicesPrefix}/print/{{id:guid}}";
         public const string SharedPrintPrefix = $"{InvoicesPrefix}/shared";
         public const string SharedPrint = $"{SharedPrintPrefix}/{{token}}";
@@ -153,7 +152,6 @@ public static class ClientRoutes
         public const string ProfitAnalysis = "/reporting/profit-analysis";
         private const string ReportingPrefix = "/reporting";
         public const string Index = $"{ReportingPrefix}";
-        public const string DesignReport = $"{ReportingPrefix}/designer/{{name}}";
         public const string LedgerAccountDetails = $"{ReportingPrefix}/ledger-account-details";
         public const string LedgerAccountTrialBalances = $"{ReportingPrefix}/ledger-account-trial-balances";
         public const string CustomerBalances = $"{ReportingPrefix}/customer-balances";

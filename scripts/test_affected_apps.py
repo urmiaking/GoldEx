@@ -107,8 +107,9 @@ class AffectedApplicationTests(unittest.TestCase):
                 self.git("checkout", "--quiet", "--detach", self.base)
                 self.assertEqual(set(affected.APPLICATIONS), self.changed_apps(path))
 
-    def test_fonts_only_affect_enterprise(self):
-        self.assertEqual({"goldex"}, self.changed_apps("fonts/Font.ttf"))
+    def test_archived_print_assets_do_not_affect_images(self):
+        self.assertEqual(set(), self.changed_apps("fonts/Font.ttf"))
+        self.assertEqual(set(), self.changed_apps("src/App/Server/GoldEx.Server/Reports/InvoiceReport_example.repx"))
 
     def test_missing_baseline_and_force_selection(self):
         self.assertEqual(set(affected.APPLICATIONS), set(affected.detect(self.root, self.base, {})))

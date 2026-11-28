@@ -1,7 +1,5 @@
 using System.Threading.RateLimiting;
 using AspNetCore.DataProtection.SqlServer;
-using DevExpress.AspNetCore;
-using DevExpress.Drawing;
 using GoldEx.Client.Components.Services;
 using GoldEx.Sdk.Common.Authorization;
 using GoldEx.Sdk.Common.DependencyInjections.Extensions;
@@ -16,10 +14,6 @@ using GoldEx.Server.Services;
 using GoldEx.Server.Application.Services;
 using GoldEx.Server.Application.Services.Abstractions;
 using GoldEx.Shared.Constants;
-using GoldEx.Shared.DTOs.Invoices;
-using GoldEx.Shared.DTOs.PriceUnits;
-using GoldEx.Shared.DTOs.Reporting;
-using GoldEx.Shared.DTOs.Settings;
 using GoldEx.Shared.Settings;
 using Mapster;
 using MapsterMapper;
@@ -404,25 +398,6 @@ internal static class ServiceCollectionExtensions
                         .WithTable("Logs");
                 });
             });
-
-            return services;
-        }
-
-        internal IServiceCollection AddDevExpress()
-        {
-            services.AddDevExpressControls();
-
-            Settings.DrawingEngine = DrawingEngine.Skia;
-
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedAssembly(typeof(GetInvoiceReportResponse).Assembly);
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(GetInvoiceReportResponse));
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(GetInvoiceResponse));
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(GetPriceUnitTitleResponse));
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(GetInvoiceProductItemResponse));
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(GetSettingResponse));
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(GetInvoiceDiscountResponse));
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(GetInvoicePaymentResponse));
-            DevExpress.Utils.DeserializationSettings.RegisterTrustedClass(typeof(GetInvoiceExtraCostsResponse));
 
             return services;
         }

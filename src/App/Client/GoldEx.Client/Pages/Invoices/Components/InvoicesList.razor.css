@@ -257,48 +257,31 @@
 }
 
 .invoice-actions button { --invoice-accent:var(--mud-palette-text-primary); color:var(--invoice-accent); background:color-mix(in srgb,var(--invoice-accent) 9%,var(--mud-palette-surface)); border-color:color-mix(in srgb,var(--invoice-accent) 24%,var(--mud-palette-lines-default)); }
-.invoice-actions button.is-print { --invoice-accent:var(--mud-palette-info); }
 .invoice-actions button.is-edit { --invoice-accent:var(--mud-palette-primary); }
 .invoice-actions button.is-danger { --invoice-accent:var(--mud-palette-error); }
 .invoice-actions button:not(:disabled):hover { background:color-mix(in srgb,var(--invoice-accent) 18%,var(--mud-palette-surface)); border-color:color-mix(in srgb,var(--invoice-accent) 45%,var(--mud-palette-lines-default)); }
 .invoice-actions button:focus-visible { outline:2px solid var(--invoice-accent); outline-offset:2px; }
 
 .invoice-print-preview {
-    position: relative;
     display: grid;
     place-items: center;
     width: 33px;
     height: 33px;
-    border: 1px solid color-mix(in srgb, var(--mud-palette-primary) 34%, var(--mud-palette-lines-default));
+    border: 1px solid color-mix(in srgb, var(--mud-palette-info) 34%, var(--mud-palette-lines-default));
     border-radius: 9px;
-    background: color-mix(in srgb, var(--mud-palette-primary) 10%, var(--mud-palette-surface));
-    color: var(--mud-palette-text-primary);
+    background: color-mix(in srgb, var(--mud-palette-info) 10%, var(--mud-palette-surface));
+    color: var(--mud-palette-info);
 }
 
 .invoice-print-preview ::deep .gex-shell-icon { width: 18px; height: 18px; }
 
-.invoice-print-badge {
-    position: absolute;
-    inset-block-start: -4px;
-    inset-inline-end: -3px;
-    display: grid;
-    place-items: center;
-    width: 14px;
-    height: 14px;
-    border: 1px solid var(--mud-palette-surface);
-    border-radius: 50%;
-    background: #f6dfa4;
-    color: #563a0f;
-    font: 700 9px/1 system-ui, sans-serif;
-}
-
 .invoice-print-preview:hover {
-    background: color-mix(in srgb, var(--mud-palette-primary) 20%, var(--mud-palette-surface));
-    color: var(--mud-palette-text-primary);
+    background: color-mix(in srgb, var(--mud-palette-info) 20%, var(--mud-palette-surface));
+    color: var(--mud-palette-info);
 }
 
 .invoice-print-preview:focus-visible {
-    outline: 2px solid var(--mud-palette-primary);
+    outline: 2px solid var(--mud-palette-info);
     outline-offset: 2px;
 }
 

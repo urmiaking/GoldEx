@@ -6,5 +6,4 @@ namespace GoldEx.Server.Application.Services.Abstractions;
 public interface IServerInvoiceService
 {
     Task<Invoice> PostAsync(InvoiceRequestDto request, CancellationToken cancellationToken, bool useExistingProductsAsIs = false);
-    Task<byte[]> GeneratePdfAsync(Guid id, CancellationToken cancellationToken = default);
 }

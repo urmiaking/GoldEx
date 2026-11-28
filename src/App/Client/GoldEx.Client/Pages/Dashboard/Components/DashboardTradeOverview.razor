@@ -64,7 +64,8 @@
                         var isToday = invoice.DueDate == Data.ToDate;
                         var daysLate = Data.ToDate.DayNumber - invoice.DueDate.DayNumber;
                         <li>
-                            <a href="@ClientRoutes.Invoices.ViewInvoice.FormatRoute(new { number = invoice.Number, invoiceType = invoice.Type.ToString() })">
+                            <a href="@ClientRoutes.Invoices.PrintPreview.FormatRoute(new { id = invoice.Id })"
+                               target="_blank" rel="noopener" data-invoice-print-popup data-enhance-nav="false">
                                 <span>
                                     <strong>@invoice.Customer</strong>
                                     <small>@(invoice.Type == InvoiceType.Sell ? "فروش" : "خرید") شماره @DashboardDisplay.Number(invoice.Number)</small>

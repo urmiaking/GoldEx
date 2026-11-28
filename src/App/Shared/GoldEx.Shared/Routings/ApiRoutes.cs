@@ -156,14 +156,8 @@ public static class ApiRoutes
         public const string GetLastNumber = "last-number/{invoiceType}";
         public const string GetByNumber = "number/{number}/{invoiceType}";
         public const string SendReminder = "{id}/send-reminder";
-        public const string DownloadPdf = "{id}/download-pdf";
+        public const string LegacyPrintQr = "{id:guid}/download-pdf";
         public const string GetOverviewStats = "overview-stats";
-    }
-
-    public class Reports
-    {
-        public const string Base = "/api/reports";
-        public const string GetList = "";
     }
 
     public class FinancialAccounts

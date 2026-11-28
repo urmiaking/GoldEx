@@ -31,3 +31,7 @@ scripts/__pycache__
 !.git/config
 !.git/packed-refs
 !.git/refs/heads/**
+
+# Archived report templates and their system fonts are excluded from new images.
+**/Reports/*.repx
+/fonts/

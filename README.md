@@ -68,7 +68,7 @@ An extremely fast, lightweight client-side application designed to run completel
 * **ORM & Database:** Entity Framework Core 10.0 with Microsoft SQL Server
 * **Offline Storage:** LocalStorage (for GoldEx Mini's offline state and invoice archives)
 * **Logging:** Serilog with Microsoft SQL Server sink and a built-in Serilog.UI admin dashboard
-* **Reporting:** DevExpress Blazor Reporting (JS-based WebAssembly controls)
+* **Reporting:** Blazor reports and browser-native invoice printing
 * **Barcode & Scanning:** ZXingBlazor for scanning and Net.Codecrete.QrCodeGenerator for barcode generation
 * **Rich Text Editing:** TinyMCE (via TinyMCE.Blazor)
 * **Object Mapping:** Mapster

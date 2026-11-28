@@ -50,7 +50,6 @@ public partial class EditorForm
     private GetBarcodePrintSettingsResponse? _barcodeSettings;
     private GetLicenseResponse? _license;
     private bool _processing;
-    private long _savedInvoiceNumber;
     private bool _deleting;
     private bool _showFinancialDetails;
     private int _activeInvoiceStep = 1;
@@ -118,12 +117,6 @@ public partial class EditorForm
                 : null
         }).ToArray()
     };
-
-    private string PrintUrl => ClientRoutes.Invoices.ViewInvoice.FormatRoute(new
-    {
-        number = _savedInvoiceNumber,
-        invoiceType = _model.InvoiceType.ToString()
-    });
 
     private static string GetPrintPreviewUrl(Guid id) =>
         ClientRoutes.Invoices.PrintPreview.FormatRoute(new { id });
@@ -221,7 +214,6 @@ public partial class EditorForm
                 afterSend: response =>
                 {
                     _model = InvoiceVm.CreateFrom(response);
-                    _savedInvoiceNumber = response.InvoiceNumber;
                     _model.CaptureOriginalUnpaidIfNeeded();
                 });
         }
@@ -1301,12 +1293,12 @@ public partial class EditorForm
         if (await SaveAsync() is not { } id)
             return;
 
-        var dialog = await DialogService.ShowAsync<InvoicePrintChoicesDialog>(
+        var dialog = await DialogService.ShowAsync<InvoicePrintPrompt>(
             "چاپ فاکتور",
-            new DialogParameters<InvoicePrintChoicesDialog> { { x => x.PreviewUrl, GetPrintPreviewUrl(id) } },
+            new DialogParameters<InvoicePrintPrompt> { { x => x.PreviewUrl, GetPrintPreviewUrl(id) } },
             new DialogOptions { BackdropClick = false, CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
-        var result = await dialog.Result;
-        Navigation.NavigateTo(result is { Canceled: false, Data: true } ? PrintUrl : ClientRoutes.Invoices.List);
+        await dialog.Result;
+        Navigation.NavigateTo(ClientRoutes.Invoices.List);
     }
 
     private async Task<Guid?> SaveAsync()
@@ -1335,7 +1327,6 @@ public partial class EditorForm
             if (savedId.HasValue)
             {
                 _model.InvoiceId = savedId.Value;
-                _savedInvoiceNumber = request.InvoiceNumber;
                 AddSuccessToast("فاکتور با موفقیت ذخیره شد");
             }
 
@@ -1436,7 +1427,7 @@ public partial class EditorForm
         await OnInvoicePriceUnitChanged(priceUnit);
     }
 
-    private async Task OnPrintAsync(bool useNewPrint = false)
+    private async Task OnPrintAsync()
     {
         if (_processing || _deleting || _model.InvoiceId is not { } id)
             return;
@@ -1450,12 +1441,6 @@ public partial class EditorForm
 
         if (result is null || (result == true && await SaveAsync() is null))
             return;
-
-        if (!useNewPrint)
-        {
-            Navigation.NavigateTo(PrintUrl);
-            return;
-        }
 
         var previewUrl = GetPrintPreviewUrl(id);
         if (!await JsRuntime.InvokeAsync<bool>("GoldEx.openInvoicePrintPopup", previewUrl))

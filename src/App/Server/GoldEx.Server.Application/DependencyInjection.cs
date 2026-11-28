@@ -1,11 +1,9 @@
-using DevExpress.XtraReports.Web.Extensions;
 using GoldEx.Sdk.Common.DependencyInjections.Extensions;
 using GoldEx.Sdk.Server.Application.Abstractions;
 using GoldEx.Sdk.Server.Application.Services;
 using GoldEx.Sdk.Server.Domain.Entities.Identity;
 using GoldEx.Server.Application.BackgroundServices;
 using GoldEx.Server.Application.Factories;
-using GoldEx.Server.Application.Reporting;
 using GoldEx.Server.Application.Services;
 using GoldEx.Server.Application.Services.Abstractions;
 using GoldEx.Server.Infrastructure;
@@ -24,7 +22,6 @@ public static class DependencyInjection
         public IServiceCollection AddApplication()
         {
             services.AddScoped<IUserClaimsPrincipalFactory<AppUser>, AppUserClaimsPrincipalFactory>();
-            services.AddScoped<ReportStorageWebExtension, ReportStorageExtension>();
             services.AddScoped<ITransactionContext, TransactionContext<GoldExDbContext>>();
 
             services.AddScoped<StoreContext>();

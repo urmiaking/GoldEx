@@ -28,6 +28,7 @@ public record DashboardTradePoint(DateOnly Date, decimal SellAmount, decimal Pur
 public record DashboardSettlementSummary(string PriceUnit, decimal Received, decimal Paid, int Count);
 
 public record DashboardDueInvoice(
+    Guid Id,
     long Number,
     InvoiceType Type,
     DateOnly DueDate,

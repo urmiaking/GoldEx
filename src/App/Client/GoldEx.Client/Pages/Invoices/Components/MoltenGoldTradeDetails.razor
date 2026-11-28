@@ -1,6 +1,6 @@
+@using System.Globalization
 @using GoldEx.Shared.DTOs.MoltenGold
 @using GoldEx.Client.Components.Layouts.Components
-@using System.Globalization
 
 <EditorDialogFrame>
     <DialogContent>
@@ -120,9 +120,11 @@
                                     </td>
                                     <td>
                                         <div class="event-meta">
-                                            @if (entry.InvoiceNumber is long number)
+                                            @if (entry.InvoiceNumber is long number && entry.InvoiceId is Guid invoiceId)
                                             {
-                                                <MudLink Href="@InvoiceUrl(number)" Class="event-invoice-link">
+                                                <MudLink Href="@ClientRoutes.Invoices.PrintPreview.FormatRoute(new { id = invoiceId })"
+                                                         Class="event-invoice-link" Target="_blank" rel="noopener"
+                                                         data-invoice-print-popup data-enhance-nav="false">
                                                     فاکتور @number
                                                 </MudLink>
                                             }
@@ -161,9 +163,6 @@
 
     private void Choose(MoltenGoldOperation operation) => Session.Close(operation);
 
-    private string InvoiceUrl(long number) => ClientRoutes.Invoices.ViewInvoice
-        .Replace("{number:long}", number.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
-        .Replace("{invoiceType}", Trade.Side.ToString(), StringComparison.Ordinal);
 
     private static string FormatShamsi(DateTime date)
     {
