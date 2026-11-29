@@ -497,7 +497,8 @@ strong { font-weight: 500; }
 .invoice-summary dd, .invoice-remaining .amount { text-align: end; font-variant-numeric: tabular-nums; }
 .invoice-balance-row small { color: var(--muted); }
 .invoice-balance-value { display: block; }
-.invoice-balance-pair { display: inline-flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: .2em .65em; }
+.invoice-balance-pair { display: inline-flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: .2em .9em; }
+.invoice-balance-pair > small { white-space: nowrap; font-size: .85em; }
 .invoice-amount-value, .invoice-balance-equivalent { display: inline-block; white-space: nowrap; }
 .invoice-balance-equivalent { margin-inline-start: .25em; font-size: .88em; }
 .invoice-total-final { font-weight: 500; background: var(--tint); }
@@ -516,31 +517,31 @@ strong { font-weight: 500; }
 .invoice-remaining.is-settled { background: #e8efdf; color: var(--success); border-color: #a7b396; }
 .invoice-remaining strong { font-size: 1.1em; }
 .invoice-summary > .invoice-customer-final {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     border: 1px solid var(--gold);
     padding: 6px 8px;
+    gap: 8px 12px;
 }
 .invoice-totals .invoice-customer-final dt {
     color: inherit;
-    font-size: .88em;
-    margin-block-end: .3em;
+    font-weight: 600;
+    white-space: nowrap;
 }
-.invoice-summary .invoice-customer-final dd { text-align: start; }
-.invoice-final-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: .25em .7em;
-}
+.invoice-summary .invoice-customer-final dd { text-align: end; min-width: 0; }
+.invoice-final-line { display: block; }
 .invoice-final-line + .invoice-final-line {
     border-block-start: 1px solid currentColor;
     margin-block-start: .35em;
     padding-block-start: .35em;
 }
-.invoice-final-direction { white-space: nowrap; }
-.invoice-settled-label { text-align: center; font-weight: 600; font-size: 1.1em; }
+.invoice-remaining .invoice-final-direction { color: inherit; white-space: nowrap; }
+.invoice-settled-label { text-align: end; font-weight: 600; font-size: 1.1em; }
 .invoice-summary > .invoice-customer-final.is-settled { border-color: #a7b396; }
+@media screen and (max-width: 360px) {
+    .invoice-summary > .invoice-customer-final { grid-template-columns: 1fr; gap: 4px; }
+}
 
 .invoice-terms {
     margin-block-start: 8px;

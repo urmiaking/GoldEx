@@ -12,7 +12,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>@Title @DocumentNumber | GoldEx</title>
     <link rel="icon" href="/favicon.ico" />
-    <link rel="stylesheet" href="/css/reports/invoice-print.css" />
+    <link rel="stylesheet" href="/css/reports/invoice-print.v2.css" />
     <script src="/js/invoice-style-picker.js" defer></script>
     <script src="/js/invoice-print.js" defer></script>
 </head>
@@ -192,7 +192,7 @@
                                     <span class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(Invoice.Remaining), Invoice.Unit)</bdi> @Invoice.Unit</span>
                                     @if (Invoice.Remaining != 0)
                                     {
-                                        <small>@InvoiceBalanceDirection(IsSale ? Invoice.Remaining : -Invoice.Remaining)</small>
+                                        <small>@BalanceDirection(IsSale ? Invoice.Remaining : -Invoice.Remaining)</small>
                                     }
                                 </span>
                                 @if (Invoice.SecondaryRemaining is { } equivalent && !string.IsNullOrWhiteSpace(Invoice.SecondaryUnit))
@@ -233,8 +233,10 @@
                                         @foreach (var balance in finalBalances)
                                         {
                                             <div class="invoice-final-line">
-                                                <span class="invoice-final-direction">@FinalBalanceDirection(balance.Final)</span>
-                                                <strong class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(balance.Final), balance.Unit)</bdi> @balance.Unit</strong>
+                                                <span class="invoice-balance-pair">
+                                                    <strong class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(balance.Final), balance.Unit)</bdi> @balance.Unit</strong>
+                                                    <small class="invoice-final-direction">@BalanceDirection(balance.Final)</small>
+                                                </span>
                                             </div>
                                         }
                                     }
@@ -284,8 +286,6 @@
     private string CustomerSignature => IsWholesaleSale ? "امضای تحویل‌گیرنده" : IsSale ? "امضای خریدار" : "امضای فروشنده";
     private string DocumentNumber => Digits(Invoice.Number.ToString(System.Globalization.CultureInfo.InvariantCulture));
     private static string BalanceDirection(decimal amount) => amount > 0 ? "بدهکار" : "بستانکار";
-    private static string InvoiceBalanceDirection(decimal amount) => amount > 0 ? "دریافت" : "پرداخت";
-    private static string FinalBalanceDirection(decimal amount) => amount > 0 ? "دریافت از مشتری" : "پرداخت به مشتری";
 
     private string RetailSaleTerms
     {
