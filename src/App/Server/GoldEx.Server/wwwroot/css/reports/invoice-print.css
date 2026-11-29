@@ -495,8 +495,9 @@ strong { font-weight: 500; }
 .invoice-summary > div { border-bottom: 1px solid var(--rule); }
 .invoice-totals dt { color: var(--muted); }
 .invoice-summary dd, .invoice-remaining .amount { text-align: end; font-variant-numeric: tabular-nums; }
-.invoice-balance-row small { color: var(--muted); margin-inline-start: .35em; }
+.invoice-balance-row small { color: var(--muted); }
 .invoice-balance-value { display: block; }
+.invoice-balance-pair { display: inline-flex; align-items: baseline; justify-content: flex-end; flex-wrap: wrap; gap: .2em .65em; }
 .invoice-amount-value, .invoice-balance-equivalent { display: inline-block; white-space: nowrap; }
 .invoice-balance-equivalent { margin-inline-start: .25em; font-size: .88em; }
 .invoice-total-final { font-weight: 500; background: var(--tint); }
@@ -514,6 +515,32 @@ strong { font-weight: 500; }
 .invoice-remaining small { color: inherit; }
 .invoice-remaining.is-settled { background: #e8efdf; color: var(--success); border-color: #a7b396; }
 .invoice-remaining strong { font-size: 1.1em; }
+.invoice-summary > .invoice-customer-final {
+    display: block;
+    border: 1px solid var(--gold);
+    padding: 6px 8px;
+}
+.invoice-totals .invoice-customer-final dt {
+    color: inherit;
+    font-size: .88em;
+    margin-block-end: .3em;
+}
+.invoice-summary .invoice-customer-final dd { text-align: start; }
+.invoice-final-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .25em .7em;
+}
+.invoice-final-line + .invoice-final-line {
+    border-block-start: 1px solid currentColor;
+    margin-block-start: .35em;
+    padding-block-start: .35em;
+}
+.invoice-final-direction { white-space: nowrap; }
+.invoice-settled-label { text-align: center; font-weight: 600; font-size: 1.1em; }
+.invoice-summary > .invoice-customer-final.is-settled { border-color: #a7b396; }
 
 .invoice-terms {
     margin-block-start: 8px;
@@ -754,6 +781,7 @@ strong { font-weight: 500; }
     .invoice-summary > div { padding-block: .35mm; }
     .invoice-summary > div, .invoice-remaining { padding-inline: 1.55mm; }
     .invoice-remaining { margin-block-start: 1.2mm; padding-block: 1.4mm; border-inline-start-width: 3px; }
+    .invoice-summary > .invoice-customer-final { padding: 1mm 1.55mm; }
     .invoice-signatures { margin-block-start: 1.3mm; }
     .invoice-signatures span { min-height: 10mm; padding: .7mm; }
 
@@ -842,4 +870,5 @@ strong { font-weight: 500; }
     html:not([data-invoice-print-mode="color"]) :is(.invoice-table tbody tr:nth-child(even), .invoice-table tfoot, .invoice-totals, .invoice-payments, .invoice-terms, .line-index span, .line-total-value, .invoice-total-final, .invoice-remaining, .invoice-remaining.is-settled) { background: transparent; }
     html:not([data-invoice-print-mode="color"]) :is(.invoice-remaining, .invoice-brand > img, .invoice-reference, .line-total-value, .invoice-signatures span) { border-color: var(--rule); }
     html:not([data-invoice-print-mode="color"]) .invoice-remaining small { color: #444; }
+    html:not([data-invoice-print-mode="color"]) .invoice-summary > .invoice-customer-final.is-settled { border-color: var(--rule); }
 }
