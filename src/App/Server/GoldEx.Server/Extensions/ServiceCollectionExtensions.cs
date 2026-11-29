@@ -191,6 +191,7 @@ internal static class ServiceCollectionExtensions
 
             services.AddSingleton<DemoCaptchaService>();
             services.AddScoped<DemoAccessService>();
+            services.AddHostedService<GoldEx.Server.Application.BackgroundServices.DemoAccountCleanupService>();
             services.DiscoverServices();
 
             return services;

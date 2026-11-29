@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using GoldEx.Server.Application.BackgroundServices;
+using GoldEx.Shared.DTOs.UserAccounts;
 using GoldEx.Server.Application.Services;
 using GoldEx.Server.Common.Middlewares;
 using GoldEx.Server.Domain.ProductAggregate;
@@ -99,5 +101,32 @@ public class DemoAccessTester
         http.Request.Method = method;
         http.Request.Path = path;
         Assert.That(DemoAccessMiddleware.IsDemoSessionExit(http), Is.EqualTo(expected));
+    }
+    [Test]
+    public void Cleanup_RequiresExpiredExclusiveDemoIdentity()
+    {
+        var store = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var claims = new[] {
+            new Claim(DemoAccess.StoreClaim, store.ToString()),
+            new Claim(DemoAccess.ExpiryClaim, now.AddMinutes(-1).ToUnixTimeSeconds().ToString())
+        };
+        Assert.That(DemoAccountCleanupService.CanDelete("demo_abc", new[] { DemoAccess.Role }, claims, new[] { store }, store, now), Is.True);
+        Assert.That(DemoAccountCleanupService.CanDelete("admin", new[] { DemoAccess.Role }, claims, new[] { store }, store, now), Is.False);
+        Assert.That(DemoAccountCleanupService.CanDelete("demo_abc", new[] { DemoAccess.Role, "Owners" }, claims, new[] { store }, store, now), Is.False);
+        Assert.That(DemoAccountCleanupService.CanDelete("demo_abc", new[] { DemoAccess.Role }, claims, new[] { store, Guid.NewGuid() }, store, now), Is.False);
+        Assert.That(DemoAccountCleanupService.CanDelete("demo_abc", new[] { DemoAccess.Role }, claims, new[] { store }, store, now.AddDays(-1)), Is.False);
+        Assert.That(DemoAccountCleanupService.CanDelete("demo_abc", new[] { DemoAccess.Role }, claims.Append(claims[1]), new[] { store }, store, now), Is.False);
+        Assert.That(DemoAccountCleanupService.CanDelete("demo_abc", new[] { DemoAccess.Role }, claims, new[] { Guid.NewGuid() }, store, now), Is.False);
+        Assert.That(DemoAccountCleanupService.CanDelete("demo_abc", new[] { DemoAccess.Role }, claims.Take(1), new[] { store }, store, now), Is.False);
+    }
+
+    [Test]
+    public void UserCreationTimestamp_UsesUuidV7Only()
+    {
+        var timestamp = DateTimeOffset.FromUnixTimeMilliseconds(1760000000123);
+        var user = new GetUserAccountResponse(Guid.CreateVersion7(timestamp), "test", "test", null, null, "Demo", true);
+        Assert.That(user.CreatedAt, Is.EqualTo(timestamp));
+        Assert.That((user with { Id = Guid.NewGuid() }).CreatedAt, Is.Null);
     }
 }

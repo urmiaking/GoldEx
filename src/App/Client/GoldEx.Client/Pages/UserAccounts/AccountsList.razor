@@ -1,4 +1,4 @@
-﻿@attribute [Route(ClientRoutes.UserAccounts.AccountsList)]
+@attribute [Route(ClientRoutes.UserAccounts.AccountsList)]
 @attribute [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
 @inherits GoldExComponentBase
 
@@ -44,7 +44,11 @@
                 <MudTh>عملیات</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd DataLabel="نام کاربری">@context.Username</MudTd>
+                <MudTd DataLabel="نام کاربری">
+                    <MudTooltip Text="@CreationTooltip(context.CreatedAt)" Placement="Placement.Top" Arrow="true">
+                        <span tabindex="0">@context.Username</span>
+                    </MudTooltip>
+                </MudTd>
                 <MudTd DataLabel="نام و نام خانوادگی">@context.FullName</MudTd>
                 <MudTd DataLabel="شماره تماس">@(string.IsNullOrEmpty(context.PhoneNumber) ? "-" : context.PhoneNumber)</MudTd>
                 <MudTd DataLabel="نقش">@context.Role.GetRoleName()</MudTd>

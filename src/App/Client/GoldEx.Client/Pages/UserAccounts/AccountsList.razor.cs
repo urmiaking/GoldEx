@@ -1,4 +1,4 @@
-﻿using GoldEx.Client.Pages.UserAccounts.Components.Editors;
+using GoldEx.Client.Pages.UserAccounts.Components.Editors;
 using GoldEx.Client.Pages.UserAccounts.ViewModels;
 using GoldEx.Shared.DTOs.UserAccounts;
 using GoldEx.Shared.Routings;
@@ -34,6 +34,15 @@ public partial class AccountsList
             await LoadAccountsAsync();
 
         await base.OnInitializedAsync();
+    }
+
+    private static string CreationTooltip(DateTimeOffset? createdAt)
+    {
+        if (createdAt is not { } timestamp)
+            return "تاریخ ایجاد حساب مشخص نیست";
+        var iran = timestamp.ToOffset(TimeSpan.FromMinutes(210));
+        var calendar = new System.Globalization.PersianCalendar();
+        return $"تاریخ ایجاد: {calendar.GetYear(iran.DateTime):0000}/{calendar.GetMonth(iran.DateTime):00}/{calendar.GetDayOfMonth(iran.DateTime):00} - {iran:HH:mm}";
     }
 
     private async Task LoadAccountsAsync()

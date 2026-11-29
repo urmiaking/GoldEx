@@ -3,6 +3,11 @@
 @attribute [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("demo-register")]
 @using System.ComponentModel.DataAnnotations
 @using GoldEx.Server.Application.Services
+@using GoldEx.Sdk.Server.Domain.Entities.Identity
+@using Microsoft.AspNetCore.Identity
+@using GoldEx.Server.Services
+@inject SignInManager<AppUser> SignInManager
+@inject IdentityRedirectManager RedirectManager
 @inject DemoAccessService Demo
 @inject DemoCaptchaService Captcha
 @inject ILogger<DemoRegistration> Logger
@@ -42,7 +47,11 @@
                 <span>مدت اعتبار حساب</span>
                 <strong>@Demo.DurationDays روز</strong>
             </div>
-            <small>رمز عبور فقط در همین صفحه نمایش داده می‌شود. آن را کپی کنید.</small>
+            <small>ورود خودکار انجام نشد. با اطلاعات همین صفحه می‌توانید وارد شوید.</small>
+            @if (!string.IsNullOrWhiteSpace(Error))
+            {
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">@Error</MudAlert>
+            }
         </div>
         <a class="demo-primary" href="/Account/Login">ورود به محیط آزمایشی <span aria-hidden="true">←</span></a>
         <a class="demo-secondary-link" href="https://goldexsoft.ir/#pricing">مشاهده طرح‌های گلدکس</a>
@@ -117,6 +126,7 @@
             Error = "شماره موبایل معتبر وارد کنید.";
             return;
         }
+        var signedIn = false;
         try
         {
             Credentials = await Demo.CreateAsync(Input.Mobile, Input.CaptchaId, Input.Answer, HttpContext.Session.Id,
@@ -124,13 +134,26 @@
             Input.Answer = "";
             if (Credentials is null)
                 Error = "تأیید امنیتی ناموفق بود. دوباره تلاش کنید.";
+            else
+            {
+                var result = await SignInManager.PasswordSignInAsync(Credentials.UserName, Credentials.Password,
+                    isPersistent: true, lockoutOnFailure: false);
+                signedIn = result.Succeeded;
+                if (signedIn)
+                    HttpContext.Session.SetInt32("FailedLoginCount", 0);
+                else
+                    Error = "حساب ایجاد شد، اما ورود خودکار ممکن نبود.";
+            }
         }
         catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested) { }
         catch (Exception ex)
         {
             Logger.LogWarning("Demo registration failed ({ErrorType})", ex.GetType().Name);
-            Error = "ایجاد حساب آزمایشی امکان‌پذیر نبود. لطفاً دوباره تلاش کنید.";
+            Error = Credentials is null ? "ایجاد حساب آزمایشی امکان‌پذیر نبود. لطفاً دوباره تلاش کنید." : "حساب ایجاد شد، اما ورود خودکار ممکن نبود.";
         }
+        // Static SSR redirect is deliberately outside the exception handler.
+        if (signedIn)
+            RedirectManager.RedirectTo("/");
     }
 
     private sealed class InputModel
