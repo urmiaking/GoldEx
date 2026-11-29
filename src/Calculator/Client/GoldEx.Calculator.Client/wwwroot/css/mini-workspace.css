@@ -291,6 +291,14 @@ button.mini-rate:hover { background: rgba(var(--mud-palette-primary-rgb), .08); 
 .mini-public-card .gex-shell-brand strong { font-size: clamp(18px, 5vw, 24px); }
 .mini-public-card h1 { margin: 0 0 6px; font-size: 22px; font-weight: 650; }
 .mini-public-card :is(form, .mini-back-link, .mini-action, .mini-error-reference) { margin-block-start: 12px; }
+.mini-public-card:has(> form[method="post"]) > :is(h1, .mini-result-note) { text-align: center; }
+.mini-public-card:has(> form[method="post"]) > :is(.gex-shell-brand, .mini-back-link) { margin-inline: auto; }
+.mini-public-card > .mini-back-link { display: flex; width: fit-content; }
+.mini-public-card > form[method="post"] button[type="submit"] {
+    display: flex;
+    width: min(100%, 240px);
+    margin-inline: auto;
+}
 .mini-error-reference { overflow-wrap: anywhere; }
 
 @media (max-width: 820px) {
