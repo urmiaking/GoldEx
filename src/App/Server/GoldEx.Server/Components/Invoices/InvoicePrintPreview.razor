@@ -185,52 +185,54 @@
                                 <dt>@label</dt><dd><span class="invoice-amount-value"><bdi dir="ltr">@Amount(amount, Invoice.Unit)</bdi> @Invoice.Unit</span></dd>
                             </div>
                         }
-                        @if (!IsShared && Invoice.CustomerBalances is { } balances)
-                        {
-                            @foreach (var balance in balances)
-                            {
-                                <div class="invoice-previous-balance">
-                                    <dt>مانده قبلی مشتری</dt>
-                                    <dd>
-                                        <span class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(balance.Previous), balance.Unit)</bdi> @balance.Unit</span>
-                                        @if (balance.Previous != 0)
-                                        {
-                                            <small>@BalanceDirection(balance.Previous)</small>
-                                        }
-                                    </dd>
-                                </div>
-                            }
-                        }
-                    </dl>
-                    <div class="invoice-remaining @(Invoice.Remaining == 0 ? "is-settled" : null)">
-                        <span>@RemainingLabel</span>
-                        <div class="amount">
-                            @if (Invoice.Remaining != 0 || Invoice.SecondaryRemaining.HasValue)
-                            {
-                                <strong class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(Invoice.Remaining), Invoice.Unit)</bdi> @Invoice.Unit</strong>
+                        <div class="invoice-balance-row">
+                            <dt>مانده فاکتور</dt>
+                            <dd>
+                                <span class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(Invoice.Remaining), Invoice.Unit)</bdi> @Invoice.Unit</span>
+                                @if (Invoice.Remaining != 0)
+                                {
+                                    <small>@BalanceDirection(IsSale ? Invoice.Remaining : -Invoice.Remaining)</small>
+                                }
                                 @if (Invoice.SecondaryRemaining is { } equivalent && !string.IsNullOrWhiteSpace(Invoice.SecondaryUnit))
                                 {
-                                    <small class="invoice-balance-equivalent">(معادل <bdi dir="ltr">@Amount(Math.Abs(equivalent), Invoice.SecondaryUnit)</bdi> @Invoice.SecondaryUnit)</small>
+                                    <small class="invoice-balance-equivalent">(<bdi dir="ltr">@Amount(Math.Abs(equivalent), Invoice.SecondaryUnit)</bdi> @Invoice.SecondaryUnit)</small>
                                 }
-                            }
+                            </dd>
                         </div>
-                    </div>
-                    @if (!IsShared && Invoice.CustomerBalances is { } finalBalances)
-                    {
-                        <div class="invoice-account-balances">
-                            <h2 class="invoice-panel-label">مانده نهایی حساب مشتری</h2>
-                            <small class="invoice-account-scope">پس از این فاکتور و تسویه‌های مرتبط با آن</small>
-                            @foreach (var balance in finalBalances)
-                            {
-                                <div class="invoice-remaining @(balance.Final == 0 ? "is-settled" : null)">
-                                    <span>@BalanceDirection(balance.Final)</span>
-                                    <div class="amount">
-                                        <strong class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(balance.Final), balance.Unit)</bdi> @balance.Unit</strong>
-                                    </div>
-                                </div>
-                            }
-                        </div>
-                    }
+                        @if (!IsShared && Invoice.CustomerBalances is { } balances)
+                        {
+                            <div class="invoice-balance-row">
+                                <dt>مانده قبلی</dt>
+                                <dd>
+                                    @foreach (var balance in balances.Where(b => b.Previous != 0).DefaultIfEmpty(new(Invoice.Unit, 0m, 0m)))
+                                    {
+                                        <span class="invoice-balance-value">
+                                            <span class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(balance.Previous), balance.Unit)</bdi> @balance.Unit</span>
+                                            @if (balance.Previous != 0)
+                                            {
+                                                <small>@BalanceDirection(balance.Previous)</small>
+                                            }
+                                        </span>
+                                    }
+                                </dd>
+                            </div>
+                            <div class="invoice-balance-row invoice-total-final">
+                                <dt>مانده نهایی</dt>
+                                <dd>
+                                    @foreach (var balance in balances.Where(b => b.Final != 0).DefaultIfEmpty(new(Invoice.Unit, 0m, 0m)))
+                                    {
+                                        <span class="invoice-balance-value">
+                                            <span class="invoice-amount-value"><bdi dir="ltr">@Amount(Math.Abs(balance.Final), balance.Unit)</bdi> @balance.Unit</span>
+                                            @if (balance.Final != 0)
+                                            {
+                                                <small>@BalanceDirection(balance.Final)</small>
+                                            }
+                                        </span>
+                                    }
+                                </dd>
+                            </div>
+                        }
+                    </dl>
                     <div class="invoice-signatures" aria-label="محل امضا">
                         <span>@StoreSignature</span>
                         <span>@CustomerSignature</span>
@@ -272,10 +274,7 @@
     private string StoreSignature => IsWholesaleSale ? "مهر و امضای تحویل‌دهنده" : IsSale ? "مهر و امضای فروشنده" : "مهر و امضای خریدار";
     private string CustomerSignature => IsWholesaleSale ? "امضای تحویل‌گیرنده" : IsSale ? "امضای خریدار" : "امضای فروشنده";
     private string DocumentNumber => Digits(Invoice.Number.ToString(System.Globalization.CultureInfo.InvariantCulture));
-    private string RemainingLabel => Invoice.Remaining == 0 ? "تسویه کامل این فاکتور" :
-        IsSale == (Invoice.Remaining > 0) ? "مانده این فاکتور (دریافت)" : "مانده این فاکتور (پرداخت)";
-
-    private static string BalanceDirection(decimal amount) => amount > 0 ? "بدهکار" : amount < 0 ? "بستانکار" : "تسویه";
+    private static string BalanceDirection(decimal amount) => amount > 0 ? "بدهکار" : "بستانکار";
 
     private string RetailSaleTerms
     {
