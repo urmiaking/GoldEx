@@ -5,6 +5,11 @@ using GoldEx.Server.Application.Services;
 using GoldEx.Server.Application.Services.Abstractions;
 using GoldEx.Server.Controllers;
 using GoldEx.Server.Domain.InvoiceAggregate;
+using GoldEx.Server.Domain.CustomerAggregate;
+using GoldEx.Server.Domain.InvoicePaymentAggregate;
+using GoldEx.Server.Domain.LedgerAccountAggregate;
+using GoldEx.Server.Domain.PriceUnitAggregate;
+using GoldEx.Server.Domain.TransactionAggregate;
 using GoldEx.Server.Domain.StoreAggregate;
 using GoldEx.Server.Infrastructure;
 using GoldEx.Server.Infrastructure.Repositories.Abstractions;
@@ -90,7 +95,8 @@ public sealed class InvoicePrintTester
             "Toman", [], [],
             [new InvoicePrintPayment(date, PaymentType.InternalCash, PaymentSide.Receive, 10m, "Toman", 10m,
                 "Private reference", null, null, null, null)],
-            50m, 0m, 0m, 50m, 0m, 10m, 0m, 40m, null, null, new([], [], 0m));
+            50m, 0m, 0m, 50m, 0m, 10m, 0m, 40m, null, null, new([], [], 0m),
+            CustomerBalances: [new("Toman", 10m, 50m)]);
 
         var invoices = new Mock<IInvoicePrintService>(MockBehavior.Strict);
         invoices.Setup(x => x.FindLegacyQrStoreIdAsync(invoiceId, default)).ReturnsAsync(ownerStoreId);
@@ -115,6 +121,7 @@ public sealed class InvoicePrintTester
             Assert.That(copy.Number, Is.EqualTo(invoice.Number));
             Assert.That(copy.Customer, Is.EqualTo(new InvoicePrintParty("Customer", null, null)));
             Assert.That(copy.Payments.Single().Reference, Is.Null);
+            Assert.That(copy.CustomerBalances, Is.Null);
             Assert.That(result.Parameters["IsShared"], Is.True);
         });
     }
@@ -158,6 +165,101 @@ public sealed class InvoicePrintTester
         Assert.That(await service.FindInvoiceIdAsync(23, InvoiceType.Sell), Is.EqualTo(currentInvoice.Id.Value));
         Assert.That(await service.FindLegacyQrStoreIdAsync(legacyInvoice.Id.Value), Is.EqualTo(Guid.Empty));
         Assert.That(await service.FindLegacyQrStoreIdAsync(Guid.NewGuid()), Is.Null);
+    }
+
+    [Test]
+    public async Task PrintBalances_KeepInvoiceRemainderSeparateFromLedgerAndExcludeUnrelatedLaterEntries()
+    {
+        var options = new DbContextOptionsBuilder<GoldExDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await VerifyPrintBalancesAsync(options);
+    }
+
+    [Test]
+    [Platform("Win")]
+    public async Task PrintBalances_ExecuteOnSqlServer()
+    {
+        var options = new DbContextOptionsBuilder<GoldExDbContext>()
+            .UseSqlServer($"Server=(localdb)\\MSSQLLocalDB;Database=GoldEx_PrintBalanceTest_{Guid.NewGuid():N};Integrated Security=True;TrustServerCertificate=True")
+            .Options;
+        await using var db = new GoldExDbContext(options);
+        try
+        {
+            await db.Database.EnsureCreatedAsync();
+            await VerifyPrintBalancesAsync(options);
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    private static async Task VerifyPrintBalancesAsync(DbContextOptions<GoldExDbContext> options)
+    {
+        var store = new StoreContext();
+        store.SetStore(Guid.NewGuid(), "test");
+        await using var db = new GoldExDbContext(options, store);
+        var money = PriceUnit.Create("Toman", UnitType.TMN);
+        var gold = PriceUnit.Create("Gold", UnitType.Gold18K);
+        var customer = Customer.Create(CustomerType.RetailCustomer, "Customer", "", null, null, null, null);
+        var ledger = LedgerAccount.CreateCustomerAccount("Cash", customer.Id, money.Id, LedgerAccountType.Asset);
+        var goldLedger = LedgerAccount.CreateCustomerAccount("Gold", customer.Id, gold.Id, LedgerAccountType.Liability);
+        var date = new DateOnly(2026, 11, 28);
+        var invoice = Invoice.Create(1, 0.1m, null, InvoiceType.Sell, TradeScale.Retail,
+            customer.Id, money.Id, money.Id, gold.Id, date, null);
+        invoice.SetExtraCosts([InvoiceExtraCost.Create(50m, null, money.Id)]);
+        var cutoff = date.ToDateTime(TimeOnly.FromTimeSpan(invoice.CreatedAt.TimeOfDay));
+        var other = Invoice.Create(2, null, null, InvoiceType.Purchase, TradeScale.Retail,
+            customer.Id, money.Id, money.Id, null, date.AddDays(1), null);
+        var earlyPayment = InvoicePayment.Create(cutoff.AddDays(-1), PaymentType.InternalCash, PaymentSide.Receive,
+            20m, null, null, invoice.Id, money.Id, null, null, null, null, null);
+        var laterPayment = InvoicePayment.Create(cutoff.AddDays(2), PaymentType.InternalCash, PaymentSide.Receive,
+            15m, null, null, invoice.Id, money.Id, null, null, null, null, null);
+        var linkedTransfer = InvoicePayment.Create(cutoff.AddDays(3), PaymentType.CustomerTransfer, PaymentSide.Receive,
+            3m, null, null, other.Id, money.Id, null, null, null, null, invoice.Id);
+        invoice.SetPayments([earlyPayment, laterPayment]);
+        db.AddRange(money, gold, customer, ledger, goldLedger, invoice, other, earlyPayment, laterPayment, linkedTransfer,
+            Entry(ledger, money, 10m, TransactionType.Debit, cutoff.AddDays(-2)),
+            Entry(goldLedger, gold, 2m, TransactionType.Credit, cutoff.AddDays(-2)),
+            Entry(ledger, money, 50m, TransactionType.Debit, cutoff, invoice.Id),
+            Entry(ledger, money, 100m, TransactionType.Debit, cutoff.AddTicks(1), invoice.Id),
+            Entry(ledger, money, 100m, TransactionType.Credit, cutoff.AddTicks(2), invoice.Id),
+            Entry(ledger, money, 500m, TransactionType.Debit, cutoff.AddDays(1), other.Id),
+            PaymentEntry(earlyPayment, invoice.Id),
+            PaymentEntry(laterPayment, invoice.Id),
+            PaymentEntry(linkedTransfer, other.Id));
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        var repository = new Mock<IInvoiceRepository>();
+        repository.Setup(x => x.Get(It.IsAny<ISpecification<Invoice>>()))
+            .Returns((ISpecification<Invoice> spec) => db.Set<Invoice>().Where(spec.Criteria!));
+        var journal = (ITransactionRepository)Activator.CreateInstance(
+            typeof(GoldExDbContext).Assembly.GetType("GoldEx.Server.Infrastructure.Repositories.TransactionRepository")!, db)!;
+        var service = new InvoicePrintService(repository.Object, journal, Mock.Of<IStoreRepository>());
+        var document = await service.GetPrintDocumentAsync(invoice.Id.Value, true);
+        var shared = await service.GetPrintDocumentAsync(invoice.Id.Value, false);
+
+        Assert.That(document, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(document!.Remaining, Is.EqualTo(15m));
+            Assert.That(document.SecondaryRemaining, Is.EqualTo(1.5m));
+            Assert.That(document.CustomerBalances, Is.EqualTo(new InvoicePrintAccountBalance[]
+            {
+                new("Toman", 10m, 22m),
+                new("Gold", -2m, -2m)
+            }));
+            Assert.That(shared!.Remaining, Is.EqualTo(15m));
+            Assert.That(shared.CustomerBalances, Is.Null);
+        });
+
+        Transaction Entry(LedgerAccount account, PriceUnit unit, decimal amount, TransactionType type, DateTime posting, InvoiceId? id = null)
+            => Transaction.CreateForManualEntry("Test", amount, null, Guid.NewGuid(), type, account.Id, unit.Id, id, null, posting);
+
+        Transaction PaymentEntry(InvoicePayment payment, InvoiceId sourceId)
+            => Transaction.CreateForInvoicePayment("Payment", payment.Amount, null, Guid.NewGuid(),
+                TransactionType.Credit, ledger.Id, money.Id, sourceId, payment.Id, payment.PaymentDate);
     }
 
     private static InvoicePrintController CreateController(IInvoicePrintService invoices, StoreContext store)

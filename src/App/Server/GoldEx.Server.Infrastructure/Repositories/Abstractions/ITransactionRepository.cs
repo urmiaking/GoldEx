@@ -30,6 +30,9 @@ public interface ITransactionRepository : IRepository<Transaction>,
         InvoiceId? invoiceId = null,
         CancellationToken cancellationToken = default);
 
+    Task<List<InvoiceCustomerBalanceModel>> GetInvoiceCustomerBalancesAsync(CustomerId customerId, InvoiceId invoiceId,
+        DateTime invoicePostingDate, CancellationToken cancellationToken = default);
+
     Task<(decimal qty, decimal baseAmount, decimal avgRate)> GetLedgerPositionSummaryAsync(
         LedgerAccountId ledgerAccountId,
         CancellationToken cancellationToken = default);

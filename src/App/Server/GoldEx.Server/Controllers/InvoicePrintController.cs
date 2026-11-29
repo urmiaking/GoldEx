@@ -101,6 +101,7 @@ public sealed class InvoicePrintController(
         var customerCopy = invoice with
         {
             Customer = new InvoicePrintParty(invoice.Customer.Name, null, null),
+            CustomerBalances = null,
             Payments = invoice.Payments.Select(payment => payment with { Reference = null }).ToArray(),
         };
         return await RenderPreviewAsync(customerCopy, token, isShared: true, cancellationToken);

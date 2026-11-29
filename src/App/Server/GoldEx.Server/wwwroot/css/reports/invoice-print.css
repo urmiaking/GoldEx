@@ -514,6 +514,9 @@ strong { font-weight: 500; }
 .invoice-remaining small { color: inherit; }
 .invoice-remaining.is-settled { background: #e8efdf; color: var(--success); border-color: #a7b396; }
 .invoice-remaining strong { font-size: 1.1em; }
+.invoice-account-balances { margin-block-start: 7px; }
+.invoice-account-scope { display: block; color: var(--muted); margin-block: 2px; }
+.invoice-account-balances .invoice-remaining { margin-block-start: 3px; }
 
 .invoice-terms {
     margin-block-start: 8px;

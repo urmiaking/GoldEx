@@ -100,11 +100,18 @@ internal class InvoicePrintService(
         var secondaryUnit = invoice.UnpaidPriceUnit;
         var secondaryRate = secondaryUnit is not null && secondaryUnit.Id != invoice.PriceUnitId &&
             invoice.UnpaidAmountExchangeRate is > 0 ? invoice.UnpaidAmountExchangeRate : null;
-        decimal? previousRemaining = null;
-        if (includePreviousBalance && invoice.PriceUnit is { } mainUnit)
+        IReadOnlyList<InvoicePrintAccountBalance>? customerBalances = null;
+        if (includePreviousBalance)
         {
-            var balances = await GetPreviousBalancesAsync(invoice, mainUnit.Id, cancellationToken);
-            previousRemaining = balances.GetValueOrDefault(mainUnit);
+            var postingDate = invoice.InvoiceDate.ToDateTime(TimeOnly.FromTimeSpan(invoice.CreatedAt.TimeOfDay));
+            var balances = await transactionRepository.GetInvoiceCustomerBalancesAsync(invoice.CustomerId, invoice.Id,
+                postingDate, cancellationToken);
+            var rows = balances.Where(b => b.Previous != 0 || b.Final != 0 || b.PriceUnitId == invoice.PriceUnitId)
+                .OrderByDescending(b => b.PriceUnitId == invoice.PriceUnitId).ThenBy(b => b.Unit)
+                .Select(b => new InvoicePrintAccountBalance(b.Unit, b.Previous, b.Final)).ToList();
+            if (!balances.Any(b => b.PriceUnitId == invoice.PriceUnitId))
+                rows.Insert(0, new InvoicePrintAccountBalance(unit, 0m, 0m));
+            customerBalances = rows;
         }
 
         return new InvoicePrintDocument(
@@ -117,14 +124,8 @@ internal class InvoicePrintService(
             secondaryUnit?.Title,
             GetPrintCharges(invoice),
             GetPrintGoldRate(invoice, productItems, usedProducts),
-            previousRemaining,
-            previousRemaining * secondaryRate);
+            customerBalances);
     }
-
-    private Task<Dictionary<PriceUnit, decimal>> GetPreviousBalancesAsync(Invoice invoice, PriceUnitId? priceUnitId,
-        CancellationToken cancellationToken) =>
-        transactionRepository.GetCustomerRemainingListAsync(invoice.CustomerId, priceUnitId,
-            invoice.InvoiceDate.ToDateTime(TimeOnly.FromTimeSpan(invoice.CreatedAt.TimeOfDay)), cancellationToken: cancellationToken);
 
     private static InvoicePrintWage? GetPrintWage(InvoiceProductItem item, InvoiceType invoiceType, string invoiceUnit)
     {

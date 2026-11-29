@@ -137,6 +137,33 @@ internal class TransactionRepository(GoldExDbContext dbContext) : RepositoryBase
         return balances;
     }
 
+    public async Task<List<InvoiceCustomerBalanceModel>> GetInvoiceCustomerBalancesAsync(CustomerId customerId,
+        InvoiceId invoiceId, DateTime invoicePostingDate, CancellationToken cancellationToken = default)
+    {
+        // Use the same linked-document scope as historical invoice balances. A linked entry
+        // belongs to this invoice even when a settlement was posted before its issue date.
+        var entries = Query.AsNoTracking()
+            .Where(t => t.LedgerAccount != null && t.LedgerAccount.CustomerId == customerId
+                && t.LedgerAccount.PriceUnit != null)
+            .Select(t => new
+            {
+                UnitId = t.LedgerAccount!.PriceUnit!.Id,
+                Unit = t.LedgerAccount.PriceUnit.Title,
+                t.PostingDate,
+                SignedAmount = t.TransactionType == TransactionType.Debit ? t.Amount : -t.Amount,
+                Linked = t.InvoiceId == invoiceId
+                    || (t.InvoicePayment != null && (t.InvoicePayment.InvoiceId == invoiceId || t.InvoicePayment.TargetInvoiceId == invoiceId))
+                    || (t.CustomerTransferVoucher != null && (t.CustomerTransferVoucher.SourceInvoiceId == invoiceId || t.CustomerTransferVoucher.DestinationInvoiceId == invoiceId))
+            });
+
+        return await entries.Where(t => t.PostingDate < invoicePostingDate || t.Linked)
+            .GroupBy(t => new { t.UnitId, t.Unit })
+            .Select(g => new InvoiceCustomerBalanceModel(g.Key.UnitId, g.Key.Unit,
+                g.Sum(t => !t.Linked && t.PostingDate < invoicePostingDate ? t.SignedAmount : 0m),
+                g.Sum(t => t.SignedAmount)))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<(decimal qty, decimal baseAmount, decimal avgRate)> GetLedgerPositionSummaryAsync(LedgerAccountId ledgerAccountId,
         CancellationToken cancellationToken = default)
     {

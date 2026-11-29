@@ -25,8 +25,10 @@ public sealed record InvoicePrintDocument(
     string? SecondaryUnit,
     InvoicePrintCharges Charges,
     InvoicePrintGoldRate? GoldRate = null,
-    decimal? PreviousRemaining = null,
-    decimal? PreviousSecondaryRemaining = null);
+    IReadOnlyList<InvoicePrintAccountBalance>? CustomerBalances = null);
+
+// Signed ledger amounts: positive = customer owes the store, negative = store owes the customer.
+public sealed record InvoicePrintAccountBalance(string Unit, decimal Previous, decimal Final);
 
 public sealed record InvoicePrintCharges(
     IReadOnlyList<decimal> ProfitRates,

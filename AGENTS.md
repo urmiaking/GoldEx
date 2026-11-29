@@ -1261,3 +1261,7 @@ The user explicitly confirmed receiving a real device notification after enablin
 
 ### Shared read-only demo
 See docs/ai/DEMO.md for the enterprise demo registration, exact store and hostname isolation, explicit read endpoint policy, and activation checklist. Never use a real store or enable demo before verification.
+
+## Enterprise invoice print ledger balances (2026-11-29)
+- Keep invoice-only remaining and customer ledger balances separate. The authenticated print shows native-unit previous and final balances from GetInvoiceCustomerBalancesAsync: prior unrelated entries plus linked invoice/payment/transfer entries for final; previous excludes linked entries, including backdated settlements. Do not convert independent ledger balances using an invoice exchange rate.
+- Public QR copies must not query or render customer ledger balances. Preserve tenant filters and explicit masking. Regression coverage: InvoicePrintTester (InMemory and disposable SQL Server LocalDB).
