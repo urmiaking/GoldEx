@@ -40,8 +40,8 @@ After publishing, the script prints the exact command to run on the server:
 /home/user/docker/goldex/refresh-apps.sh <generated-version>
 ```
 
-That server script is external to this repository; no server configuration or
-live deployment is changed by this implementation.
+That command runs the external all-app refresh script. For a single-app
+deployment on GitHub, use the matching workflow target described below.
 
 ## CI and latest
 
@@ -58,12 +58,11 @@ remote image configs using Docker's existing registry credentials. Unlabeled
 legacy images are accepted for the initial migration; registry authentication,
 network, or malformed version errors stop publication instead of guessing.
 
-Numbered image tags are pushed before `latest`. After the builds complete, the
-published labels are checked again; if a newer or equal build has reached
-`latest`, the older build fails without promoting its images or running the CI
-deployment step. All selected numbered images must be pushed successfully before
-any selected `latest` alias is promoted. GitHub can select one application; GitLab
-continues publishing both.
+Both pipelines push numbered image tags and recheck version ordering after the
+builds. A newer or equal `latest` blocks promotion and deployment. GitHub deploys
+the selected numbered images and verifies readiness and Nginx before promoting
+`latest`. GitLab publishes both `latest` aliases before invoking its external
+deployment script.
 
 This follows the accepted assumption that local and CI publishing do not overlap.
 The check and registry writes are separate operations: concurrent publishers on
@@ -88,23 +87,21 @@ The default container name is `nginx`. GitHub Actions accepts an optional
 `NGINX_CONTAINER` repository variable; GitLab accepts a CI/CD variable with the
 same name. The runner must have Docker access to the host running this container.
 
-GitHub runs this step after tracked `scripts/deploy-affected.py` completes its
-selected Compose update and waits for the selected services to be running/healthy
-(up to 180 seconds; health readiness requires a healthcheck in Compose).
-GitLab runs it after external `/masoud/initialize.sh` returns success; that script
-must finish replacing the application containers before returning and return
-nonzero on failure. GitHub no longer calls the external all-app `refresh-apps.sh`.
+On GitHub, `scripts/deploy-affected.py` validates and reloads Nginx after the
+selected services pass readiness and image verification. A validation or reload
+failure triggers the same rollback as a failed Compose update. The rollback
+attempts a fresh validation and reload after restoring the previous images.
 
-A failed deployment skips the reload. A missing/stopped Nginx container or an
-invalid configuration fails the job before sending the reload signal. A failed
-reload command also fails the job. Reload is graceful and does not restart the
-container. Local `deploy.ps1` only publishes images and is unaffected.
+GitLab runs the two commands after external `/masoud/initialize.sh` returns
+success. That script must finish replacing the application containers before
+returning. A failed deployment or Nginx validation skips the forward reload.
+Local `deploy.ps1` publishes images and prints a separate deployment command.
 
 ## Application release notes
 
-`src/App/Server/GoldEx.Server/releases.json` retains its existing semantic
-versions and Persian user-facing descriptions. Docker build versions do not
-replace that history, change accounting behavior, or alter assembly versions.
+Docker build tags identify images. Enterprise release notes record completed
+features and meaningful bug fixes in plain Persian. Builds and deployments can
+proceed without a new notes entry. Follow the [release notes policy in AGENTS.md](../../AGENTS.md#enterprise-release-notes).
 
 ## GitHub: deploy only affected applications
 
@@ -131,8 +128,8 @@ files can inject dependencies that a direct XML reference scan cannot prove.
 
 Each application has a separate last-successful-deployment SHA, in
 `$HOME/.local/state/goldex/github-deployments.json`. Checkout cleanup cannot remove
-this file. Only selected entries advance, after deployment **and** Nginx reload
-succeed. A failed deployment therefore stays pending for the next run. Changes
+this file. Only selected entries advance after readiness, Nginx reload and
+`latest` promotion succeed. A failed deployment stays pending for the next run. Changes
 from pending runs replaced by GitHub's concurrency queue are also included;
 using only the current push's `before` SHA would miss those changes.
 
@@ -150,15 +147,15 @@ when unchanged. Published releases always deploy both. The Actions summary
 shows the selection and its reason. If neither app is affected, no Docker version
 is allocated, no image is published, no service is updated and Nginx is untouched.
 
-Deployment uses the **existing production Compose file**, not the sample Compose
-file in `src/App`. The helper discovers all services whose image repository is
+Deployment uses the **existing production Compose file**. The helper discovers all services whose image repository is
 `reg.goldexsoft.ir/goldex` or `reg.goldexsoft.ir/goldex-karat`, including multiple
 GoldEx store instances. Missing selected image mappings stop deployment. It
-passes `VERSION` as before, pins selected image tags with a temporary JSON Compose
-override, pulls every selected image before replacement, and runs:
+passes `VERSION` as before, pins selected image tags and adds readiness checks
+with a temporary JSON Compose override, pulls every selected image before
+replacement, and runs:
 
 ```sh
-docker compose ... up -d --no-deps --no-build --pull never --wait --wait-timeout 180 <selected-services>
+docker compose ... up -d --no-deps --no-build --pull never --force-recreate --wait --wait-timeout 240 <selected-services>
 ```
 
 The existing environment, mounts, networks and tenant service definitions remain
@@ -206,7 +203,7 @@ baselines, skipped/failed runs, missing or diverged history, explicit selection,
 and state recording. Deployment tests mock Docker and sudo to verify selected
 services/images, immutable tags and failure propagation without touching a server.
 
-## Deployment readiness and automatic rollback (local Dev draft, 2026-11-02)
+## GitHub deployment readiness and rollback
 
 - The enterprise GoldEx host and Calculator host expose `GET /health/ready` from an early middleware branch, before HTTPS redirection, tenant/store resolution, license checks, and authorization. An exact **HTTP 200** means ASP.NET Core is serving and the configured GoldEx SQL Server accepted `CanConnectAsync` and a real `SELECT 1`. Failed/slow SQL checks return **503** (no connection details). The existing `/api/Health` dashboard retains its price-provider and RAM probes and is **not** a rollout gate.
 - Both Docker runtime images install `curl` and advertise `ir.goldex.health.ready=true`. Production Compose is not edited on the server: `scripts/deploy-affected.py` overlays a temporary container `healthcheck` on **each selected enterprise tenant and/or Calculator**. The exact localhost HTTP status must equal 200. `docker compose up --wait --wait-timeout 240` only completes when all new containers are healthy, followed by explicit image-ID/running/health verification and validated Nginx reload.
@@ -214,4 +211,3 @@ services/images, immutable tags and failure propagation without touching a serve
 - The workflow validates version ordering before rollout, performs the health-gated deployment with Nginx verification as a single failure/rollback boundary, and only then promotes remote `latest` aliases. Alias publication and successful-deploy state recording remain separate post-health CI operations; failures in those later operations require operator attention and are **not** automatically rolled back by the helper. Similarly, independent manual `refresh-apps.sh` and GitLab's external installer remain outside this GitHub workflow's protection.
 - Database **schema** is not rolled back automatically. GoldEx applies migrations on startup; any non-backward-compatible database migration must be reviewed before release or the previous image might not be compatible with the newer schema. This check verifies database availability/query execution, not data consistency or business correctness.
 - Offline tests: `python scripts/test_deploy_affected.py` simulates healthy deployment, unavailable DB (unhealthy status), Compose wait/partial failure, Nginx failure, first deployment, multi-tenant rollback, untouched other services, and invalid image/config; it also checks Docker Compose overlay compatibility when Docker is installed. `python scripts/test_affected_apps.py` and `python scripts/test_docker_version.py` protect selective deployment and version behavior. This is **not** proof of a live production rollback until tested in a safe deployment window.
-- This task was intentionally kept as local **Dev-only**, with **no version bump, push, remote merge or production deployment**.

@@ -35,21 +35,13 @@ For explicit enterprise changes, the module starts one root View Transition and 
 
 Dark mode expands from the source button; returning to light contracts the old dark snapshot. Palette changes expand the new snapshot in either mode. The 800ms clip animation retains its final clip until the browser removes the snapshots, then releases it. Reduced motion, missing View Transition support, hidden documents, detached triggers and rejected snapshots fall back to applying appearance without the reveal. Mode and palette initial synchronization does not animate.
 
-## Native AppBar and navigation migration
+## Native navigation
 
 The user explicitly requested replacing GoldEx's own AppBar and NavMenu with MeetFlow/Mkx navigation. The reference is the active `D:/source/Municipality/MeetFlow/src/Client/MeetFlow.Client/Layout/MainLayout.razor` and its `meetflow.css`, plus Mkx's `MainLayout`, `WorkspaceNavigation`, `UiIcon` and `navigation.js`. MeetFlow's separate AppBar/NavMenu component files are legacy and are not its active design.
 
 `Layouts/MainLayout.razor` now uses native HTML for the shell. `Drawer.razor` renders a fixed RTL sidebar, `NavMenu.razor` uses native Blazor `NavLink`, `AppBar.razor` renders a native header, and `MobileNav.razor` supplies the native bottom bar. `ShellIcon.razor` ports MeetFlow's line SVG family (24px viewbox, 1.65 stroke) and adds GoldEx-specific glyphs. No third-party icon font or new UI package is introduced.
 
-The sidebar contains branding, the store selector, new invoice action, all prior navigation destinations, licensing notices, identity/sign-out. Color selection has subsequently moved to the floating left-edge picker described below. The header contains date/time, dark/light mode, contextual help, unread notification indication and account avatar. The profile avatar now navigates directly to account management, where license, health, appearance and administrator logs controls are retained. Store loading still uses `GoldExComponentBase` and `IStoreService`; no financial or authorization behavior is changed. Existing authentication guards and custom-domain vitrine URL generation remain in place.
-
-| Width | Sidebar | Header | Main horizontal padding |
-|---|---|---|---|
-| Through 650px | Modal, min(328px, 88vw) | 70px + top safe area | 0 (page-owned gutters) |
-| Above 650px, below 960px | Modal, min(328px, 88vw) | 72px + top safe area | 0 (page-owned gutters) |
-| 960px and above | Permanent, 238px | 82px + top safe area | 16px |
-
-The latest user request raises the header to MeetFlow heights, superseding the initial compact 60px/56px navigation migration. The 12px content gap and restored mobile body width remain. `--gex-content-offset` and `--gex-table-layout-delta` automatically shorten all five responsive-table variants by the extra header space: 22px desktop, 16px tablet, 14px phone. Their original 56px baseline remains unchanged so each increase is subtracted exactly once; table bottom positions should remain stable at the same viewport. Live Customers-page comparison confirmed this: at 1440px, header 60→82px and table 544→522px (bottom unchanged at 785.4px); at 768px, header 56→72px and table 472→456px (bottom 704px); at 452px, header 56→70px and table 456→442px (bottom 680px). Document extra vertical scroll remained 0px in all three cases. The body is locked only while the mobile navigation modal is open. Do not hide body overflow globally.
+From 960px, `Drawer.razor` renders the 64px Liquid Dock on the right. `liquid-dock.js` measures which links fit and exposes the remaining destinations under «بیشتر». Below 960px, the same navigation is a modal drawer. The store switcher and account/sign-out are in navigation. The header shows branding, route breadcrumbs, theme mode, contextual help and role-gated controls. The mobile breadcrumb row sits below the header. Keep offsets and responsive table heights tied to the shared CSS variables.
 
 The shared RCL `navigation.js`, adapted from Mkx, traps Tab/Shift+Tab in the mobile menu, makes the workspace and bottom bar inert, restores focus and previous inert values on close, and releases the modal when crossing to desktop or disposing the layout. Escape, backdrop and route changes close the menu. The menu releases its focus/inert state before opening the store selector dialog. Only the sidebar's menu list scrolls, keeping brand, create action and account visible.
 
@@ -75,7 +67,7 @@ The browser handles modal focus containment and background inertness. The module
 
 Invoice and manual inventory actions navigate to existing pages. Customer, transfer and payment list pages accept a consumed-once `?create=true` command: after render they remove the command from the URL with history replacement, and only the subsequent clean-URL render invokes the existing create workflow. This two-stage handoff avoids MudDialogProvider closing a newly opened editor when navigation completes. Refresh/back does not reopen it, and a later click works again. Existing customer/payment/transfer MudDialog editor forms are reused; no data is saved merely by opening the native launcher or a form. Transfer creation awaits price-unit loading before constructing the editor model. Financial APIs, validations and posting logic remain intact.
 
-The shared sidebar/mobile `ShellBrand` wordmark is **GoldEx** with the original `.brand-text` CSS and local **Cinzel Decorative** font. On narrow phones only the adjacent gem mark hides, preserving the wordmark and 44px controls.
+The shared `ShellBrand` uses the original `.brand-text` CSS, local **Cinzel Decorative** font, and a bundled app icon. Narrow phones retain both the icon and the wordmark.
 
 ## Verification
 
@@ -98,16 +90,9 @@ The floating picker follow-up compiled with zero warnings/errors and passed all 
 Quick-create follow-up: the server built with zero warnings/errors and all 28 JS regression checks passed. Live checks opened all five destination forms without saving data, repeated customer creation after canceling, confirmed transfer price units were loaded, checked native Escape dismissal/scroll release, verified the sheet fits 360×640, and confirmed the GoldEx/Cinzel wordmark in both mobile header and desktop sidebar. The original home route and default viewport were restored.
 
 
-## Notification center redesign (2026-10-27)
+## Notification drawer
 
-The old MudDrawer/MudTabs notification UI and archive tab are removed. `Notifications.razor` now renders a native HTML dialog, following Mkx's summary/list/footer composition and the workspace's ShellIcon family. A device notification section offers explicit enable, disable and test controls with clear permission/transport feedback. Existing light/dark palette tokens supply the surface, text, borders and accent colors. At the user's follow-up request, the container matches MeetFlow's left notification drawer: 420px wide, capped at 100vw, flush against physical left/top/bottom with square edges and full 100dvh height. It uses a light scrim and a short horizontal entrance. Safe-area padding protects header/footer; the list scrolls independently, with whole-drawer scrolling on short landscape screens. Reduced motion disables its entrance animation.
-
-`NotificationList` renders one dated list with unread badges, read/dismiss controls and preserved invoice-view/SMS actions. Read notifications remain in the same list; there is no archive. Native modality, Escape/backdrop handling, focus restoration and cleanup live in shared `js/notifications.js`. See [NOTIFICATIONS.md](./NOTIFICATIONS.md) for the server pipeline and verification limits.
-
-
-## Direct profile navigation (2026-10-27)
-
-The header avatar now links directly to the existing `/user-accounts` management page, including its profile card and security actions. The old profile popover, dismiss layer, code-behind and unused CSS were removed. Its appearance, license and health controls are retained in a collapsed «ظاهر و وضعیت برنامه» expansion on that page, rendered only on expansion; log access remains administrator-only, and sidebar sign-out remains available. Guest behavior still links to login. This is a client UI change; no backend/authentication rules were changed and no automatic build was run.
+`Notifications.razor` renders the left-edge unread inbox. The bell shows an unread indicator with the count in its accessible label. Opening a notification marks it read and follows its internal link. Push activation appears when available. Native modality, Escape/backdrop handling, focus restoration and cleanup live in shared `js/notifications.js`. See [Notifications and Web Push](NOTIFICATIONS.md) for the service behavior.
 
 
 ## Connected calculator tabs (2026-10-27)

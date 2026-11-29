@@ -4,7 +4,7 @@
 
 - .NET 10
 - ASP.NET Core
-- Blazor WebAssembly (Auto rendering with SSR)
+- Blazor Web App with route-specific rendering
 - MudBlazor
 - Entity Framework Core
 - SQL Server
@@ -15,7 +15,7 @@
 
 ## Frontend Standards
 
-- Use MudBlazor consistently
+- Use MudBlazor for application pages and follow the native shell and dialog exceptions in [AGENTS.md](../../AGENTS.md).
 - Prefer reusable components
 - Avoid duplicated layouts
 - Keep UI responsive
@@ -54,12 +54,10 @@ Use:
 
 ## AI Workflow & Build Policy
 
-- **Selective Build Execution**: AI agents must NOT trigger `dotnet build` for minor CSS adjustments, HTML/Razor presentation tweaks, or markdown file updates.
-- **Build Trigger Criteria**: Only run solution builds for C# type/schema changes, new core feature implementations, or when explicitly requested by the developer.
+Follow the [build execution policy in AGENTS.md](../../AGENTS.md#ai-build-execution-policy). Use targeted local checks for documentation and minor presentation changes. See [Development tools](TOOLS.md) for build and test commands.
 
 ---
 
-## Versioning & Release Notes (`releases.json`)
+## Enterprise release notes
 
-- **Scope Restriction**: `src/App/Server/GoldEx.Server/releases.json` belongs strictly and exclusively to the main enterprise application (`src/App/`). Do **not** modify this file for changes made to `GoldEx.Calculator` (`src/Calculator/`) or SDKs.
-- **End-User Friendly Language**: All descriptions in `releases.json` must be written in simple, non-technical Persian understandable by jewelers and store owners (no technical buzzwords like SSR, WASM, DI, PR, etc.). Explain the practical, visible benefit in everyday terms.
+Follow the [release notes policy in AGENTS.md](../../AGENTS.md#enterprise-release-notes). Write one plain-Persian line per completed feature or meaningful bug fix in the enterprise app. Group related work and keep Docker deployments independent. A fix that makes the mobile print button usable qualifies. A spacing adjustment on the same screen does not.

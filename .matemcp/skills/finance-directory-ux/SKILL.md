@@ -22,4 +22,4 @@
 - Targeted `node --test scripts/tests/finance-directories-refactor.test.mjs scripts/tests/customer-transfer-directory.test.mjs`.
 - `dotnet build src/App/Client/GoldEx.Client/GoldEx.Client.csproj --no-restore -v:q /m:1`.
 - Visual validation of authenticated rendered app needed before production; a compiled test does not validate actual mobile dimensions or native top-layer behavior.
-- Enterprise release 1.0.122 contains consolidated unshipped UI changes. Local Dev commit only unless the user requests push/deployment.
+- Follow the release notes and Git policies in [AGENTS.md](../../../AGENTS.md).

@@ -49,30 +49,17 @@ Contains:
 
 ## Client Architecture
 
-Blazor WebAssembly + MudBlazor.
+Enterprise GoldEx is an ASP.NET Core Blazor Web App. Ordinary workspace and demo pages use interactive WebAssembly with prerendering disabled. Non-demo `/ssr` routes use interactive server rendering. Vitrine and account routes use static server rendering at the app root, with interactive account components where explicitly declared. See [Service architecture](SERVICE_ARCHITECTURE.md) for service resolution by render mode.
 
-Structure:
-- Pages
-- Components
-
-Goals:
-- Reusable UI
-- Fast rendering
-- Responsive design
+Application pages are in `GoldEx.Client`. Shared MudBlazor components and the native navigation shell are in `GoldEx.Client.Components`. The shell serves both applications. The public vitrine has its own theme and layout.
 
 ---
 
 ## Calculator App Philosophy
 
-GoldEx Mini is:
-- Offline-first
-- Lightweight
-- Client-side focused
-- LocalStorage powered
+GoldEx Mini is hosted separately by `GoldEx.Calculator.Server`. Its PWA can run cached calculator tools offline. Store profile, invoice basket and invoice history live in browser local storage. First load, sign-in and fresh market rates use the network. Invoice access follows the signed-in workspace rules. Clearing site data removes the local invoice archive.
 
-Internet is required only for:
-- Initial installation
-- First pricing synchronization
+The Mini server itself requires `ConnectionStrings:GoldEx` for the shared database and data-protection keys. It checks and applies migrations at startup. Both apps share the calculator components and some server dependencies. See [Deployment](DEPLOYMENT.md#github-deploy-only-affected-applications) for rebuild scope.
 
 ---
 
@@ -109,9 +96,16 @@ Monitor:
 GoldEx has transitioned to a shared database multi-tenancy model:
 - **Tenant Scope:** Tenants are represented by the `Store` aggregate root.
 - **Tenancy Scoping:** Partitioned entities implement `IStoreFiltered` and have a `StoreId` property.
-- **Resolution:** A scoped `IStoreContext` holds the active tenant's `StoreId` and `StoreSlug` resolved from context cookies/user defaults via `StoreResolutionMiddleware`.
+- **Resolution:** A scoped `IStoreContext` holds the active tenant's `StoreId` and `StoreSlug`. The enterprise host resolves the store for signed-in users, public showcase requests and pinned [demo sessions](DEMO.md).
 - **Global Filters:** EF Core applies dynamic global query filters to enforce isolation: `e.StoreId == CurrentStoreId`. To prevent LINQ translation exceptions against relational databases, the filter must reference a property on the `DbContext` class itself (e.g. `CurrentStoreId`) rather than inline constructor instantiations (like `new StoreId(...)`). EF Core evaluates this property at query execution time and applies the registered `StoreIdConverter` to the parameter.
 - **Automatic Assignment:** `GoldExDbContext.SaveChangesAsync` automatically assigns `StoreId` for new entities if not explicitly provided.
-- **Unique Indexes:** Database-level unique constraints must always include `StoreId` (e.g. `{ StoreId, Barcode }` or `{ StoreId, InvoiceNumber, InvoiceType }`).
-- **Store assets and printing**. App logos are stored as logo_{storeSlug}.png. Invoice print previews read within the active store. Public customer copies use protected share links with sensitive fields masked. Legacy template files are archived.
+- **Unique indexes:** Include `StoreId` when a key is unique within a store, such as invoice numbers by invoice type. Keep explicit global keys, such as browser push subscription endpoint hashes, global.
+- **Global prices:** `PriceUnit`, `Price` and `PriceHistory` are shared across stores.
+- **Store assets:** Store app logos are stored as `logo_{storeSlug}.png`.
+
+## Enterprise invoice printing
+
+The invoice list, editor and other print actions open the standalone HTML preview at `/invoices/print/{id}`. The authorized preview loads the active store's invoice and uses stored item values and aggregate totals. Select a layout and color in the preview, then print or save as PDF from the browser's print dialog. The sheet uses A5 landscape.
+
+Customer QR links open `/invoices/shared/{token}`. The protected token identifies the store and invoice. The public copy masks sensitive fields and omits the previous customer balance. Legacy shared QR links redirect to the protected preview, while legacy invoice-number previews still require authentication and a store-scoped lookup. Demo users can print the pinned demo store's invoices without a public share QR. Former `.repx` templates remain archived.
 

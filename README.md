@@ -6,7 +6,7 @@
 [![UI Library: MudBlazor](https://img.shields.io/badge/UI-MudBlazor--9.5-blue)](https://mudblazor.com/)
 [![Architecture: DDD](https://img.shields.io/badge/Architecture-DDD-orange)](https://en.wikipedia.org/wiki/Domain-driven_design)
 
-GoldEx is a comprehensive, modern jewelry store management, gold sales, and accounting solution. Adhering to Domain-Driven Design (DDD) principles and built with .NET 10, MudBlazor, and Blazor WebAssembly, GoldEx offers a highly performant, scalable, and secure platform tailored specifically to the unique needs of the gold and jewelry industry.
+GoldEx manages inventory, invoices, customer balances and accounting for jewelry stores. It is built on .NET 10 and Blazor with MudBlazor and a native navigation shell.
 
 > [!NOTE]
 > This project is currently under active development. Features and functionality are subject to change.
@@ -18,10 +18,10 @@ GoldEx is a comprehensive, modern jewelry store management, gold sales, and acco
 The GoldEx solution contains **two distinct applications** designed to cover different operational requirements:
 
 ### 1. GoldEx (Main Enterprise Web App)
-The primary management system designed for complete jewelry store operations. It runs as a Blazor WebAssembly application in Auto Render Mode (featuring server prerendering). It supports comprehensive inventory management, advanced pricing engines, multi-currency invoicing, automated double-entry gold accounting, and deep reporting.
+The enterprise app supports inventory, pricing, invoicing across currency and gold units, double-entry accounting and reporting. Its workspace uses interactive Blazor WebAssembly. Public storefronts render on the server.
 
 ### 2. GoldEx Mini (Offline Sales & Calculation App)
-An extremely fast, lightweight client-side application designed to run completely offline (requiring internet access only once during PWA installation and the initial price fetch). All calculation data, invoice baskets, and invoice history are stored directly on the user's device using local storage (`LocalStorage`), offering high speed, privacy, and independence from a remote server.
+Mini provides calculators and a quick invoice workspace. After the app is cached, calculator tools can run offline. First load, sign-in and fresh market rates use the network. Invoices are available in the signed-in workspace, and the store profile, invoice basket and invoice archive are stored in the current browser.
 
 ---
 
@@ -43,8 +43,8 @@ An extremely fast, lightweight client-side application designed to run completel
 * **Item Barcoding:** Print custom barcodes and dedicated item codes for precise automated inventory tracking.
 
 ### 4. Smart Invoices & Customer Management
-* **Multi-Currency Invoices:** Generate official and unofficial invoices with multiple currencies in the same transaction.
-* **Template Customization:** Design and print customized invoice layouts aligned with the store's brand.
+* **Invoice and Settlement Units:** Issue invoices in supported currencies or gold-weight units and record settlements in supported units.
+* **HTML Invoice Printing:** Choose a layout and color in the print preview and print or save a PDF from the browser. Customer QR copies hide sensitive details.
 * **Account Statement Tracking:** Automatic calculation and display of customer balances (both gold weight and fiat currency) on invoices, with comprehensive ledger histories.
 * **Flexible Settlement:** Record invoice settlements using multiple methods (checks, transfers, cash, or various gold trade-ins).
 
@@ -77,38 +77,45 @@ An extremely fast, lightweight client-side application designed to run completel
 
 ---
 
+## Getting started
+
+Use the .NET 10 SDK and a development SQL Server configured as `ConnectionStrings:GoldEx`. Each host applies database migrations on startup. Local commands and launch settings are in [Development tools](docs/ai/TOOLS.md).
+
+The [architecture guide](docs/ai/ARCHITECTURE.md) covers rendering, store isolation and invoice printing. The [deployment guide](docs/ai/DEPLOYMENT.md) covers Docker image publishing and the GitHub rollout. Contributors and coding agents follow [AGENTS.md](AGENTS.md).
+
 ## Solution Project Structure
 
-The project structure is organized according to the logical architecture of the system as defined in [GoldEx.slnx](file:///d:/source/GoldEx/GoldEx.slnx):
+The main projects are listed in [GoldEx.sln](GoldEx.sln). The MCP tests live in their own project under `src/Tests`.
 
 ```
-GoldEx/
-├── 1. App/
-│   ├── 1. Server/
+src/
+├── App/
+│   ├── Server/
 │   │   ├── GoldEx.Server/               # ASP.NET Core Web API host, endpoints, & Docker support
 │   │   ├── GoldEx.Server.Application/   # Application use cases, business logic, & background services
 │   │   ├── GoldEx.Server.Domain/        # Core business domain models, entities, events, & rules
 │   │   └── GoldEx.Server.Infrastructure/# Data access (EF Core), external integrations, & security
-│   ├── 2. Client/
+│   ├── Client/
 │   │   ├── GoldEx.Client/               # Main Blazor WASM client entry, routing, & service worker
 │   │   ├── GoldEx.Client.Abstractions/  # Client interface contracts and ViewModels
 │   │   ├── GoldEx.Client.Components/    # Reusable Blazor UI components built with MudBlazor
 │   │   └── GoldEx.Client.Services/      # API communication, HTTP clients, & state services
-│   └── 3. Shared/
+│   └── Shared/
 │       └── GoldEx.Shared/               # DTOs, common models, validation, & shared utilities
-├── 2. Calculator/ (GoldEx Mini)
-│   ├── 1. Server/
+├── Calculator/ (GoldEx Mini)
+│   ├── Server/
 │   │   └── GoldEx.Calculator.Server/    # Minimal backend host for the Calculator app
-│   ├── 2. Client/
+│   ├── Client/
 │   │   └── GoldEx.Calculator.Client/    # Blazor WASM client for the offline GoldEx Mini app
-│   └── 3. Shared/
+│   └── Shared/
 │       └── GoldEx.Calculator.Shared/    # Common models & DTOs specific to the Calculator app
-├── 3. Sdk/
+├── Sdk/
 │   ├── GoldEx.Sdk.Client/               # Client-side SDK wrapper for communicating with GoldEx API
 │   ├── GoldEx.Sdk.Common/               # Shared SDK contracts, utilities, & configurations
 │   └── GoldEx.Sdk.Server/               # Server-side SDK integration libraries
-└── 4. Tests/
-    └── GoldEx.Tests.Server/             # Server unit and integration tests
+└── Tests/
+    ├── GoldEx.Tests.Server/             # Server unit and integration tests
+    └── GoldEx.Mcp.Tests/                # MCP integration and contract tests
 ```
 
 ---
@@ -120,9 +127,8 @@ GoldEx is designed using **Clean Architecture** and **Domain-Driven Design (DDD)
 ```mermaid
 graph TD
     Server["GoldEx.Server (Presentation)"] --> Application["GoldEx.Server.Application"]
-    Infrastructure["GoldEx.Server.Infrastructure"] --> Application
-    Infrastructure -.-> Domain["GoldEx.Server.Domain (Core)"]
-    Application --> Domain
+    Application --> Infrastructure["GoldEx.Server.Infrastructure"]
+    Infrastructure --> Domain["GoldEx.Server.Domain (Core)"]
     
     style Domain fill:#f9f,stroke:#333,stroke-width:2px
 ```
@@ -134,7 +140,7 @@ graph TD
   * **Value Objects:** Description concepts without unique identities (e.g., gold weights, price units, monetary amounts).
   * **Domain Events:** Side-effects and events triggered by state changes.
   * **Abstractions:** Repository interfaces (e.g., `ICustomerRepository`), database transactions, and specifications defining database queries.
-* **Management:** Strictly self-contained. It contains zero references to external frameworks, UI logic, or specific databases (like SQL Server or EF Core).
+* **Dependencies:** Shared contracts and SDK abstractions support the domain. EF Core, SQL Server and UI code stay in their owning layers.
 
 ### 2. Application Layer (`GoldEx.Server.Application`)
 * **Role:** Orchestrates the flow of data and execution of business use cases.
@@ -143,15 +149,15 @@ graph TD
   * **Validators:** Data validation logic (utilizing FluentValidation/custom validators).
   * **Background Services:** Asynchronous operations, such as background pricing synchronization engines.
   * **Seeders & Utilities:** System bootstrap tasks and general data format helper utilities.
-* **Management:** Operates purely on the interfaces/abstractions defined in the Domain layer, completely decoupled from presentation and infrastructure technologies.
+* **Dependencies:** The project references Infrastructure and uses repository abstractions for data access.
 
 ### 3. Infrastructure Layer (`GoldEx.Server.Infrastructure`)
-* **Role:** Implements the interfaces and specifications defined in the Domain and Application layers to connect with physical infrastructure.
+* **Role:** Implements data access, repository abstractions and external integrations.
 * **Key Components:**
   * **Data Access (`GoldExDbContext`):** Entity Framework Core configurations and entity state persistence mapping.
   * **Concrete Repositories:** Physical data access implementation of repositories mapping queries to SQL Server.
   * **Specifications Execution:** Combines and compiles domain specifications into optimized LINQ-to-Entities database queries.
-  * **External Services:** Concrete SMS gateway integrations, currency/gold rate API adapters, and local document generation implementations.
+  * **External Services:** SMS gateway integrations and currency/gold rate API adapters.
 * **Management:** Contains references to external libraries, packages (like Serilog, EF Core), and configuration bindings. It acts as the pipeline supplying technical solutions to the domain's abstract requirements.
 
 ### 4. Presentation / API Layer (`GoldEx.Server`)
@@ -159,20 +165,20 @@ graph TD
 * **Key Components:**
   * **Controllers:** Standard ASP.NET Core API endpoints handling incoming HTTP requests.
   * **Authentication:** Setup for ASP.NET Core Identity, Google Auth, 2FA, and passkeys.
-  * **Dependency Injection:** Centralized registry wire-up (`DependencyInjection.cs`) resolving and mapping concrete Infrastructure classes to Domain/Application interfaces.
+  * **Dependency Injection:** Enterprise service registrations in `Extensions/ServiceCollectionExtensions.cs`.
   * **Hosting:** Docker/Linux target packaging, middleware configurations, and API documentation (Swagger/Swashbuckle).
 
 ---
 
 ## Contributing
 
-Contributions are welcome! Please open an issue or submit a pull request. See `CONTRIBUTING.md` for more details (create this file if you wish to accept contributions).
+Open an issue or pull request and follow the [development guide](docs/ai/DEVELOPMENT_GUIDE.md).
 
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE.txt](file:///d:/source/GoldEx/LICENSE.txt) file for details.
+This project is licensed under the [MIT License](LICENSE.txt).
 
 ---
 

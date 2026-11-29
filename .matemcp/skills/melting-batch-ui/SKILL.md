@@ -23,4 +23,4 @@
 - Static regression test: `node --test scripts/tests/melting-batches-redesign.test.mjs`.
 - Targeted client compilation: `dotnet build src/App/Client/GoldEx.Client/GoldEx.Client.csproj --no-restore -v:q /m:1`.
 - Explicit authenticated browser verification of mobile layout and step transitions is desirable before deployment; build/tests cannot guarantee rendered appearance.
-- Current unshipped GoldEx release notes are consolidated in version 1.0.122. Local Dev commits only unless user authorizes push and deployment.
+- Follow the enterprise release notes and Git policies in [AGENTS.md](../../../AGENTS.md).

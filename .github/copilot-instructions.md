@@ -1,5 +1,7 @@
 # GitHub Copilot / AI Coding Assistant Instructions
 
+Read the repository's [AGENTS.md](../AGENTS.md), including its enterprise release notes policy. Add a release entry only for a completed enterprise feature or a verified fix that matters to users. Group related changes and describe the outcome in plain Persian. Routine edits, builds and deployments do not require an entry.
+
 ## Project Context
 
 GoldEx is an enterprise-grade jewelry store ERP and gold accounting platform.
@@ -37,7 +39,7 @@ Focus areas:
 
 ## UI Guidelines
 
-- Use MudBlazor
+- Use MudBlazor for application pages and follow the native shell and dialog exceptions in AGENTS.md
 - Keep components modular
 - Avoid deeply nested components
 - Prefer typed parameters

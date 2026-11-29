@@ -2,9 +2,9 @@
 
 ## UI and service contract
 
-Enterprise notifications use a native HTML dialog styled as MeetFlow's left notification drawer: 420px wide on desktop from 960px and full viewport width below 960px, full viewport height, flush to the physical left edge, with a light scrim and square edges. Native modality supplies focus containment and background inertness. One chronological list replaces the old new/archive tabs. Read/dismiss state belongs to the signed-in user, while the invoice reminder itself stays persisted so dismissing it does not recreate it. Existing global IsRead values are preserved for historical compatibility. The visible list contains the latest 100 notifications. The header count reflects unread items within that list.
+Enterprise notifications open in a native modal drawer on the physical left edge. The drawer is 420px wide from 960px and fills the viewport width below that breakpoint. It shows unread items from the latest 100 notifications returned by the service. The AppBar shows an unread dot and includes the count in the bell's accessible label. Opening an item marks it read and follows a valid internal destination when available. The header provides «خواندن همه». A device activation row appears when push is available and the device has yet to subscribe.
 
-INotificationService handles list/read/dismiss operations. IPushNotificationService has dual server/WASM implementations for configuration, browser registration/revocation and a test send to the caller's current device. The controller and UI require Administrators/Owners. Only the public VAPID key reaches clients.
+INotificationService handles list/read/dismiss operations. Read and dismiss state is per user, with historical `IsRead` values preserved. The source reminder stays persisted to prevent regeneration. IPushNotificationService has server and WebAssembly implementations for configuration, browser registration and revocation, and a test send to the caller's current device. The drawer exposes activation. The controller and UI require Administrators/Owners. Only the public VAPID key reaches clients.
 
 ## Generation and delivery
 

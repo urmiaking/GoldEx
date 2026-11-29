@@ -7,7 +7,7 @@ This document provides a comprehensive guide to the business domain of **GoldEx*
 ## Core Industry Concepts
 
 ### 1. Gold & Jewelry Products
-The domain model distinguishes between several product types inside [Product](file:///d:/source/GoldEx/src/App/Server/GoldEx.Server.Domain/ProductAggregate/Product.cs) using the `ProductType` enum:
+The domain model distinguishes between several product types inside [Product](../../src/App/Server/GoldEx.Server.Domain/ProductAggregate/Product.cs) using the `ProductType` enum:
 - **Jewelry (`ProductType.Jewelry`)**: Manufactured gold items containing gemstones, specific workmanship/wages, and unique barcodes.
 - **Gold (`ProductType.Gold`)**: Standard manufactured gold items without heavy gemstone components.
 - **Molten Gold (`ProductType.MoltenGold`)**: Melted bars or gold blocks resulting from melting scrap/used gold. Typically has assay details (`AssayNumber`, `AssayDate`, and `AssayerId` mapping to a laboratory).
@@ -19,10 +19,10 @@ The domain model distinguishes between several product types inside [Product](fi
 - **Wage (Workmanship / اجرت)**: The cost of crafting the jewelry. It can be:
   - `WageType.Percent`: A percentage added to the raw gold price.
   - `WageType.Fixed`: A fixed currency amount per gram, which may be adjusted by an exchange rate.
-- **Gemstones ([GemStone](file:///d:/source/GoldEx/src/App/Server/GoldEx.Server.Domain/ProductAggregate/GemStone.cs))**: Individual stones embedded in jewelry. Tracked with attributes: `Carat` (weight), `Color`, `Cut`, `Purity`, and `Cost`.
+- **Gemstones ([GemStone](../../src/App/Server/GoldEx.Server.Domain/ProductAggregate/GemStone.cs))**: Individual stones embedded in jewelry. Tracked with attributes: `Carat` (weight), `Color`, `Cut`, `Purity`, and `Cost`.
 
 ### 2. Coins
-Coins are modeled under [CoinInstance](file:///d:/source/GoldEx/src/App/Server/GoldEx.Server.Domain/CoinInstanceAggregate/CoinInstance.cs) representing unique physical coins or homogeneous batches:
+Coins are modeled under [CoinInstance](../../src/App/Server/GoldEx.Server.Domain/CoinInstanceAggregate/CoinInstance.cs) representing unique physical coins or homogeneous batches:
 - **Mint Types (`CoinMintType`)**: Includes standard mintages such as Emami, Bahar Azadi, Half, Quarter, and Gram coins.
 - **Packaging Types (`CoinPackageType`)**:
   - `Open`: Unpackaged loose coins. Open coins cannot have package details.
@@ -30,7 +30,7 @@ Coins are modeled under [CoinInstance](file:///d:/source/GoldEx/src/App/Server/G
 
 ### 3. Scrap Gold & Melting Workflows
 To recycle gold, used jewelry purchased from customers is consolidated and melted:
-- **Melting Batch ([MeltingBatch](file:///d:/source/GoldEx/src/App/Server/GoldEx.Server.Domain/MeltingBatchAggregate/MeltingBatch.cs))**: Groups physical scrap items together. It tracks total weight and progresses through the following statuses (`MeltingBatchStatus`):
+- **Melting Batch ([MeltingBatch](../../src/App/Server/GoldEx.Server.Domain/MeltingBatchAggregate/MeltingBatch.cs))**: Groups physical scrap items together. It tracks total weight and progresses through the following statuses (`MeltingBatchStatus`):
   1. `Melting`: The initial state where items are being prepared or melted.
   2. `SentToLab`: Sent to a laboratory/assayer customer to test the purity of the resulting molten gold block.
   3. `Completed`: The melting process is finished, producing a certified molten gold bar.
@@ -40,7 +40,7 @@ To recycle gold, used jewelry purchased from customers is consolidated and melte
 
 ## Financial Calculations & Formulas
 
-All financial calculations are implemented in [CalculatorHelper](file:///d:/source/GoldEx/src/App/Shared/GoldEx.Shared/Helpers/CalculatorHelper.cs) using deterministic `decimal` arithmetic.
+The formulas below use [CalculatorHelper](../../src/App/Shared/GoldEx.Shared/Helpers/CalculatorHelper.cs) and its deterministic `decimal` arithmetic.
 
 ### 1. Raw Gold Price
 Calculates the base gold value before wages, profits, or taxes.
@@ -57,7 +57,7 @@ The workmanship cost added to the raw gold value.
   $$\text{WageAmount} = \text{RawPrice} \times \frac{\text{WagePercent}}{100}$$
 - **Fixed Wage (`WageType.Fixed`)**:
   $$\text{WageAmount} = \text{WageValue} \times \text{ExchangeRate} \times \text{Weight}$$
-  *(If exchange rate is not provided or matches the invoice currency, it defaults to 1)*
+  Use 1 when the exchange rate is absent.
 
 ### 3. Seller Profit
 - **For Used Gold**: Profit is always **0**.
@@ -79,11 +79,11 @@ The workmanship cost added to the raw gold value.
 Determines the buy-in value of gold purchased from customers or suppliers:
 - **Equivalent Weight**:
   $$\text{EquivalentWeight}_{750} = \text{Weight} \times \frac{\text{Fineness}}{750}$$
-  $$\text{PricePerGram} = \text{EquivalentWeight}_{750} \times \text{GramPrice}$$
+  $$\text{BaseCost} = \text{EquivalentWeight}_{750} \times \text{GramPrice}$$
 - **Cost Price Calculation**:
-  - *Percent Wage*: $\text{PricePerGram} \times (1 + \frac{\text{WageAmount}}{100})$
-  - *Fixed Wage*: $\text{PricePerGram} + (\text{WageAmount} \times \text{ExchangeRate})$
-  - *No Wage*: $\text{PricePerGram}$
+  - *Percent Wage*: $\text{BaseCost} \times (1 + \frac{\text{WageAmount}}{100})$
+  - *Fixed Wage*: $\text{BaseCost} + (\text{WageAmount} \times \text{ExchangeRate})$
+  - *No Wage*: $\text{BaseCost}$
 
 ### 7. Scrap/Used Gold Purchase Valuation
 Purchased scrap gold is valued considering a fineness deduction (کسری عیار):
@@ -104,19 +104,19 @@ $$\text{Weight} = \text{Round}\left( \frac{\text{InputPrice}}{\frac{\text{Finene
 GoldEx enforces double-entry accounting integrity through structured journal ledger accounts and balanced transactions:
 
 ### 1. Journal Transactions
-- Every financial change is recorded as a [Transaction](file:///d:/source/GoldEx/src/App/Server/GoldEx.Server.Domain/TransactionAggregate/Transaction.cs).
+- Every financial change is recorded as a [Transaction](../../src/App/Server/GoldEx.Server.Domain/TransactionAggregate/Transaction.cs).
 - **GroupId (Balance Group)**: To ensure that debits equal credits in a double-entry entry, transactions are grouped together by a `GroupId` (a UUID v7).
 - **Exchange Rates**: Transactions store the native transaction `Amount` (in the local currency or weight unit) and the calculated `BaseCurrencyAmount` ($\text{Amount} \times \text{ExchangeRate}$).
 
 ### 2. Ledger Accounts
-Ledger accounts ([LedgerAccount](file:///d:/source/GoldEx/src/App/Server/GoldEx.Server.Domain/LedgerAccountAggregate/LedgerAccount.cs)) classify financial statuses:
-- **System Accounts**: Configured in [SystemLedgerAccounts](file:///d:/source/GoldEx/src/App/Shared/GoldEx.Shared/Constants/SystemLedgerAccounts.cs) (Assets, Liabilities, Equity, Revenue, Expenses).
+Ledger accounts ([LedgerAccount](../../src/App/Server/GoldEx.Server.Domain/LedgerAccountAggregate/LedgerAccount.cs)) classify financial statuses:
+- **System Accounts**: Configured in [SystemLedgerAccounts](../../src/App/Shared/GoldEx.Shared/Constants/SystemLedgerAccounts.cs) (Assets, Liabilities, Equity, Revenue, Expenses).
 - **Customer Accounts**: Linked directly to a customer (`CustomerId`) to track their balance.
 - **Unit Types**: Accounts track balances in either standard currencies (IRR, USD, etc.) or physical gold weights using `PriceUnitId` where:
   - `IsGoldBased => UnitType is Gold18K or Mesghal`
 
 ### 3. Inventory Exits and Expenses
-When stock leaves the warehouse outside of a sale, the [InventoryExit](file:///d:/source/GoldEx/src/App/Server/GoldEx.Server.Domain/InventoryExitAggregate/InventoryExit.cs) requires an `ExitReason`. These reasons map directly to specific expense/loss ledger accounts:
+When stock leaves the warehouse outside of a sale, the [InventoryExit](../../src/App/Server/GoldEx.Server.Domain/InventoryExitAggregate/InventoryExit.cs) requires an `ExitReason`. These reasons map directly to specific expense/loss ledger accounts:
 - `ExitReason.Shortage` $\rightarrow$ System Ledger Account: `ShortageExpense` (هزینه کسری انبار)
 - `ExitReason.Theft` $\rightarrow$ System Ledger Account: `TheftLoss` (زیان سرقت)
 - `ExitReason.BarcodeMissing` $\rightarrow$ System Ledger Account: `ShortageExpense` (هزینه کسری انبار)
@@ -128,8 +128,8 @@ When stock leaves the warehouse outside of a sale, the [InventoryExit](file:///d
 
 ## Inventory Rules & Safety
 
-1. **Precision Rules**: 
+1. **Precision Rules**:
    - Floating point types (`float`, `double`) are **never** used. All monetary and weight operations use high-precision `decimal`.
    - Weights are rounded to **3 decimal places** (e.g., in gold weight calculations).
-2. **Auditability**: Inventory stock entries ([InventoryStock](file:///d:/source/GoldEx/src/App/Server/GoldEx.Server.Domain/InventoryStockAggregate/InventoryStock.cs)) are write-once. Reversals must be recorded as distinct compensating stock entries (`MarkAsReversalOf`) rather than deleting existing history.
+2. **Auditability**: Inventory stock entries ([InventoryStock](../../src/App/Server/GoldEx.Server.Domain/InventoryStockAggregate/InventoryStock.cs)) are write-once. Reversals must be recorded as distinct compensating stock entries (`MarkAsReversalOf`) rather than deleting existing history.
 3. **Double-Scan Barcode Prevention**: The `BarcodeReservation` system prevents barcode conflicts. Barcodes transition through `Reserved` $\rightarrow$ `Committed` / `Released` / `Expired`.

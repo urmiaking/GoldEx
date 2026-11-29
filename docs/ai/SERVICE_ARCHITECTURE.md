@@ -16,14 +16,18 @@ Always follow existing nearby patterns.
 
 # Blazor Web App Rendering Architecture
 
-GoldEx uses:
+Each host chooses rendering in its `Components/App.razor.cs`.
 
-- Blazor Web App
-- Auto Render Mode
-- Server prerendering
-- WebAssembly client hydration
+| Route | Enterprise GoldEx | GoldEx Mini |
+|---|---|---|
+| Ordinary workspace | Interactive WebAssembly without prerendering | Interactive Auto with prerendering |
+| `/ssr` | Interactive Server for non-demo users | Interactive Server |
+| `/Account` | Static server rendering at the app root | Static server rendering at the app root |
+| `/Error` | Follows the normal route selection | Static server rendering at the app root |
+| Public vitrine | Static server rendering | Enterprise-only route |
+| Demo workspace | Interactive WebAssembly without prerendering | Enterprise-only route |
 
-Because of this architecture, services execute differently depending on render mode.
+Shared contracts can resolve to a direct server implementation during server execution or to an HTTP adapter in WebAssembly. Check the route before assuming prerendering or a server circuit is available.
 
 ---
 
@@ -48,7 +52,7 @@ Example:
 ```csharp
 public interface IInvoiceService
 {
-    Task<GetInvoiceResponse> GetAsync(GetInvoiceRequest request, CancellationToken cancellationToken = default);
+    Task<GetInvoiceResponse> GetAsync(Guid id, CancellationToken cancellationToken = default);
 }
 ```
 

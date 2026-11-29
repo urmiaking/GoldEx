@@ -1,5 +1,7 @@
 # Multi-Tenancy Transition Tasks
 
+This checklist records the original rollout. For current store scoping, see [Architecture](docs/ai/ARCHITECTURE.md#multi-tenancy-architecture-shared-database).
+
 ## Phase 1: Domain Core & Tenancy Setup
 - [x] Create `Store` aggregate root in `GoldEx.Server.Domain`
 - [x] Create `StoreUser` join entity/aggregate in `GoldEx.Server.Domain`
@@ -24,9 +26,10 @@
   - `SmsLog` & `SmsTemplate`
   - `Notification`
   - `Coin` & `CoinInstance`
-  - `PriceUnit`
   - `FinancialAccount`
   - `AppLicense` & `LicensePayment`
+
+`PriceUnit`, `Price` and `PriceHistory` are global.
 
 ## Phase 2: Context Resolution & Shared Service
 - [x] Create `IStoreContext` interface in `GoldEx.Shared`
@@ -37,12 +40,11 @@
 ## Phase 3: Database & EF Core Configurations
 - [x] Update `GoldExDbContext` to inject `IStoreContext` and apply dynamic global query filters for `IStoreFiltered`
 - [x] Update `GoldExDbContext.SaveChangesAsync` to automatically assign `StoreId` for new `IStoreFiltered` entities
-- [x] Update EF Configurations to include `StoreId` in all unique index signatures (e.g. Invoices, Products)
+- [x] Include `StoreId` in store-scoped unique indexes (e.g. invoices and products)
 - [x] Generate Db Migration (create default store, add `StoreId` columns, set default values for existing rows, configure unique indexes)
 
 ## Phase 4: Client Appbar & Store Selector UI
-- [x] Implement `StoreSelectorDialog.razor` with a premium glassmorphic card layout displaying store background images/logos
-- [x] Modify `AppBar.razor` to show current store info and a button to open the selector dialog
+- [x] Show the active store and store switcher in the native `NavMenu.razor`
 - [x] Integrate store switching with client-side state reloading
 
 ## Phase 5: HTML Invoice Printing
@@ -50,7 +52,7 @@
 - [x] Retain the former per-store templates as archived files.
 
 ## Phase 6: Integration Testing Setup
-- [x] Configure integration tests to use a separate database `GoldEx_IntegrationTest` and verify store-scoping behavior
+- [x] Cover store-scoping behavior in `StoreScopingTester` using the isolated EF in-memory database `GoldEx_IntegrationTest`
 
 ## Phase 7: Store Management UI & Admin CRUD
 - [x] Create Shared DTOs (`GetStoreRequest` & `StoreRequest`)

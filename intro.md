@@ -22,7 +22,7 @@ The GoldEx smart system for jewelry, gold sales, and accounting is designed as a
 
 ### 4. Smart Invoicing System and Customer Account Management
 - **Multi-Currency Invoices:** Registration of official and unofficial invoices with various currencies in a single system.
-- **Visual Customization:** Ability to design custom invoice templates and layouts tailored to the gallery’s brand.
+- **Invoice Printing:** Choose a layout and color in the HTML invoice preview, then print or save a PDF from the browser. Customer QR copies hide sensitive account details.
 - **Customer Financial Control:** Automatic display of the customer’s previous balance (gold and rial/currency) in the new invoice and full management of receivables and payables.
 - **Multiple Settlement Methods:** Ability to register payments and invoice settlements using various types of gold (miscellaneous, cast, broken), cash in different currencies, bank checks, and financial transfers.
 - **Expenses and Discounts:** Accurate registration of applied discounts and ancillary costs (such as setting work, plating, and stones).
@@ -33,7 +33,7 @@ The GoldEx smart system for jewelry, gold sales, and accounting is designed as a
 - **Multiple Cashboxes:** Definition and management of different financial cashboxes (rial, foreign currency, gold) to precisely separate receivables, payables, and accounting books.
 
 ### 6. Communication, Themes, and Supporting Tools
-- **Due Date Alert System:** Receive notifications for overdue invoices and checks, with the ability to automatically send reminder SMS messages to customers.
+- **Due Date Alerts:** Receive in-app and optional device notifications for overdue invoices. Sending a reminder SMS is a separate action.
 - **Theme Customization:** Full support for dark and light themes with various colors to suit user preferences.
 - **Data Security:** Ability to back up and restore data periodically and securely.
 - **Contextual Help:** A dedicated, step-by-step help system for all pages of the software to improve usability.
@@ -48,13 +48,13 @@ The software is equipped with a variety of dynamic reports with advanced filteri
 - Item cardex, exact stock of goods, coins, and currency by warehouse.
 
 ### 8. Technical Architecture and High-Level Security (Tech Stack)
-- **Development Technology:** Built with the powerful MudBlazor framework and Blazor WebAssembly in Auto Render Mode with prerendering capabilities to improve initial load speed and SEO.
+- **Development Technology:** Built as a Blazor Web App with MudBlazor and a native navigation shell. The enterprise workspace runs in WebAssembly, and public showcases render on the server.
 - **PWA Support:** Ability to install the software as a Progressive Web App on Windows, Android, and iOS without needing to open a browser.
-- **Enterprise Multi-Layer Authentication:** Secure login through strong passwords, authenticator apps, hardware security keys, biometric authentication (passkeys), SMS two-factor authentication (2FA), and direct login with Google accounts.
+- **Authentication:** Passwords, authenticator apps, passkeys and Google sign-in where configured.
 
 ## Part Two: GoldEx Mini Sales and Calculation Mini-App
 
-GoldEx Mini is an extremely fast and practical mini-application that works completely offline without requiring internet access (only once when installing as PWA and getting the gold and currency price for the first time). In this version, all data is stored locally on the user’s device (LocalStorage), providing high security and privacy. GoldEx Mini includes the calculation features of the main version along with fast sales capabilities.
+GoldEx Mini is a separate app for calculations and quick invoices. Its cached calculator tools work offline. First load, signing in and fetching current market rates require a connection. The sign-in flow provides access to the invoice workspace. The basket, store profile and invoice history are saved in the current browser.
 
 ### Main Features of GoldEx Mini:
 - **Cast Gold Price Calculation:** Instant calculation based on the daily gold rate and the gallery’s custom profit percentage.

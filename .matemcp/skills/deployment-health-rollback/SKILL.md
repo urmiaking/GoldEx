@@ -17,4 +17,4 @@ Use this skill for changes to GitHub Docker deployment, health probes, productio
 
 Run `python scripts/test_deploy_affected.py` (includes offline simulated DB failure, partial restart and rollback, plus Docker Compose overlay compatibility where available), `python scripts/test_affected_apps.py`, `python scripts/test_docker_version.py`, `git diff --check`, and compile the two server projects for C# changes. A real deployment and database failure remain untested until an explicitly authorized staging/release window.
 
-2026-11-02 user specifically requested **no version bump, push, merge or deployment**. Keep changes in local `Dev` and commit only task-owned files, excluding concurrent unrelated work.
+Follow the enterprise release notes and Git policies in [AGENTS.md](../../../AGENTS.md). Keep routine deployment work out of the user-facing release notes.
