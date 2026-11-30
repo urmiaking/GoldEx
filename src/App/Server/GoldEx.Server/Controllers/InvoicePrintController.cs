@@ -41,7 +41,7 @@ public sealed class InvoicePrintController(
         if (store.StoreId is not { } storeId)
             return Results.Forbid();
 
-        var invoice = await invoices.GetPrintDocumentAsync(id, includePreviousBalance: true, cancellationToken);
+        var invoice = await invoices.GetPrintDocumentAsync(id, cancellationToken);
         if (invoice is null)
             return Results.NotFound();
 
@@ -90,21 +90,16 @@ public sealed class InvoicePrintController(
             return Results.NotFound();
 
         var storeSlug = await invoices.GetActiveStoreSlugAsync(share.StoreId, cancellationToken);
-        if (storeSlug is null)
+        if (storeSlug is null or "demo")
             return Results.NotFound();
 
         store.SetStore(share.StoreId, storeSlug);
-        var invoice = await invoices.GetPrintDocumentAsync(share.InvoiceId, includePreviousBalance: false, cancellationToken);
+        var invoice = await invoices.GetPrintDocumentAsync(share.InvoiceId, cancellationToken);
         if (invoice is null)
             return Results.NotFound();
 
-        var customerCopy = invoice with
-        {
-            Customer = new InvoicePrintParty(invoice.Customer.Name, null, null),
-            CustomerBalances = null,
-            Payments = invoice.Payments.Select(payment => payment with { Reference = null }).ToArray(),
-        };
-        return await RenderPreviewAsync(customerCopy, token, isShared: true, cancellationToken);
+        // The protected QR link grants read-only access to the same invoice document.
+        return await RenderPreviewAsync(invoice, token, isShared: true, cancellationToken);
     }
 
     private string CreateShareToken(Guid storeId, Guid invoiceId)
