@@ -3,6 +3,21 @@
 
 <EditorDialogFrame>
     <DialogContent>
+        @if (_initialLoading)
+        {
+            <div class="gex-vitrine-editor" aria-busy="true">
+                <div class="gex-vitrine-overview"><MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="44px" Height="44px" /><div class="gex-vitrine-overview-text"><MudSkeleton Width="65%" Height="26px" /><MudSkeleton Width="40%" Height="20px" /></div></div>
+                <section class="gex-vitrine-section"><MudSkeleton Width="40%" Height="24px" /><div class="gex-vitrine-switch-grid"><MudSkeleton Height="64px" /><MudSkeleton Height="64px" /></div><MudSkeleton Height="48px" /><MudSkeleton Height="86px" /></section>
+                <section class="gex-vitrine-section"><MudSkeleton Width="35%" Height="24px" /><div class="gex-vitrine-gallery">@for (var i = 0; i < 3; i++) { <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="100px" /> }</div></section>
+            </div>
+        }
+        else if (_initialFailed)
+        {
+            <MudAlert Severity="Severity.Error">دریافت اطلاعات جنس انجام نشد.</MudAlert>
+            <MudButton Variant="Variant.Outlined" Class="mt-3" OnClick="LoadEditorAsync">تلاش مجدد</MudButton>
+        }
+        else
+        {
         <div class="gex-vitrine-editor">
             <header class="gex-vitrine-overview">
                 <div class="gex-vitrine-overview-icon"><MudIcon Icon="@Icons.Material.Outlined.Storefront" /></div>
@@ -52,7 +67,7 @@
                         </MudSelect>
                         <MudTooltip Text="کالکشن جدید">
                             <MudIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled"
-                                           aria-label="افزودن کالکشن جدید" Disabled="@(!Model.ShowInVitrine || _creatingCollection || _isSaving || _isUploading)"
+                                           Class="gex-vitrine-add-collection" aria-label="افزودن کالکشن جدید" Disabled="@(!Model.ShowInVitrine || _creatingCollection || _isSaving || _isUploading)"
                                            OnClick="CreateCollectionAsync" />
                         </MudTooltip>
                     </div>
@@ -179,12 +194,13 @@
                 </MudText>
             </section>
         </div>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Close"
                    Variant="Variant.Outlined" Disabled="@(_isSaving || _isUploading)">انصراف</MudButton>
         <MudButton OnClick="SaveAsync" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Save"
-                   Variant="Variant.Filled" Disabled="@(_isSaving || _isUploading)">
+                   Variant="Variant.Filled" Disabled="@(_initialLoading || _initialFailed || _isSaving || _isUploading || _creatingCollection)">
             @if (_isSaving)
             {
                 <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="ms-2" />

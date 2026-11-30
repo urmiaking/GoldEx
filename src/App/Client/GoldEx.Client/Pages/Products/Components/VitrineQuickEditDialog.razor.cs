@@ -1,3 +1,4 @@
+using GoldEx.Shared.Enums;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Products.ViewModels;
 using GoldEx.Client.Pages.VitrineManagement;
@@ -21,6 +22,9 @@ public partial class VitrineQuickEditDialog
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
     [Parameter] public ProductVm Model { get; set; } = new();
+    [Parameter] public string? Barcode { get; set; }
+    [Parameter] public bool PublishOnLoad { get; set; }
+    private bool _initialLoading = true, _initialFailed;
     [Inject] private ResponsiveDialogService ResponsiveDialogs { get; set; } = default!;
     [Inject] private HttpClient HttpClient { get; set; } = default!;
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
@@ -36,50 +40,80 @@ public partial class VitrineQuickEditDialog
 
     protected override async Task OnInitializedAsync()
     {
-        var stores = await SendRequestAsync<IStoreService, List<UserStoreDto>>(
-            action: (service, token) => service.GetUserStoresAsync(token));
+        await base.OnInitializedAsync();
+        await LoadEditorAsync();
+    }
 
-        _currentStore = stores?.FirstOrDefault(s => s.IsCurrent) ?? stores?.FirstOrDefault();
-        UpdatePublicVitrineUrl();
-
-        if (Model.Id.HasValue)
+    private async Task LoadEditorAsync()
+    {
+        _initialLoading = true;
+        _initialFailed = false;
+        _collectionsLoaded = false;
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+        try
         {
-            var collections = await SendRequestAsync<IVitrineService, List<VitrineCollectionDto>>((s, ct) => s.GetCollectionsAsync(null, ct));
-            if (collections != null)
+            if (!string.IsNullOrWhiteSpace(Barcode))
             {
-                _collections = collections;
-                _selectedCollections = collections.Where(c => c.ProductIds.Contains(Model.Id.Value)).Select(c => c.Id).ToHashSet();
-                _collectionsLoaded = true;
-            }
-        }
-
-        if (Model.ProductCategoryId.HasValue)
-        {
-            var assigned = await SendRequestAsync<IProductAttributeService, List<CategoryAttributeDto>>(
-                action: (s, ct) => s.GetCategoryAttributesAsync(Model.ProductCategoryId.Value, ct));
-
-            if (assigned != null && assigned.Any())
-            {
-                var existingValues = Model.AttributeValues.ToDictionary(x => x.AttributeId);
-
-                _categoryAttributes = assigned.Select(attr =>
+                var product = await SendRequestAsync<IProductService, GetProductResponse?>((s, ct) => s.GetAsync(Barcode, ct));
+                if (product is null || product.ProductType is not (ProductType.Gold or ProductType.Jewelry))
                 {
-                    var hasVal = existingValues.TryGetValue(attr.AttributeId, out var existing);
-                    return new ProductAttributeValueVm
-                    {
-                        AttributeId = attr.AttributeId,
-                        Title = attr.Title,
-                        Unit = attr.Unit,
-                        DataType = attr.DataType,
-                        Options = attr.Options,
-                        IsRequired = attr.IsRequired,
-                        DisplayOrder = attr.DisplayOrder,
-                        Value = hasVal ? existing!.Value : string.Empty,
-                        NumericValue = hasVal ? existing!.NumericValue : null
-                    };
-                }).OrderBy(x => x.DisplayOrder).ToList();
+                    _initialFailed = true;
+                    return;
+                }
+                Model = ProductVm.CreateFrom(product);
+                if (PublishOnLoad) Model.ShowInVitrine = true;
             }
+
+            var storesTask = SendRequestAsync<IStoreService, List<UserStoreDto>>(
+                (service, token) => service.GetUserStoresAsync(token), createScope: true);
+            var collectionsTask = Model.Id.HasValue
+                ? SendRequestAsync<IVitrineService, List<VitrineCollectionDto>>((s, ct) => s.GetCollectionsAsync(null, ct), createScope: true)
+                : Task.FromResult<List<VitrineCollectionDto>?>([]);
+            var attributesTask = Model.ProductCategoryId.HasValue
+                ? SendRequestAsync<IProductAttributeService, List<CategoryAttributeDto>>(
+                    (s, ct) => s.GetCategoryAttributesAsync(Model.ProductCategoryId.Value, ct), createScope: true)
+                : Task.FromResult<List<CategoryAttributeDto>?>([]);
+
+            await Task.WhenAll(storesTask, collectionsTask, attributesTask);
+            if (IsDisposed) return;
+
+            var stores = await storesTask;
+            var collections = await collectionsTask;
+            var assigned = await attributesTask;
+            if (stores is null || collections is null || assigned is null)
+            {
+                _initialFailed = true;
+                return;
+            }
+
+            _currentStore = stores.FirstOrDefault(s => s.IsCurrent) ?? stores.FirstOrDefault();
+            UpdatePublicVitrineUrl();
+            _collections = collections;
+            _selectedCollections = Model.Id.HasValue
+                ? collections.Where(c => c.ProductIds.Contains(Model.Id.Value)).Select(c => c.Id).ToHashSet()
+                : [];
+            _collectionsLoaded = true;
+
+            var existingValues = Model.AttributeValues.ToDictionary(x => x.AttributeId);
+            _categoryAttributes = assigned.Select(attr =>
+            {
+                var hasVal = existingValues.TryGetValue(attr.AttributeId, out var existing);
+                return new ProductAttributeValueVm
+                {
+                    AttributeId = attr.AttributeId,
+                    Title = attr.Title,
+                    Unit = attr.Unit,
+                    DataType = attr.DataType,
+                    Options = attr.Options,
+                    IsRequired = attr.IsRequired,
+                    DisplayOrder = attr.DisplayOrder,
+                    Value = hasVal ? existing!.Value : string.Empty,
+                    NumericValue = hasVal ? existing!.NumericValue : null
+                };
+            }).OrderBy(x => x.DisplayOrder).ToList();
         }
+        finally { _initialLoading = false; }
     }
 
     private string CollectionName(Guid id) => _collections.FirstOrDefault(c => c.Id == id)?.Title ?? string.Empty;
@@ -178,7 +212,7 @@ public partial class VitrineQuickEditDialog
 
     private async Task SaveAsync()
     {
-        if (_isSaving || _isUploading || _creatingCollection) return;
+        if (_initialLoading || _initialFailed || _isSaving || _isUploading || _creatingCollection) return;
 
         // Validate required attributes
         var missingRequired = _categoryAttributes.FirstOrDefault(x => x.IsRequired && string.IsNullOrWhiteSpace(x.Value));

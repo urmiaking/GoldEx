@@ -25,6 +25,8 @@ public partial class InventoryStockSelection
     [Parameter] public ItemStatus ItemStatus { get; set; } = ItemStatus.Available;
     [Parameter] public ItemType[] SelectableTypes { get; set; } = Enum.GetValues<ItemType>();
     [Parameter] public bool ShowItemStatus { get; set; } = true;
+    [Parameter] public bool SingleSelection { get; set; }
+    [Parameter] public bool? ShowInVitrine { get; set; }
     [Parameter] public string? SearchQuery { get; set; }
     [Parameter] public Guid? InventoryEntryId { get; set; }
     [Parameter] public Guid? InventoryExitId { get; set; }
@@ -76,7 +78,7 @@ public partial class InventoryStockSelection
                 GoldEx.Sdk.Common.Definitions.SortDirection.Descending);
             var inventory = new InventoryFilter(
                 _status == ItemStatus.Available ? WarehouseActionType.In : WarehouseActionType.Out,
-                _type, _categoryId, _dateRange.Start, _dateRange.End, InventoryEntryId, InventoryExitId);
+                _type, _categoryId, _dateRange.Start, _dateRange.End, InventoryEntryId, InventoryExitId, ShowInVitrine);
             await SendRequestAsync<IInventoryStockService, PagedList<GetInventoryStockResponse>>(
                 action: (service, ct) => service.GetListAsync(request, inventory, ct),
                 afterSend: result =>
@@ -121,7 +123,11 @@ public partial class InventoryStockSelection
     private async Task ToggleItem(InventoryStockVm item, bool selected)
     {
         var key = ItemKey(item);
-        if (selected) _selected[key] = item;
+        if (selected)
+        {
+            if (SingleSelection) _selected.Clear();
+            _selected[key] = item;
+        }
         else _selected.Remove(key);
         await SelectedItemsChanged.InvokeAsync(new HashSet<InventoryStockVm>(_selected.Values));
     }

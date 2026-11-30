@@ -44,8 +44,8 @@ test('collection migration is additive and deletes only membership rows by casca
     assert.match(up, /unique: true/);
 });
 test('dashboard reuses GoldEx segmented tabs and transition classes, respects reduced motion', () => {
-    assert.match(dashboard, /goldex-segmented-container/);
-    assert.match(dashboard, /lazy-tab-content animate-fade-in-up" @key="_tab"/);
+    assert.match(dashboard, /<WorkspaceTabs TKey="int"/);
+    assert.match(dashboard, /<PanelContent Context="tab">/);
     assert.match(dashboard, /ResponsiveDialogs.Show<CollectionEditor>/);
     assert.match(css, /prefers-reduced-motion:reduce/);
     assert.match(css, /\.vm-collection\.drop-target/);
@@ -72,7 +72,7 @@ test('collection editor and removal share the standard responsive dialog and Per
 });
 test('filter dialog keeps changes local until apply and sticky contains only search and filter button', () => {
     const dialog = read(client + 'VitrineManagement/VitrineFiltersDialog.razor');
-    const sticky = dashboard.split('<div class="vm-products-sticky">')[1].split('@if (_adding)')[0];
+    const sticky = dashboard.split('<div class="vm-products-sticky">')[1].split('<div class="vm-results-heading">')[0];
     assert.match(sticky, /OpenFiltersAsync/);
     assert.match(sticky, /OnSearchChanged/);
     assert.doesNotMatch(sticky, /vm-section-head|vm-results-heading|vm-add|MudSelect/);
@@ -150,4 +150,36 @@ test('directory reuses collection hero with alternating desktop image placement 
     const mobile = layout.split('<!-- Mobile Floating Navigation Bar -->')[1].split('@code')[0];
     assert.doesNotMatch(mobile, /tel:|<span>تماس<\/span>/);
     assert.equal((mobile.match(/class="vitrine-mobile-item/g)||[]).length, 5);
+});
+test('dashboard uses standard page gutters and calculator tabs, and opens an inventory picker', () => {
+    const picker = read(client + 'VitrineManagement/VitrineProductPicker.razor');
+    const selector = read(client + 'InventoryStocks/Components/InventoryStockSelection.razor.cs');
+    assert.match(dashboard, /<MudContainer MaxWidth="MaxWidth.ExtraLarge">/);
+    assert.doesNotMatch(dashboard, /محصولات و کالکشن‌های آنلاین|class="vm-add"/);
+    assert.match(dashboard, /ResponsiveDialogs.Show<VitrineProductPicker>/);
+    assert.match(picker, /<InventoryStockSelection/);
+    assert.match(picker, /SingleSelection="true" ShowInVitrine="false"/);
+    assert.match(selector, /InventoryEntryId, InventoryExitId, ShowInVitrine\)/);
+    assert.match(selector, /if \(SingleSelection\) _selected.Clear\(\)/);
+});
+test('editor opens before product lookup, shows skeleton and prevents premature save', () => {
+    const editor = read(client + 'Products/Components/VitrineQuickEditDialog.razor');
+    const code = read(client + 'Products/Components/VitrineQuickEditDialog.razor.cs');
+    const edit = dashboard.split('private async Task OpenProductEditorAsync')[1].split('private Task NewCollection')[0];
+    assert.match(edit, /ResponsiveDialogs.Show<VitrineQuickEditDialog>/);
+    assert.doesNotMatch(edit, /GetAsync\(/);
+    assert.match(editor, /@if \(_initialLoading\)/);
+    assert.match(editor, /<MudSkeleton/);
+    assert.match(editor, /Disabled="@\(_initialLoading \|\| _initialFailed/);
+    assert.match(code, /await Task.WhenAll\(storesTask, collectionsTask, attributesTask\)/);
+    assert.match(code, /if \(_initialLoading \|\| _initialFailed \|\| _isSaving/);
+});
+test('mobile stock picker hides only filter text, not the MudButton icon or label wrapper', () => {
+    const picker = read(client + 'InventoryStocks/Components/InventoryStockSelection.razor');
+    const styles = read(client + 'InventoryStocks/Components/InventoryStockSelection.razor.css');
+    assert.match(picker, /StartIcon="@Icons.Material.Outlined.Tune"/);
+    assert.match(picker, /class="stock-selector-filter-text"/);
+    assert.match(styles, /\.stock-selector-filter-text\{display:none\}/);
+    assert.doesNotMatch(styles, /stock-selector-filter-button\s*>?\s*span[^{}]*\{display:none\}/);
+    assert.match(styles, /mud-button-icon-start\{margin:0;display:inline-flex\}/);
 });

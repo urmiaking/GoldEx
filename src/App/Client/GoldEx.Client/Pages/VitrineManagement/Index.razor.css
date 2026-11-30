@@ -184,3 +184,18 @@
     .vm-toolbar ::deep .mud-input-label { font-size:.8rem; }
     .vm-toolbar ::deep .mud-input-slot { font-size:.85rem; }
 }
+/* Match the customer's MudContainer gutters, and the calculator's shared WorkspaceTabs. */
+.vm-workspace { width:100%; min-width:0; }
+.vm-header { padding-inline:0; }
+.vm-workspace ::deep .vm-calculator-tabs { min-width:0; }
+.vm-workspace ::deep .vm-calculator-tabs .gex-calculator-tab-track { width:100%; }
+.vm-workspace ::deep .vm-calculator-tabs .gex-calculator-tab { flex:1 1 0; justify-content:center; }
+.vm-workspace ::deep .vm-calculator-tabs .gex-calculator-panels > [role="tabpanel"] { min-width:0; }
+.vm-panel { border:0; box-shadow:none; border-radius:0 0 16px 16px; }
+.vm-products-sticky { background:var(--mud-palette-surface); }
+@media(max-width:959px) {
+ .vm-workspace { padding-inline:0; }
+ .vm-header { padding-inline:0; }
+ .vm-header ::deep .vm-preview-btn { min-height:44px; }
+}
+@media(max-width:700px) { .vm-panel { padding:12px; } .vm-workspace { gap:12px; } }

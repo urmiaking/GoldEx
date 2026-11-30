@@ -13,7 +13,7 @@
                    Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)"
                    StartIcon="@Icons.Material.Outlined.Tune" OnClick="OpenFilters"
                    aria-label="فیلتر انتخاب کالا">
-            فیلترها
+            <span class="stock-selector-filter-text">فیلترها</span>
             @if (ActiveFilterCount > 0) { <span class="stock-selector-filter-count">@ActiveFilterCount</span> }
         </MudButton>
     </div>

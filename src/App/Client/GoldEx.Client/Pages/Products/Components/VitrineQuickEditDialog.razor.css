@@ -50,3 +50,4 @@
 .gex-vitrine-collection-field { display:flex; align-items:center; gap:8px; min-width:0; }
 .gex-vitrine-collection-field ::deep .mud-input-control { flex:1; min-width:0; }
 .gex-vitrine-collection-field ::deep .mud-icon-button { flex:none; width:42px; height:42px; border-radius:12px; }
+.gex-vitrine-collection-field ::deep .gex-vitrine-add-collection { border-radius:var(--mud-default-borderradius,8px) !important; min-width:44px; width:44px; height:44px; }
