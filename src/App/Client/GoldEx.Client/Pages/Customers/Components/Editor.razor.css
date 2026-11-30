@@ -9,7 +9,7 @@
 .gex-customer-editor-grid ::deep .mud-input-label { font-weight:400; }
 .gex-customer-editor-grid ::deep .mud-table { box-shadow:none; border:1px solid var(--mud-palette-lines-default); border-radius:14px; overflow:hidden; }
 .gex-customer-editor-grid ::deep .mud-table-head th { font-weight:500; }
-.gex-customer-save { border-radius:999px; }
+.gex-customer-save { border-radius:var(--gex-control-radius); }
 @media(max-width:599px) {
  .gex-customer-editor { gap:12px; }
  .gex-customer-editor-intro { padding:11px 12px; border-radius:13px; }

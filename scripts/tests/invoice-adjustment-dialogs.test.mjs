@@ -5,8 +5,8 @@ const root = new URL('../../src/App/Client/GoldEx.Client/Pages/Invoices/Componen
 const read = name => readFileSync(new URL(name, root), 'utf8');
 test('invoice actions retain full pill buttons and sticky summary',()=>{
  const css=read('EditorForm.razor.css');
- assert.match(css,/\.invoice-financial-actions ::deep \.mud-button-root\{[^}]*border-radius:999px/);
- assert.match(css,/\.invoice-form-actions ::deep \.mud-button-root\{[^}]*border-radius:999px/);
+ assert.match(css,/\.invoice-financial-actions ::deep \.mud-button-root\{[^}]*border-radius:var\(--gex-control-radius\)/);
+ assert.match(css,/\.invoice-form-actions ::deep \.mud-button-root\{[^}]*border-radius:var\(--gex-control-radius\)/);
  assert.match(css,/\.invoice-workspace-top\{[^}]*display:grid/);
 });
 test('discount and expense use responsive modal, no old popover',()=>{

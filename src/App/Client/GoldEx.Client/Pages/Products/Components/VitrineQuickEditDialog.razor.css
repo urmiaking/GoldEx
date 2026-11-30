@@ -19,7 +19,7 @@
 .gex-vitrine-link { display:flex; align-items:center; flex-wrap:wrap; gap:10px; min-width:0; padding:10px 12px; border:1px solid var(--mud-palette-lines-default); border-radius:12px; background:color-mix(in srgb,var(--mud-palette-primary) 4%,var(--mud-palette-surface)); }
 .gex-vitrine-link-text { flex:1 1 200px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--mud-palette-text-secondary); font-size:.8125rem; text-align:left; }
 .gex-vitrine-link-actions { display:flex; gap:7px; flex-wrap:wrap; }
-.gex-vitrine-link-actions ::deep .mud-button { border-radius:10px; min-height:36px; font-weight:400; }
+.gex-vitrine-link-actions ::deep .mud-button { border-radius:var(--gex-control-radius); min-height:36px; font-weight:400; }
 .gex-vitrine-gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(102px,1fr)); gap:10px; }
 .gex-vitrine-photo,.gex-vitrine-upload { position:relative; display:flex; aspect-ratio:1/1; min-width:0; align-items:center; justify-content:center; overflow:hidden; border:1px solid var(--mud-palette-lines-default); border-radius:13px; background:var(--mud-palette-background); }
 .gex-vitrine-photo.is-main { border-color:var(--mud-palette-primary); box-shadow:0 0 0 1px color-mix(in srgb,var(--mud-palette-primary) 35%,transparent); }
@@ -49,5 +49,5 @@
 @media(prefers-reduced-motion:reduce) { .gex-vitrine-switch,.gex-vitrine-photo-action,.gex-vitrine-upload { transition:none; } }
 .gex-vitrine-collection-field { display:flex; align-items:center; gap:8px; min-width:0; }
 .gex-vitrine-collection-field ::deep .mud-input-control { flex:1; min-width:0; }
-.gex-vitrine-collection-field ::deep .mud-icon-button { flex:none; width:42px; height:42px; border-radius:12px; }
-.gex-vitrine-collection-field ::deep .gex-vitrine-add-collection { border-radius:var(--mud-default-borderradius,8px) !important; min-width:44px; width:44px; height:44px; }
+.gex-vitrine-collection-field ::deep .mud-icon-button { flex:none; width:42px; height:42px; border-radius:var(--gex-icon-control-radius); }
+.gex-vitrine-collection-field ::deep .gex-vitrine-add-collection { border-radius:var(--gex-control-radius) !important; min-width:44px; width:44px; height:44px; }

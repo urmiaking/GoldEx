@@ -14,14 +14,18 @@
         </MudHidden>
 
         <MudHidden Breakpoint="Breakpoint.SmAndDown">
-            <MudButtonGroup Variant="Variant.Filled" Color="Color.Primary" Class="shadow-lg" Size="Size.Large">
-                <MudButton StartIcon="@Icons.Material.Filled.ShoppingCartCheckout" OnClick="FinalizeInvoiceAsync" Class="font-weight-bold">
-                    صدور فاکتور (@_basketCount)
-                </MudButton>
-                <MudTooltip Text="مشاهده اقلام سبد فاکتور">
-                    <MudIconButton Icon="@Icons.Material.Filled.ListAlt" Color="Color.Info" Variant="Variant.Filled" OnClick="OpenBasketDialogAsync" />
-                </MudTooltip>
-            </MudButtonGroup>
+            <div class="qi-invoice-split" role="group" aria-label="عملیات فاکتور">
+                <button type="button" class="qi-invoice-submit" @onclick="FinalizeInvoiceAsync">
+                    <MudIcon Icon="@Icons.Material.Filled.ShoppingCartCheckout" Size="Size.Small" />
+                    <span>صدور فاکتور (@_basketCount)</span>
+                </button>
+                <div class="qi-invoice-list-wrap">
+                    <button type="button" class="qi-invoice-list" aria-label="مشاهده اقلام سبد فاکتور" @onclick="OpenBasketDialogAsync">
+                        <MudIcon Icon="@Icons.Material.Filled.ListAlt" Size="Size.Medium" />
+                    </button>
+                    <span class="qi-invoice-tooltip" aria-hidden="true">مشاهده اقلام سبد فاکتور</span>
+                </div>
+            </div>
         </MudHidden>
     </div>
 }

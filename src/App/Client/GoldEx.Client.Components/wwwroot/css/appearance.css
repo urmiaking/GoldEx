@@ -1747,3 +1747,28 @@ html[data-gex-mode="dark"] .gex-liquid-dock .gex-dock-overflow-panel {
 .gex-report-page .mud-table-body .mud-table-cell{font-size:.77rem;padding:7px 10px}
 .gex-report-page .mud-table{border-radius:12px}
 }
+
+/* Shared GoldEx control geometry: keep surfaces, badges, avatars and navigation independent. */
+:root {
+    --gex-control-radius: 12px;
+    --gex-icon-control-radius: 10px;
+}
+
+body .mud-button-root:not(.mud-icon-button, .mud-fab, .mud-button-group *),
+body .mud-input.mud-input-outlined,
+body .mud-input.mud-input-outlined .mud-input-outlined-border {
+    border-radius: var(--gex-control-radius);
+}
+
+body .mud-input.mud-input-filled {
+    border-start-start-radius: var(--gex-control-radius);
+    border-start-end-radius: var(--gex-control-radius);
+}
+
+body :is(.goldex-page-container, .goldex-mini-shell .gex-workspace, .gex-modal-panel) .mud-icon-button:not(.mud-fab, .mud-input-adornment *) {
+    border-radius: var(--gex-icon-control-radius);
+}
+
+body .gex-report-page .mud-table-cell .mud-button-root:not(.mud-icon-button, .mud-fab, .mud-button-group *) {
+    border-radius: var(--gex-control-radius);
+}

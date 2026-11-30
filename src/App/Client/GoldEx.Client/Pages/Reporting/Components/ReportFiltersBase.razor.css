@@ -8,7 +8,7 @@
 .report-filter-body ::deep .report-filter-fields>.mud-grid-item{flex:1 1 180px!important;max-width:none!important;min-width:155px;padding:0!important}
 .report-filter-body ::deep .report-filter-fields>.report-filter-action-item{flex:0 0 auto!important;min-width:142px;max-width:200px!important;align-self:center}
 .report-filter-body ::deep .mud-input-control{width:100%;min-width:0;margin:0}
-.report-filter-body ::deep .mud-button-root{height:43px;min-height:43px;padding-inline:13px;border-radius:11px;font-weight:500;font-size:.82rem;box-shadow:none}
+.report-filter-body ::deep .mud-button-root{height:43px;min-height:43px;padding-inline:13px;border-radius:var(--gex-control-radius);font-weight:500;font-size:.82rem;box-shadow:none}
 @media(max-width:699px){
 .report-filter-panel{padding:12px 11px;margin-bottom:10px}
 .report-filter-heading{margin-bottom:11px}

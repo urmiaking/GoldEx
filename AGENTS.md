@@ -1270,3 +1270,19 @@ See docs/ai/DEMO.md for the enterprise demo registration, exact store and hostna
 
 ## Vitrine management and collections (2026-11-30)
 - See .matemcp/skills/vitrine-management/SKILL.md for tenant-scoped collections, dashboard and public storefront invariants.
+
+## Enterprise control radius standard (2026-12-01)
+- The user approved a less pill-shaped enterprise UI, superseding the old customer-directory and invoice full-pill control rules. Enterprise app.css defines --gex-control-radius: 12px and --gex-icon-control-radius: 10px. Apply these tokens to ordinary form outlines, text buttons, action buttons and their matching skeletons. Preserve existing grouped/segmented geometry, cards, dialogs, Liquid Dock, FABs, avatars, chips and status badges. Do not use the shared MudTheme layout radius as the control token: Mini shares that theme and must retain its existing shape. The public storefront does not load enterprise app.css. Keep this as a UI-only change; do not modify release history.
+
+- MudBlazor draws the outlined field using .mud-input.mud-input-outlined .mud-input-outlined-border (three classes). Enterprise app.css precedes MudBlazor, so use the body-prefixed full selector or equivalent higher specificity; styling the outer .mud-input alone does not change the visible outline. Verify computed fieldset radius in a browser, not just stylesheet contents.
+
+## Shared control radius and follow-up polish (2026-12-01)
+- The user extended the approved 12px/10px control radius to GoldEx Mini. The shared appearance.css now owns the tokens and full outlined fieldset selector; both hosts already load it. Keep the MudTheme surface radius unchanged and preserve dock, FAB, chip and print geometry. The prior enterprise-only scope is superseded.
+- Both server entrypoints pin System.Data.SqlClient 4.8.6 to override the vulnerable 4.4.0 transitive dependency of AspNetCore.DataProtection.SqlServer 1.0.2. Preserve key storage behavior; do not suppress NU1902/NU1903.
+- Customer comprehensive report shares the customer report grid. Print theme engraved keeps its persisted ID and is displayed as GoldEx.
+ - Mini AddIdentity must use IdentitySchemaVersions.Version3 like Enterprise because the shared GoldExDbContext migration snapshot includes the v3 passkey model. Do not silence PendingModelChangesWarning to fix Mini startup.
+
+## Mini route choreography (2026-12-01)
+- Mini keeps its existing destination-keyed .mini-route-content and stable segmented rail, dock and FAB. mini-workspace.css mirrors Enterprise page/section reveal keyframes, 320–400ms easing, bounded 35–140ms grid stagger and 45–125ms surface stagger; no per-value JS animation or form remounts. Scope motion to route content, use backwards fill (no persistent transform), respect reduced motion and keep popovers/dialog portals out of card motion. Use fingerprinted mini-workspace.css from App.razor.
+
+- Mini desktop quick-invoice FAB is a joined native split button, not MudButtonGroup/MudTooltip. Use one background/shadow on the parent, native button children with square inner corners, and an accessible list button with a CSS tooltip positioned above via inset-block-end. The prior MudButtonGroup-specific overrides failed visually. Leave the mobile speed dial and other buttons unchanged.

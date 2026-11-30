@@ -29,7 +29,7 @@
 .demo-primary {
     width: 100%; min-height: 48px; display: flex; justify-content: center; align-items: center; gap: 10px;
     background: var(--mud-palette-primary); color: var(--mud-palette-primary-text);
-    border: 0; border-radius: 100px; padding: 12px 20px; font: inherit; font-weight: 500;
+    border: 0; border-radius: var(--gex-control-radius); padding: 12px 20px; font: inherit; font-weight: 500;
     text-decoration: none; cursor: pointer; transition: opacity .18s ease;
 }
 .demo-primary:hover { opacity: .9; color: var(--mud-palette-primary-text); }

@@ -2,7 +2,7 @@
 .smart-tray-page-brand { min-width:0; }
 .smart-tray-root ::deep .smart-tray-title { font-size:1.07rem; font-weight:500; }
 .smart-tray-root ::deep .smart-tray-selector-title { font-weight:500; }
-.smart-tray-root ::deep .smart-tray-create-btn { border-radius:14px !important; min-height:43px; font-weight:500; white-space:nowrap; }
+.smart-tray-root ::deep .smart-tray-create-btn { border-radius:var(--gex-control-radius) !important; min-height:43px; font-weight:500; white-space:nowrap; }
 .smart-tray-root ::deep .smart-tray-create-btn .mud-button-label { display:flex; align-items:center; gap:8px; }
 .smart-tray-root ::deep .smart-tray-empty-state { border:1px dashed var(--mud-palette-lines-default); border-radius:20px; background:var(--mud-palette-surface); }
 .smart-tray-root ::deep .smart-tray-empty-title { font-weight:500; }

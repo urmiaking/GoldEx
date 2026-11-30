@@ -4,7 +4,7 @@
 .melting-heading h1{margin:0;display:flex;gap:9px;align-items:center;flex-wrap:wrap;font-size:1.4rem;font-weight:500;line-height:1.6}
 .melting-heading p{margin:3px 0 0;color:var(--mud-palette-text-secondary);font-size:.85rem}
 .melting-count{padding:3px 9px;border-radius:8px;background:rgba(var(--mud-palette-primary-rgb),.09);font-size:.75rem;font-weight:400}
-.melting-heading ::deep .melting-create{min-height:44px;flex:none;border-radius:12px}
+.melting-heading ::deep .melting-create{min-height:44px;flex:none;border-radius:var(--gex-control-radius)}
 .melting-filters{position:sticky;top: var(--gex-directory-sticky-top);z-index:calc(var(--mud-zindex-drawer,1200) - 5);background:var(--mud-palette-background);padding-bottom:10px;isolation:isolate;margin-bottom:8px}
 .melting-filters:before{content:"";position:absolute;inset:-8px 0 0;background:inherit;z-index:-1;pointer-events:none}
 .melting-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(145px,190px) 44px;gap:10px;align-items:center;padding:12px;border:1px solid var(--mud-palette-lines-default);border-radius:15px;background:var(--mud-palette-surface)}
@@ -25,7 +25,7 @@
 .melting-status.is-lab{color:var(--mud-palette-primary);background:rgba(var(--mud-palette-primary-rgb),.1)}
 .melting-status.is-completed{color:var(--mud-palette-success);background:color-mix(in srgb,var(--mud-palette-success) 12%,transparent)}
 .melting-actions{display:flex;align-items:center;gap:8px}
-.melting-actions>button:not(.mud-button-root){width:35px;height:35px;border:1px solid var(--mud-palette-lines-default);border-radius:9px;display:grid;place-items:center;cursor:pointer;background:var(--mud-palette-surface);color:var(--mud-palette-primary)}
+.melting-actions>button:not(.mud-button-root){width:35px;height:35px;border:1px solid var(--mud-palette-lines-default);border-radius:var(--gex-icon-control-radius);display:grid;place-items:center;cursor:pointer;background:var(--mud-palette-surface);color:var(--mud-palette-primary)}
 .melting-actions ::deep .gex-shell-icon{width:18px;height:18px}
 .melting-detail-row td{padding:12px 16px;background:var(--mud-palette-background)}
 .melting-mobile{display:none}

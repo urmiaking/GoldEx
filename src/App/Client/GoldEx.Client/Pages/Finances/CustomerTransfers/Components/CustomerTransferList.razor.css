@@ -38,7 +38,7 @@
 .transfer-invoices span { display:inline-block; padding:4px 7px; font-size:.75rem; font-weight:500; border:1px solid var(--mud-palette-lines-default); border-radius:8px; background:var(--mud-palette-background); color:var(--mud-palette-text-secondary); }
 .transfer-description { display:block; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--mud-palette-text-secondary); }
 .transfer-actions { display:inline-flex; align-items:center; gap:7px; }
-.transfer-actions button { width:35px; height:35px; display:grid; place-items:center; border:1px solid var(--mud-palette-lines-default); background:var(--mud-palette-surface); border-radius:9px; cursor:pointer; color:var(--mud-palette-text-primary); transition:background-color .16s ease; }
+.transfer-actions button { width:35px; height:35px; display:grid; place-items:center; border:1px solid var(--mud-palette-lines-default); background:var(--mud-palette-surface); border-radius:var(--gex-icon-control-radius); cursor:pointer; color:var(--mud-palette-text-primary); transition:background-color .16s ease; }
 .transfer-actions button:hover { background:rgba(var(--mud-palette-primary-rgb),.075); }
 .transfer-actions button.is-edit { color:var(--mud-palette-primary); }
 .transfer-actions button.is-delete { color:var(--mud-palette-error); }

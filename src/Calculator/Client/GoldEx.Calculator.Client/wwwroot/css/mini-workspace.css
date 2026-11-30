@@ -140,11 +140,65 @@ button.mini-rate:hover { background: rgba(var(--mud-palette-primary-rgb), .08); 
 .calc-breakdown-tax { background: #ef4444; }
 .calc-breakdown-stone { background: #8b5cf6; }
 
-/* Keep the route rail still and animate only the newly selected page. */
-.mini-route-content { min-width: 0; animation: mini-page-enter 240ms cubic-bezier(.22, 1, .36, 1); }
-@keyframes mini-page-enter {
-    from { opacity: .45; transform: translateY(6px); }
-    to { opacity: 1; transform: none; }
+/* Route content is keyed by MiniNavigation destination. Keep the shell and
+   segmented rail stable; use Enterprise's reveal rhythm for its new children. */
+.mini-route-content {
+    --mini-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    min-width: 0;
+    animation: gex-page-reveal 320ms var(--mini-motion-ease) backwards;
+}
+@keyframes gex-page-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes gex-section-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.992);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* The page heading, MudBlazor cards and native Mini surfaces enter separately.
+   Avoid persistent transforms and leave portal/dialog positioning untouched. */
+.mini-route-content :is(.gex-calculator-context, .mini-about-hero, .mini-section-header, .mud-toolbar, .mud-table-toolbar) {
+    animation: gex-section-reveal 320ms var(--mini-motion-ease) backwards;
+}
+.mini-route-content :is(.mud-card, .mud-paper, .mud-table-container, .mud-expansion-panels, .mini-surface, .mini-result, .mini-entry):not(.mud-popover *):not(.mud-dialog *):not(.gex-modal-panel *) {
+    animation: gex-section-reveal 380ms var(--mini-motion-ease) backwards;
+    transform-origin: center top;
+}
+.mini-route-content :is(.mud-card, .mud-paper, .mini-surface, .mini-result, .mini-entry):nth-of-type(2) { animation-delay: 45ms; }
+.mini-route-content :is(.mud-card, .mud-paper, .mini-surface, .mini-result, .mini-entry):nth-of-type(3) { animation-delay: 85ms; }
+.mini-route-content :is(.mud-card, .mud-paper, .mini-surface, .mini-result, .mini-entry):nth-of-type(n+4) { animation-delay: 125ms; }
+
+/* MudGrid fields and native Mini grids use the same bounded stagger.
+   Existing DOM nodes are not re-keyed or animated when a value changes. */
+.mini-route-content :is(.mud-grid, .mini-fields) > :is(.mud-grid-item, .mud-input-control) {
+    animation: gex-section-reveal 320ms var(--mini-motion-ease) backwards;
+}
+.mini-route-content :is(.mud-grid, .mini-fields) > :is(.mud-grid-item, .mud-input-control):nth-child(2) { animation-duration: 340ms; animation-delay: 35ms; }
+.mini-route-content :is(.mud-grid, .mini-fields) > :is(.mud-grid-item, .mud-input-control):nth-child(3) { animation-duration: 360ms; animation-delay: 70ms; }
+.mini-route-content :is(.mud-grid, .mini-fields) > :is(.mud-grid-item, .mud-input-control):nth-child(4) { animation-duration: 380ms; animation-delay: 105ms; }
+.mini-route-content :is(.mud-grid, .mini-fields) > :is(.mud-grid-item, .mud-input-control):nth-child(n+5) { animation-duration: 400ms; animation-delay: 140ms; }
+
+@media (hover: hover) and (pointer: fine) {
+    .mini-route-content :is(.mud-button, .mud-icon-button, .mini-action):not(:disabled) {
+        transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms var(--mini-motion-ease);
+    }
+    .mini-route-content :is(.mud-button, .mud-icon-button, .mini-action):not(:disabled):active {
+        transform: translateY(1px) scale(.98);
+    }
 }
 .mini-page h1 { scroll-margin-block-start: var(--gex-content-offset); }
 .mini-calculator .gex-calculator-context { padding-block: clamp(12px, 2vw, 20px); }
@@ -315,5 +369,12 @@ button.mini-rate:hover { background: rgba(var(--mud-palette-primary-rgb), .08); 
     .mini-fields { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .mini-route-content { animation: none; }
+    .mini-route-content,
+    .mini-route-content :is(.gex-calculator-context, .mini-about-hero, .mini-section-header, .mud-toolbar, .mud-table-toolbar, .mud-card, .mud-paper, .mud-table-container, .mud-expansion-panels, .mini-surface, .mini-result, .mini-entry, .mud-grid-item, .mud-input-control) {
+        animation: none !important;
+    }
+    .mini-route-content :is(.mud-button, .mud-icon-button, .mini-action) {
+        transition: none !important;
+        transform: none !important;
+    }
 }

@@ -96,7 +96,7 @@
 .invoice-text-action { padding: 6px 0; border: 0; background: transparent; color: var(--mud-palette-primary); font: inherit; font-size: .75rem; cursor: pointer; white-space: nowrap; }
 .invoice-text-action:hover { text-decoration: underline; }
 .invoice-actions { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.invoice-actions button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; border: 1px solid var(--mud-palette-lines-default); border-radius: 9px; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
+.invoice-actions button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; border: 1px solid var(--mud-palette-lines-default); border-radius: var(--gex-icon-control-radius); background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
 .invoice-actions button:hover { background: rgba(var(--mud-palette-primary-rgb), .08); border-color: rgba(var(--mud-palette-primary-rgb), .3); }
 .invoice-actions button.is-danger { color: var(--mud-palette-error); }
 .invoice-actions button.is-danger:hover { background: color-mix(in srgb, var(--mud-palette-error) 10%, transparent); }
@@ -214,7 +214,7 @@
     .invoice-skeleton { animation: none; }
 }
 .directory-heading ::deep .directory-create { flex-shrink: 0; min-height: 46px; }
-.directory-heading ::deep .directory-create .mud-button-root { min-height: 46px; border-radius: 12px; padding: 8px 18px; }
+.directory-heading ::deep .directory-create .mud-button-root { min-height: 46px; border-radius: var(--gex-control-radius); padding: 8px 18px; }
 @media (max-width: 699px) {
     .directory-heading ::deep .directory-create .mud-button-root { min-height: 44px; padding: 7px 12px; font-size: .8rem; }
 }
@@ -253,7 +253,7 @@
 /* New invoice follows the pill shape of New Customer without changing other CTA buttons. */
 .directory-heading ::deep .directory-create .mud-button-root,
 .directory-heading ::deep .directory-create.mud-button-root {
-    border-radius: 999px;
+    border-radius: var(--gex-control-radius);
 }
 
 .invoice-actions button { --invoice-accent:var(--mud-palette-text-primary); color:var(--invoice-accent); background:color-mix(in srgb,var(--invoice-accent) 9%,var(--mud-palette-surface)); border-color:color-mix(in srgb,var(--invoice-accent) 24%,var(--mud-palette-lines-default)); }

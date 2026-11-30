@@ -13,8 +13,10 @@
         <Actions>
             @if (Data.Units.Count > 1)
             {
-                <DashboardUnitPicker Label="واحد نمودار" Value="@SelectedUnit!.PriceUnitId" ValueChanged="SelectUnit"
+                <div class="dash-trade-unit-action">
+                    <DashboardUnitPicker Label="واحد نمودار" Value="@SelectedUnit!.PriceUnitId" ValueChanged="SelectUnit"
                                      Units="Data.Units.Select(x => (x.PriceUnitId, x.PriceUnit))" />
+                </div>
             }
         </Actions>
         <ChildContent>

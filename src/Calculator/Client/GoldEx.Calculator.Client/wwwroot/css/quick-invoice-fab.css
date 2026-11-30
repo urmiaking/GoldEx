@@ -98,3 +98,82 @@
         transform: none !important;
     }
 }
+
+/* One native desktop split surface; no MudButtonGroup or MudTooltip wrappers.
+   Keep the joined edge square, with one shadow and a tooltip above the FAB. */
+.quick-invoice-fab .qi-invoice-split {
+    display: inline-flex;
+    align-items: stretch;
+    direction: rtl;
+    gap: 0;
+    border-radius: var(--gex-control-radius, 12px);
+    background: var(--mud-palette-primary);
+    box-shadow: 0 8px 24px rgba(0,0,0,.14);
+}
+.quick-invoice-fab .qi-invoice-split button {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    min-height: 42px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--mud-palette-primary-text);
+    font: inherit;
+    font-size: .9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: none;
+}
+.quick-invoice-fab .qi-invoice-split .qi-invoice-submit {
+    border-start-start-radius: var(--gex-control-radius, 12px);
+    border-end-start-radius: var(--gex-control-radius, 12px);
+    padding-inline: 16px;
+    white-space: nowrap;
+}
+.quick-invoice-fab .qi-invoice-list-wrap {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+}
+.quick-invoice-fab .qi-invoice-split .qi-invoice-list {
+    border-start-end-radius: var(--gex-control-radius, 12px);
+    border-end-end-radius: var(--gex-control-radius, 12px);
+    border-inline-start: 1px solid rgba(255,255,255,.25);
+}
+.quick-invoice-fab .qi-invoice-split button:is(:hover,:active) {
+    background: rgba(0,0,0,.12);
+}
+.quick-invoice-fab .qi-invoice-split button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+}
+.quick-invoice-fab .qi-invoice-tooltip {
+    position: absolute;
+    inset-block-end: calc(100% + 8px);
+    left: 0;
+    z-index: 1;
+    width: max-content;
+    max-width: calc(100vw - 48px);
+    padding: 5px 9px;
+    border-radius: 6px;
+    color: var(--mud-palette-surface);
+    background: var(--mud-palette-text-primary);
+    font-size: .75rem;
+    line-height: 1.6;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s ease;
+}
+.quick-invoice-fab .qi-invoice-list-wrap:is(:hover,:focus-within) .qi-invoice-tooltip {
+    visibility: visible;
+    opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+    .quick-invoice-fab .qi-invoice-tooltip { transition: none; }
+}

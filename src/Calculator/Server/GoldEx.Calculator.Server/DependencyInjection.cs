@@ -135,7 +135,7 @@ public static class DependencyInjection
             services.AddSingleton<IAuthorizationPolicyProvider, AuthorizationPolicyProvider>();
             services.AddCascadingAuthenticationState();
 
-            services.AddIdentity<AppUser, AppRole>()
+            services.AddIdentity<AppUser, AppRole>(options => options.Stores.SchemaVersion = IdentitySchemaVersions.Version3)
                 .AddEntityFrameworkStores<GoldExDbContext>()
                 .AddDefaultTokenProviders()
                 .AddSignInManager<GoldExSignInManager<AppUser>>();

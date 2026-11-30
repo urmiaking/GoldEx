@@ -7,7 +7,7 @@
 .gex-customer-history-heading p { margin:0; color:var(--mud-palette-text-secondary); font-size:.76rem; font-weight:400; }
 .gex-customer-history-content { display:block; flex:1 1 auto; min-width:0; min-height:0; padding:15px 19px; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
 .gex-customer-history-actions { flex:none; display:flex; justify-content:flex-end; padding:12px 19px; background:var(--mud-palette-surface); border-top:1px solid var(--mud-palette-lines-default); }
-.gex-customer-history-actions ::deep .mud-button-root { border-radius:999px; min-height:40px; }
+.gex-customer-history-actions ::deep .mud-button-root { border-radius:var(--gex-control-radius); min-height:40px; }
 
 /* Reuse the actual invoice directory presentation; do not force mobile cards
    at desktop viewport widths just because the parent is a modal. */

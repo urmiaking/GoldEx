@@ -6,7 +6,7 @@
 
     const arrows = document.querySelectorAll("[data-invoice-step]");
     const themes = [
-        { id: "engraved", name: "زرنگار" },
+        { id: "engraved", name: "گلدکس" },
         { id: "deco", name: "آرت‌دکو" },
         { id: "atelier", name: "ویترین" },
         { id: "minimal", name: "مینیمال" }

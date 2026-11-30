@@ -26,7 +26,7 @@
 .melting-workflow-frame ::deep .melting-lab-assayer{min-width:0;gap:8px}
 .melting-workflow-frame ::deep .melting-lab-assayer>.mud-input-control{min-width:0;flex:1 1 auto}
 .melting-workflow-frame ::deep .melting-lab-assayer>.mud-icon-button{flex:none}
-.melting-workflow-frame ::deep .melting-lab-fields>.mud-button-root{grid-column:1/-1;justify-self:end;min-height:42px;border-radius:11px}
+.melting-workflow-frame ::deep .melting-lab-fields>.mud-button-root{grid-column:1/-1;justify-self:end;min-height:42px;border-radius:var(--gex-control-radius)}
 .melting-workflow-frame ::deep .melting-lab-fields>.mud-input-control{min-width:0}
 .melting-workflow-frame ::deep .melting-complete-grid{row-gap:5px}
 .melting-workflow-frame ::deep .melting-complete-grid .mud-input-control{min-width:0}
@@ -38,7 +38,7 @@
 .melting-workflow-frame ::deep .melting-complete-stats>.mud-typography{padding:7px 10px;border-radius:9px;background:var(--mud-palette-background);color:var(--mud-palette-text-primary);font-size:.81rem;font-weight:400}
 .melting-workflow-frame ::deep .melting-complete-stats--value{border-top:0;margin-top:0;padding-top:2px}
 .melting-workflow-frame ::deep .melting-complete-actions{display:flex;justify-content:flex-end;margin-top:14px}
-.melting-workflow-frame ::deep .melting-complete-actions>.mud-button-root{min-height:43px;border-radius:11px}
+.melting-workflow-frame ::deep .melting-complete-actions>.mud-button-root{min-height:43px;border-radius:var(--gex-control-radius)}
 .melting-workflow-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;width:100%;padding:12px 0 0;border-top:1px solid var(--mud-palette-lines-default)}
 .melting-workflow-footer span{color:var(--mud-palette-text-secondary);font-size:.77rem}
 @media(max-width:699px){

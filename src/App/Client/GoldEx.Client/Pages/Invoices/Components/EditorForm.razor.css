@@ -50,11 +50,11 @@
 .invoice-workspace ::deep .invoice-core-field .mud-input-control,
 .invoice-workspace ::deep .invoice-core-price-controls .mud-input-control{min-width:0;margin:0}
 .invoice-workspace ::deep .invoice-core-field .mud-input-outlined-border,
-.invoice-workspace ::deep .invoice-core-price-controls .mud-input-outlined-border{border-radius:10px}
+.invoice-workspace ::deep .invoice-core-price-controls .mud-input-outlined-border{border-radius:var(--gex-control-radius)}
 .invoice-workspace ::deep .invoice-core-field .mud-input-label{font-weight:400}
 .invoice-core-due-control{display:flex;align-items:center;gap:6px;min-width:0}
 .invoice-core-due-control ::deep .mud-picker{min-width:0;flex:1 1 0}
-.invoice-core-due-control ::deep .mud-icon-button{flex:none;border-radius:50%}
+.invoice-core-due-control ::deep .mud-icon-button{flex:none;border-radius:var(--gex-icon-control-radius)}
 .invoice-core-price-strip{display:flex;align-items:center;gap:12px;margin-top:auto;padding:9px 12px;border-radius:13px;border:1px solid var(--mud-palette-lines-default);background:var(--mud-palette-background)}
 .invoice-core-strip-title{display:flex;align-items:center;gap:7px;flex:0 0 auto;font-size:.76rem;color:var(--mud-palette-text-secondary);white-space:nowrap}
 .invoice-core-strip-title ::deep .mud-icon-root{color:var(--mud-palette-primary)}
@@ -71,7 +71,7 @@
 .invoice-customer-identity span{font-size:.78rem;color:var(--mud-palette-text-secondary)}
 .invoice-customer-identity strong .invoice-customer-id{font-size:.77rem;font-weight:400;white-space:nowrap}
 .invoice-customer-identity .invoice-customer-phone{direction:ltr;text-align:right;font-size:.77rem}
-.invoice-customer-card-head ::deep .mud-icon-button{flex:none;border-radius:50%;border:1px solid var(--mud-palette-lines-default);height:32px;width:32px;padding:6px}
+.invoice-customer-card-head ::deep .mud-icon-button{flex:none;border-radius:var(--gex-icon-control-radius);border:1px solid var(--mud-palette-lines-default);height:32px;width:32px;padding:6px}
 .invoice-customer-details{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-top:2px}
 .invoice-customer-details>div{display:flex;align-items:baseline;justify-content:space-between;gap:3px 7px;min-width:0;padding:2px 0}
 .invoice-customer-details span{font-size:.68rem;color:var(--mud-palette-text-secondary)}
@@ -114,9 +114,9 @@
 .invoice-financial-balance-row>strong{font-size:1.05rem;font-weight:500;color:var(--mud-palette-error);overflow-wrap:anywhere;line-height:1.65}
 .invoice-financial-balance-row>strong.is-clear{color:var(--mud-palette-success)}
 .invoice-financial-unit{margin-inline-start:auto;flex:none}
-.invoice-financial-unit ::deep .mud-button-root{font-weight:500;font-size:.71rem;min-height:28px;padding:2px 7px;border-radius:999px;background:rgba(var(--mud-palette-primary-rgb),.07)}
+.invoice-financial-unit ::deep .mud-button-root{font-weight:500;font-size:.71rem;min-height:28px;padding:2px 7px;border-radius:var(--gex-control-radius);background:rgba(var(--mud-palette-primary-rgb),.07)}
 .invoice-unit-popover{display:grid;gap:12px;min-width:min(80vw,320px)}
-.invoice-unit-popover ::deep .mud-button-root{border-radius:999px}
+.invoice-unit-popover ::deep .mud-button-root{border-radius:var(--gex-control-radius)}
 .invoice-financial-accordion{border-top:1px solid var(--mud-palette-lines-default);border-bottom:1px solid var(--mud-palette-lines-default);margin-top:4px}
 .invoice-financial-accordion-toggle{border:0;display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:start;padding:12px 2px;background:transparent;cursor:pointer;font:inherit;color:var(--mud-palette-text-secondary);font-size:.77rem;font-weight:500}
 .invoice-financial-accordion-toggle:focus-visible{outline:2px solid var(--mud-palette-primary);outline-offset:2px;border-radius:6px}
@@ -131,7 +131,7 @@
 .invoice-financial-breakdown strong{font-size:.77rem;font-weight:500;overflow-wrap:anywhere;text-align:start}
 .invoice-financial-actions{display:grid;gap:8px;margin-top:13px}
 .invoice-financial-hint{display:flex;align-items:flex-start;gap:7px;padding:10px;border:1px dashed var(--mud-palette-lines-default);border-radius:12px;color:var(--mud-palette-text-secondary);font-size:.73rem;line-height:1.7}
-.invoice-financial-actions ::deep .mud-button-root{border-radius:999px;font-size:.78rem;font-weight:500;min-height:39px;box-shadow:none}
+.invoice-financial-actions ::deep .mud-button-root{border-radius:var(--gex-control-radius);font-size:.78rem;font-weight:500;min-height:39px;box-shadow:none}
 .invoice-financial-secondary-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .invoice-financial-secondary-actions ::deep .mud-button-root{width:100%;border-color:var(--mud-palette-lines-default)}
 
@@ -143,7 +143,7 @@
 .invoice-form-actions-primary,.invoice-form-actions-print,.invoice-form-actions-danger{display:flex;align-items:center;gap:8px}
 .invoice-form-actions-primary{margin-inline-start:auto}
 .invoice-form-actions-danger{order:-1}
-.invoice-form-actions ::deep .mud-button-root{min-height:41px;border-radius:999px;padding:6px 15px;font-size:.81rem;font-weight:500;box-shadow:none;letter-spacing:0}
+.invoice-form-actions ::deep .mud-button-root{min-height:41px;border-radius:var(--gex-control-radius);padding:6px 15px;font-size:.81rem;font-weight:500;box-shadow:none;letter-spacing:0}
 .invoice-form-actions ::deep .invoice-form-action-save{box-shadow:0 2px 7px rgba(0,0,0,.08)}
 .invoice-form-actions ::deep .invoice-form-action-print{border-color:var(--mud-palette-success);color:var(--mud-palette-success);background:rgba(var(--mud-palette-success-rgb),.045)}
 .invoice-form-actions ::deep .invoice-form-action-print:hover{background:rgba(var(--mud-palette-success-rgb),.11)}
@@ -157,7 +157,7 @@
 .invoice-workspace ::deep .invoice-line-toolbar-info span{font-size:.72rem;color:var(--mud-palette-text-secondary)}
 .invoice-workspace ::deep .invoice-line-toolbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
 .invoice-workspace ::deep .invoice-line-toolbar-actions .mud-input-control{width:184px;max-width:100%;margin:0}
-.invoice-workspace ::deep .invoice-line-toolbar-actions .mud-button-root{min-height:38px;font-size:.76rem;font-weight:500;border-radius:999px;box-shadow:none}
+.invoice-workspace ::deep .invoice-line-toolbar-actions .mud-button-root{min-height:38px;font-size:.76rem;font-weight:500;border-radius:var(--gex-control-radius);box-shadow:none}
 .invoice-workspace ::deep .invoice-line-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;padding:26px 12px;min-height:160px;border:1px dashed var(--mud-palette-lines-default);border-radius:13px;text-align:center;color:var(--mud-palette-text-secondary)}
 .invoice-workspace ::deep .invoice-line-empty strong{font-size:.81rem;font-weight:500;color:var(--mud-palette-text-primary)}
 .invoice-workspace ::deep .invoice-line-empty span{font-size:.74rem}
@@ -167,7 +167,7 @@
 .invoice-workspace ::deep .invoice-line-desktop td{padding:10px 9px;line-height:1.65;border-bottom:1px solid var(--mud-palette-lines-default);font-weight:400;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}
 .invoice-workspace ::deep .invoice-line-desktop tr:last-child td{border-bottom:0}
 .invoice-workspace ::deep .invoice-line-desktop tbody tr:hover{background:rgba(var(--mud-palette-primary-rgb),.033)}
-.invoice-workspace ::deep .invoice-line-desktop .mud-icon-button{border-radius:10px;border:1px solid var(--mud-palette-lines-default);width:32px;height:32px;box-shadow:none}
+.invoice-workspace ::deep .invoice-line-desktop .mud-icon-button{border-radius:var(--gex-icon-control-radius);border:1px solid var(--mud-palette-lines-default);width:32px;height:32px;box-shadow:none}
 .invoice-workspace ::deep .invoice-line-mobile{display:none}
 @media(max-width:1500px){
 .invoice-workspace-columns{grid-template-columns:minmax(0,3fr) minmax(290px,1fr);gap:10px}
@@ -247,8 +247,8 @@
 .invoice-workspace ::deep .invoice-line-facts span{font-size:.68rem;color:var(--mud-palette-text-secondary)}
 .invoice-workspace ::deep .invoice-line-facts strong{font-size:.75rem;font-weight:400;overflow-wrap:anywhere}
 .invoice-workspace ::deep .invoice-line-card footer{display:flex;justify-content:flex-end;align-items:center;gap:7px;padding-top:9px;margin-top:10px;border-top:1px solid var(--mud-palette-lines-default)}
-.invoice-workspace ::deep .invoice-line-card footer .mud-button-root{border-radius:999px;font-size:.74rem;font-weight:500;box-shadow:none}
-.invoice-workspace ::deep .invoice-line-card footer .mud-icon-button{border:1px solid var(--mud-palette-lines-default);border-radius:50%;box-shadow:none}
+.invoice-workspace ::deep .invoice-line-card footer .mud-button-root{border-radius:var(--gex-control-radius);font-size:.74rem;font-weight:500;box-shadow:none}
+.invoice-workspace ::deep .invoice-line-card footer .mud-icon-button{border:1px solid var(--mud-palette-lines-default);border-radius:var(--gex-icon-control-radius);box-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){.invoice-workspace-steps a,.invoice-item-switch button,.invoice-item-tab-content,.invoice-customer-card{animation:none!important;transition:none!important}}
 @media(max-width:420px){

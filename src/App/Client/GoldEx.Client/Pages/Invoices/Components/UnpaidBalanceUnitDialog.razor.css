@@ -9,7 +9,7 @@
 .unpaid-unit-dialog ::deep .mud-radio-group{display:grid;gap:8px}
 .unpaid-unit-dialog ::deep .mud-radio{border:1px solid var(--mud-palette-lines-default);padding:9px 12px;border-radius:13px;margin:0;background:var(--mud-palette-surface)}
 .unpaid-unit-dialog ::deep .mud-radio:has(input:checked){border-color:var(--mud-palette-primary);background:rgba(var(--mud-palette-primary-rgb),.055)}
-.unpaid-unit-dialog ::deep .mud-input-outlined-border{border-radius:11px}
+.unpaid-unit-dialog ::deep .mud-input-outlined-border{border-radius:var(--gex-control-radius)}
 .unpaid-unit-note,.unpaid-unit-warning{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid var(--mud-palette-lines-default);border-radius:12px;color:var(--mud-palette-text-secondary);font-size:.75rem;line-height:1.85}
 .unpaid-unit-note ::deep .mud-icon-root,.unpaid-unit-warning ::deep .mud-icon-root{flex:none;margin-top:2px;color:var(--mud-palette-primary)}
 @media(max-width:600px){.unpaid-unit-intro-icon{width:38px;height:38px}.unpaid-unit-intro h3{font-size:.9rem}.unpaid-unit-current{align-items:flex-start;flex-direction:column}}

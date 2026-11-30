@@ -2,7 +2,7 @@
 .stock-selector *{box-sizing:border-box}
 .stock-selector-toolbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(135px,1fr) minmax(135px,1fr) auto;gap:8px;align-items:center}
 .stock-selector-toolbar ::deep .mud-input-control,.stock-selector-advanced ::deep .mud-input-control{margin:0;min-width:0}
-.stock-selector-toolbar ::deep .stock-selector-filter-button{min-height:42px;border-radius:10px}
+.stock-selector-toolbar ::deep .stock-selector-filter-button{min-height:42px;border-radius:var(--gex-control-radius)}
 .stock-selector-advanced{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:9px;align-items:center;margin:10px 0 0;padding:12px;border:1px solid var(--mud-palette-lines-default);border-radius:12px;background:var(--mud-palette-background)}
 .stock-selector-selection{display:flex;align-items:center;gap:9px;min-height:41px;justify-content:space-between;font-size:.77rem;color:var(--mud-palette-text-secondary)}
 .stock-selector-results{min-width:0;border:1px solid var(--mud-palette-lines-default);border-radius:11px;overflow:hidden}
@@ -52,7 +52,7 @@
 @media(prefers-reduced-motion:reduce){.stock-selector-loading span{animation:none}}
 /* Only search and filter remain in the selector toolbar; advanced controls live in a dialog. */
 .stock-selector-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-.stock-selector-toolbar ::deep .stock-selector-filter-button{min-height:42px;border-radius:11px;padding:5px 12px;white-space:nowrap}
+.stock-selector-toolbar ::deep .stock-selector-filter-button{min-height:42px;border-radius:var(--gex-control-radius);padding:5px 12px;white-space:nowrap}
 .stock-selector-current{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 0 3px}
 .stock-selector-current>span{padding:3px 8px;font-size:.74rem;background:var(--mud-palette-background);border:1px solid var(--mud-palette-lines-default);border-radius:7px;color:var(--mud-palette-text-secondary)}
 .stock-selector-filter-count{margin-inline-start:5px;border-radius:6px;min-width:17px;padding:1px 5px;background:rgba(var(--mud-palette-primary-rgb),.13);font-size:.7rem}

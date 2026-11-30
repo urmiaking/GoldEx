@@ -28,7 +28,7 @@
 .invoice-skeleton-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}
 .invoice-skeleton-tabs span{background:var(--mud-palette-background);border-radius:10px;padding:10px 5px;text-align:center;color:var(--mud-palette-text-secondary);font-size:.74rem}
 .invoice-skeleton-toolbar{display:grid;grid-template-columns:minmax(0,190px) auto;align-items:center;justify-content:start;gap:9px;margin-bottom:14px}
-.invoice-skeleton-toolbar>span{padding:9px;border:1px solid var(--mud-palette-lines-default);border-radius:999px;font-size:.73rem}
+.invoice-skeleton-toolbar>span{padding:9px;border:1px solid var(--mud-palette-lines-default);border-radius:var(--gex-control-radius);font-size:.73rem}
 .invoice-financial-total{display:grid;gap:7px;padding:13px;border-radius:13px;background:var(--mud-palette-background)}
 .invoice-financial-total span,.invoice-financial-balance span{font-size:.76rem;color:var(--mud-palette-text-secondary)}
 .invoice-financial-balance{display:grid;gap:8px;padding:14px 0}

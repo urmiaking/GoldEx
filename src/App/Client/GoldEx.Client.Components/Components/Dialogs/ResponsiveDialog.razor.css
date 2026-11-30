@@ -12,7 +12,7 @@
 .gex-modal-extra-wide { width: min(100%,1280px); }
 .gex-modal-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--mud-palette-lines-default); }
 .gex-modal-header h2 { font: inherit; font-size: 19px; line-height: 1.65; font-weight: 500; margin: 0; }
-.gex-modal-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 10px; border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius); background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); cursor: pointer; }
+.gex-modal-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 10px; border: 1px solid var(--mud-palette-lines-default); border-radius: var(--gex-icon-control-radius, var(--mud-default-borderradius)); background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); cursor: pointer; }
 .gex-modal-close:disabled { opacity: .45; cursor: wait; }
 .gex-modal-close:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
 .gex-modal-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }

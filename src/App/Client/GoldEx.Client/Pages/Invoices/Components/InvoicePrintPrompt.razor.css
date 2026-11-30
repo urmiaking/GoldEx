@@ -10,6 +10,6 @@
     min-inline-size: 0;
     min-block-size: 44px;
     padding-inline: 8px;
-    border-radius: 999px;
+    border-radius: var(--gex-control-radius);
     white-space: nowrap;
 }

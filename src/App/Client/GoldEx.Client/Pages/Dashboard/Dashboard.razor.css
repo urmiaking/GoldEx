@@ -74,7 +74,7 @@
 
 .store-dashboard ::deep .mud-button-root {
     min-block-size: 44px;
-    border-radius: .7rem;
+    border-radius: var(--gex-control-radius);
     padding-inline: .9rem;
     font-weight: 500;
 }
@@ -109,7 +109,7 @@
     flex: 0 1 12rem;
     inline-size: min(100%, 12rem);
 }
-.store-dashboard ::deep .dash-unit-picker .mud-input { border-radius: .65rem; }
+.store-dashboard ::deep .dash-unit-picker .mud-input { border-radius: var(--gex-control-radius); }
 .store-dashboard ::deep .dash-overview-grid, .store-dashboard ::deep .dash-detail-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -409,3 +409,12 @@
 @container (max-width: 390px) {
     .store-dashboard ::deep .dash-period-options .mud-chip { padding-inline: .45rem; font-size: .78rem; min-block-size: 44px; }
 }
+
+
+.store-dashboard ::deep .dash-trade-unit-action {
+    margin-inline-start: auto;
+    flex: 0 1 12rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+}
+.store-dashboard ::deep .dash-trade-unit-action .dash-unit-picker { inline-size: 100%; }

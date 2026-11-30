@@ -4,7 +4,7 @@
 .profit-analysis-heading>div{display:grid;gap:2px}
 .profit-analysis-heading h2{margin:0;font-size:.95rem;font-weight:500}
 .profit-analysis-heading span{font-size:.72rem;color:var(--mud-palette-text-secondary)}
-.profit-analysis-heading ::deep .mud-button-root{border-radius:10px;min-height:37px;font-weight:500;font-size:.8rem}
+.profit-analysis-heading ::deep .mud-button-root{border-radius:var(--gex-control-radius);min-height:37px;font-weight:500;font-size:.8rem}
 .profit-analysis-desktop{overflow:auto;max-height:min(65vh,680px);max-width:100%}
 .profit-analysis-desktop table{border-collapse:collapse;width:100%;text-align:start;font-size:.77rem}
 .profit-analysis-desktop th{position:sticky;top:0;z-index:1;padding:10px 8px;text-align:start;font-size:.75rem;font-weight:500;color:var(--mud-palette-text-secondary);white-space:nowrap;background:var(--mud-palette-background);border-bottom:1px solid var(--mud-palette-lines-default)}

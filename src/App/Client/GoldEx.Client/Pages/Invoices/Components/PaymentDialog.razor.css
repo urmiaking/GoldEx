@@ -1,7 +1,7 @@
 .invoice-payment-dialog{min-width:0;color:var(--mud-palette-text-primary)}
 .invoice-payment-hint{font-size:.82rem;color:var(--mud-palette-text-secondary);margin:0 0 10px}
 .invoice-payment-add-actions{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:14px;border-bottom:1px solid var(--mud-palette-lines-default)}
-.invoice-payment-add-actions ::deep .mud-button-root{min-height:39px;border-radius:10px;padding:6px 11px;font-weight:500;font-size:.79rem}
+.invoice-payment-add-actions ::deep .mud-button-root{min-height:39px;border-radius:var(--gex-control-radius);padding:6px 11px;font-weight:500;font-size:.79rem}
 .invoice-payment-desktop{margin-top:12px;border:1px solid var(--mud-palette-lines-default);border-radius:12px;overflow:auto}
 .invoice-payment-table{width:100%;min-width:860px;table-layout:fixed;border-collapse:collapse;text-align:start;font-size:.81rem}
 .invoice-payment-col-type{width:15%}
@@ -15,7 +15,7 @@
 .invoice-payment-table td strong{font-weight:600;white-space:nowrap}
 .invoice-payment-description{display:block;max-width:none;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.7;text-align:start}
 .invoice-payment-row-actions{display:flex;align-items:center;gap:6px}
-.invoice-payment-row-actions button{height:33px;width:33px;display:grid;place-items:center;border:1px solid var(--mud-palette-lines-default);border-radius:9px;background:var(--mud-palette-surface);color:var(--mud-palette-primary);cursor:pointer}
+.invoice-payment-row-actions button{height:33px;width:33px;display:grid;place-items:center;border:1px solid var(--mud-palette-lines-default);border-radius:var(--gex-icon-control-radius);background:var(--mud-palette-surface);color:var(--mud-palette-primary);cursor:pointer}
 .invoice-payment-row-actions button.is-danger{color:var(--mud-palette-error)}
 .invoice-payment-row-actions ::deep .gex-shell-icon{width:17px;height:17px}
 .invoice-payment-mobile{display:none}

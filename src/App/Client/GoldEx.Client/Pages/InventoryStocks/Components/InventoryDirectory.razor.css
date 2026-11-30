@@ -95,7 +95,7 @@
 .stock-text-action { padding: 6px 0; border: 0; background: transparent; color: var(--mud-palette-primary); font: inherit; font-size: .75rem; cursor: pointer; white-space: nowrap; }
 .stock-text-action:hover { text-decoration: underline; }
 .stock-actions { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.stock-actions button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; border: 1px solid var(--mud-palette-lines-default); border-radius: 9px; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
+.stock-actions button { display: grid; place-items: center; width: 33px; height: 33px; padding: 0; border: 1px solid var(--mud-palette-lines-default); border-radius: var(--gex-icon-control-radius); background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
 .stock-actions button:hover { background: rgba(var(--mud-palette-primary-rgb), .08); border-color: rgba(var(--mud-palette-primary-rgb), .3); }
 .stock-actions button.is-danger { color: var(--mud-palette-error); }
 .stock-actions button.is-danger:hover { background: color-mix(in srgb, var(--mud-palette-error) 10%, transparent); }
@@ -213,7 +213,7 @@
     .stock-skeleton { animation: none; }
 }
 .directory-heading ::deep .directory-create { flex-shrink: 0; min-height: 46px; }
-.directory-heading ::deep .directory-create .mud-button-root { min-height: 46px; border-radius: 12px; padding: 8px 18px; }
+.directory-heading ::deep .directory-create .mud-button-root { min-height: 46px; border-radius: var(--gex-control-radius); padding: 8px 18px; }
 @media (max-width: 699px) {
     .directory-heading ::deep .directory-create .mud-button-root { min-height: 44px; padding: 7px 12px; font-size: .8rem; }
 }
@@ -263,7 +263,7 @@
 .stock-sold { font-variant-numeric:tabular-nums; color:var(--mud-palette-text-secondary); white-space:nowrap; }
 .stock-specs span { font-size:.875rem; }
 .stock-actions { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
-.stock-actions button { display:grid; place-items:center; width:34px; height:34px; padding:0; background:var(--mud-palette-surface); border:1px solid var(--mud-palette-lines-default); border-radius:9px; color:var(--mud-palette-text-primary); cursor:pointer; transition:background-color .16s ease, border-color .16s ease; }
+.stock-actions button { display:grid; place-items:center; width:34px; height:34px; padding:0; background:var(--mud-palette-surface); border:1px solid var(--mud-palette-lines-default); border-radius:var(--gex-icon-control-radius); color:var(--mud-palette-text-primary); cursor:pointer; transition:background-color .16s ease, border-color .16s ease; }
 .stock-actions button:hover { border-color:var(--mud-palette-primary); background:color-mix(in srgb,var(--mud-palette-primary) 9%,var(--mud-palette-surface)); }
 .stock-actions .gex-shell-icon { width:18px; height:18px; }
 .stock-actions button.is-danger { color:var(--mud-palette-error); }
@@ -297,7 +297,7 @@
 }
 @media(prefers-reduced-motion:reduce) { .stock-actions button { transition:none; } }
 
-.stock-directory .directory-heading ::deep .directory-create { border-radius: 999px; }
+.stock-directory .directory-heading ::deep .directory-create { border-radius: var(--gex-control-radius); }
 
 /* Semantic action colors; keep surfaces light/dark adaptive. */
 .stock-actions button { --stock-accent:var(--mud-palette-text-primary); color:var(--stock-accent); background:color-mix(in srgb,var(--stock-accent) 9%,var(--mud-palette-surface)); border-color:color-mix(in srgb,var(--stock-accent) 24%,var(--mud-palette-lines-default)); }
