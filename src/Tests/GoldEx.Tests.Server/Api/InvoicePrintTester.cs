@@ -83,7 +83,7 @@ public sealed class InvoicePrintTester
     }
 
     [Test]
-    public async Task LegacyQr_RedirectsToTheOwningStoresMaskedCustomerCopy()
+    public async Task LegacyQr_RedirectsToTheOwningStoresCompleteInvoice()
     {
         var invoiceId = Guid.NewGuid();
         var ownerStoreId = Guid.NewGuid();
@@ -96,12 +96,12 @@ public sealed class InvoicePrintTester
             [new InvoicePrintPayment(date, PaymentType.InternalCash, PaymentSide.Receive, 10m, "Toman", 10m,
                 "Private reference", null, null, null, null)],
             50m, 0m, 0m, 50m, 0m, 10m, 0m, 40m, null, null, new([], [], 0m),
-            CustomerBalances: [new("Toman", 10m, 50m)]);
+            CustomerBalances: [new("Toman", 10m, 50m), new("Gold", -2m, -2m)]);
 
         var invoices = new Mock<IInvoicePrintService>(MockBehavior.Strict);
         invoices.Setup(x => x.FindLegacyQrStoreIdAsync(invoiceId, default)).ReturnsAsync(ownerStoreId);
         invoices.Setup(x => x.GetActiveStoreSlugAsync(ownerStoreId, default)).ReturnsAsync("owner-store");
-        invoices.Setup(x => x.GetPrintDocumentAsync(invoiceId, false, default)).ReturnsAsync(() =>
+        invoices.Setup(x => x.GetPrintDocumentAsync(invoiceId, default)).ReturnsAsync(() =>
         {
             Assert.That(store.StoreId, Is.EqualTo(ownerStoreId));
             return invoice;
@@ -116,14 +116,18 @@ public sealed class InvoicePrintTester
         var token = (string)redirect.RouteValues!["token"]!;
         var result = (RazorComponentResult)await controller.SharedPreviewAsync(token, default);
         var copy = (InvoicePrintDocument)result.Parameters["Invoice"]!;
+        var privateResult = (RazorComponentResult)await controller.PreviewAsync(invoiceId, default);
         Assert.Multiple(() =>
         {
-            Assert.That(copy.Number, Is.EqualTo(invoice.Number));
-            Assert.That(copy.Customer, Is.EqualTo(new InvoicePrintParty("Customer", null, null)));
-            Assert.That(copy.Payments.Single().Reference, Is.Null);
-            Assert.That(copy.CustomerBalances, Is.Null);
+            Assert.That(copy, Is.EqualTo(invoice));
+            Assert.That(copy, Is.EqualTo(privateResult.Parameters["Invoice"]));
+            Assert.That(copy.Customer, Is.EqualTo(invoice.Customer));
+            Assert.That(copy.Payments, Is.EqualTo(invoice.Payments));
+            Assert.That(copy.CustomerBalances, Is.EqualTo(invoice.CustomerBalances));
             Assert.That(result.Parameters["IsShared"], Is.True);
+            Assert.That(privateResult.Parameters["IsShared"], Is.False);
         });
+        Assert.That(await controller.SharedPreviewAsync("invalid-token", default), Is.TypeOf<NotFound>());
     }
 
     [TestCase(null)]
@@ -237,8 +241,7 @@ public sealed class InvoicePrintTester
         var journal = (ITransactionRepository)Activator.CreateInstance(
             typeof(GoldExDbContext).Assembly.GetType("GoldEx.Server.Infrastructure.Repositories.TransactionRepository")!, db)!;
         var service = new InvoicePrintService(repository.Object, journal, Mock.Of<IStoreRepository>());
-        var document = await service.GetPrintDocumentAsync(invoice.Id.Value, true);
-        var shared = await service.GetPrintDocumentAsync(invoice.Id.Value, false);
+        var document = await service.GetPrintDocumentAsync(invoice.Id.Value);
 
         Assert.That(document, Is.Not.Null);
         Assert.Multiple(() =>
@@ -250,8 +253,6 @@ public sealed class InvoicePrintTester
                 new("Toman", 10m, 22m),
                 new("Gold", -2m, -2m)
             }));
-            Assert.That(shared!.Remaining, Is.EqualTo(15m));
-            Assert.That(shared.CustomerBalances, Is.Null);
         });
 
         Transaction Entry(LedgerAccount account, PriceUnit unit, decimal amount, TransactionType type, DateTime posting, InvoiceId? id = null)

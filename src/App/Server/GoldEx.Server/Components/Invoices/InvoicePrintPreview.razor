@@ -201,7 +201,7 @@
                                 }
                             </dd>
                         </div>
-                        @if (!IsShared && Invoice.CustomerBalances is { } balances)
+                        @if (Invoice.CustomerBalances is { } balances)
                         {
                             var finalBalances = balances.Where(b => b.Final != 0).ToArray();
                             <div class="invoice-balance-row">

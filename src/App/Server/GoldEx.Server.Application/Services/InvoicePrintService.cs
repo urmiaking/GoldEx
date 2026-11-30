@@ -38,7 +38,7 @@ internal class InvoicePrintService(
         storeRepository.Get(new StoresByIdsSpecification([new StoreId(storeId)]))
             .AsNoTracking().Select(store => (string?)store.Slug).FirstOrDefaultAsync(cancellationToken);
 
-    public async Task<InvoicePrintDocument?> GetPrintDocumentAsync(Guid id, bool includePreviousBalance, CancellationToken cancellationToken = default)
+    public async Task<InvoicePrintDocument?> GetPrintDocumentAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var invoice = await invoiceRepository.Get(new InvoicesByIdSpecification(new InvoiceId(id)))
             .AsNoTracking()
@@ -100,19 +100,14 @@ internal class InvoicePrintService(
         var secondaryUnit = invoice.UnpaidPriceUnit;
         var secondaryRate = secondaryUnit is not null && secondaryUnit.Id != invoice.PriceUnitId &&
             invoice.UnpaidAmountExchangeRate is > 0 ? invoice.UnpaidAmountExchangeRate : null;
-        IReadOnlyList<InvoicePrintAccountBalance>? customerBalances = null;
-        if (includePreviousBalance)
-        {
-            var postingDate = invoice.InvoiceDate.ToDateTime(TimeOnly.FromTimeSpan(invoice.CreatedAt.TimeOfDay));
-            var balances = await transactionRepository.GetInvoiceCustomerBalancesAsync(invoice.CustomerId, invoice.Id,
-                postingDate, cancellationToken);
-            var rows = balances.Where(b => b.Previous != 0 || b.Final != 0 || b.PriceUnitId == invoice.PriceUnitId)
-                .OrderByDescending(b => b.PriceUnitId == invoice.PriceUnitId).ThenBy(b => b.Unit)
-                .Select(b => new InvoicePrintAccountBalance(b.Unit, b.Previous, b.Final)).ToList();
-            if (!balances.Any(b => b.PriceUnitId == invoice.PriceUnitId))
-                rows.Insert(0, new InvoicePrintAccountBalance(unit, 0m, 0m));
-            customerBalances = rows;
-        }
+        var postingDate = invoice.InvoiceDate.ToDateTime(TimeOnly.FromTimeSpan(invoice.CreatedAt.TimeOfDay));
+        var balances = await transactionRepository.GetInvoiceCustomerBalancesAsync(invoice.CustomerId, invoice.Id,
+            postingDate, cancellationToken);
+        var customerBalances = balances.Where(b => b.Previous != 0 || b.Final != 0 || b.PriceUnitId == invoice.PriceUnitId)
+            .OrderByDescending(b => b.PriceUnitId == invoice.PriceUnitId).ThenBy(b => b.Unit)
+            .Select(b => new InvoicePrintAccountBalance(b.Unit, b.Previous, b.Final)).ToList();
+        if (!balances.Any(b => b.PriceUnitId == invoice.PriceUnitId))
+            customerBalances.Insert(0, new InvoicePrintAccountBalance(unit, 0m, 0m));
 
         return new InvoicePrintDocument(
             invoice.InvoiceNumber, invoice.InvoiceType, invoice.TradeScale, invoice.InvoiceDate, invoice.DueDate,

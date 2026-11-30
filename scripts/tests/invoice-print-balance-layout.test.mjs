@@ -26,8 +26,8 @@ test('invoice direction is normalized for purchase versus sale and final directi
     assert.match(summary, /Amount\(Math\.Abs\(balance\.Final\), balance\.Unit\)/);
 });
 
-test('only all-zero ledger balances settle the final box; keep independent units and QR privacy', () => {
-    assert.match(summary, /@if \(!IsShared && Invoice\.CustomerBalances is \{ \} balances\)/);
+test('only all-zero ledger balances settle the final box; show independent units on both previews', () => {
+    assert.match(summary, /@if \(Invoice\.CustomerBalances is \{ \} balances\)/);
     assert.match(summary, /balances\.Where\(b => b\.Previous != 0\)\.DefaultIfEmpty/);
     assert.match(summary, /var finalBalances = balances\.Where\(b => b\.Final != 0\)\.ToArray\(\);/);
     assert.match(summary, /@\(finalBalances\.Length == 0 \? "is-settled" : null\)/);
