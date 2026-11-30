@@ -1,0 +1,123 @@
+@using GoldEx.Shared.DTOs.Vitrine
+@using GoldEx.Shared.Services.Abstractions
+@inherits GoldExComponentBase
+@inject HttpClient Http
+<MudForm @ref="_form" ValidationDelay="0">
+    <EditorDialogFrame>
+        <DialogContent>
+            <div class="vc-editor">
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" @bind-Value="_title" Immediate="true" Label="نام کالکشن" Margin="Margin.Dense" Variant="Variant.Outlined" Required="true" RequiredError="نام کالکشن را وارد کنید." MaxLength="100" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField T="string" @bind-Value="_slug" Immediate="true" Label="آدرس لاتین" Margin="Margin.Dense" Variant="Variant.Outlined" Required="true" RequiredError="آدرس لاتین را وارد کنید." Validation="@(new Func<string, string?>(ValidateSlug))" MaxLength="100" Placeholder="narenjestan" dir="ltr" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField T="string" @bind-Value="_description" Label="توضیحات" Margin="Margin.Dense" Variant="Variant.Outlined" Lines="2" MaxLength="2000" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <div class="vc-cover">
+                            <div class="vc-cover-preview">
+                                @if (!string.IsNullOrWhiteSpace(_cover)) { <img src="@_cover" alt="تصویر کاور کالکشن" /> }
+                                else { <MudIcon Icon="@Icons.Material.Outlined.Image" Size="Size.Large" Color="Color.Secondary" /> }
+                            </div>
+                            <div class="vc-cover-actions">
+                                <MudText Typo="Typo.body2">تصویر کاور</MudText>
+                                <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Center">
+                                    <MudFileUpload T="IBrowserFile" Accept=".jpg,.jpeg,.png,.webp" FilesChanged="UploadCoverAsync">
+                                        <CustomContent Context="ctx">
+                                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.AddPhotoAlternate" Disabled="@(_saving || _uploading)" OnClick="ctx.OpenFilePickerAsync">انتخاب تصویر</MudButton>
+                                        </CustomContent>
+                                    </MudFileUpload>
+                                    @if (_cover != null)
+                                    {
+                                        <MudIconButton Size="Size.Small" Color="Color.Error" Icon="@Icons.Material.Outlined.DeleteOutline" Disabled="@(_saving || _uploading)" aria-label="حذف تصویر" OnClick="() => _cover = null" />
+                                    }
+                                </MudStack>
+                                @if (_uploading) { <MudProgressLinear Indeterminate="true" /> }
+                            </div>
+                        </div>
+                    </MudItem>
+                    <MudItem xs="12">
+                        <div class="vc-publication">
+                            <MudText Typo="Typo.body2">نمایش در سایت</MudText>
+                            <MudSwitch T="bool" @bind-Value="_active" Color="Color.Success" aria-label="نمایش در سایت" />
+                        </div>
+                    </MudItem>
+                </MudGrid>
+            </div>
+        </DialogContent>
+        <DialogActions>
+            <MudButton Color="Color.Default" Variant="Variant.Outlined" Disabled="@(_saving || _uploading)" OnClick="Cancel">انصراف</MudButton>
+            <MudSpacer />
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Save" Disabled="@(_saving || _uploading)" OnClick="SubmitAsync">@(_saving ? "در حال ذخیره…" : "ذخیره")</MudButton>
+        </DialogActions>
+    </EditorDialogFrame>
+</MudForm>
+@code {
+    [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
+    [Parameter] public VitrineCollectionDto? Collection { get; set; }
+    private MudForm _form = default!;
+    private string _title = "", _slug = "";
+    private string? _description, _cover;
+    private bool _active = true, _saving, _uploading;
+    protected override void OnInitialized()
+    {
+        if (Collection is not null)
+        {
+            _title = Collection.Title; _slug = Collection.Slug;
+            _description = Collection.Description; _cover = Collection.CoverImageUrl; _active = Collection.IsActive;
+        }
+        base.OnInitialized();
+    }
+    private static string? ValidateSlug(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "آدرس لاتین را وارد کنید.";
+        return System.Text.RegularExpressions.Regex.IsMatch(value.Trim().ToLowerInvariant(), "^[a-z0-9]+(?:-[a-z0-9]+)*$")
+            ? null : "فقط حروف انگلیسی، اعداد و خط تیره بین کلمات مجاز است.";
+    }
+    private async Task SubmitAsync()
+    {
+        if (_saving || _uploading) return;
+        await _form.ValidateAsync();
+        if (!_form.IsValid) return;
+        _saving = true;
+        Session?.SetBusy(true);
+        try
+        {
+            var slug = _slug.Trim().ToLowerInvariant();
+            var request = new SaveVitrineCollectionRequest(Collection?.Id, _title.Trim(), slug, _description, _cover, _active);
+            await SendRequestAsync<IVitrineService>((s, ct) => s.SaveCollectionAsync(request, ct), afterSend: () =>
+            {
+                AddSuccessToast("کالکشن ذخیره شد.");
+                Session?.Close(slug);
+                return Task.CompletedTask;
+            });
+        }
+        finally { _saving = false; Session?.SetBusy(false); }
+    }
+    private async Task UploadCoverAsync(IBrowserFile file)
+    {
+        if (_uploading || _saving || file is null) return;
+        if (file.Size > 20_000_000) { AddErrorToast("حجم تصویر نباید بیشتر از ۲۰ مگابایت باشد."); return; }
+        _uploading = true;
+        Session?.SetBusy(true);
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            using var stream = new StreamContent(file.OpenReadStream(20_000_000));
+            stream.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(file.ContentType);
+            content.Add(stream, "file", file.Name);
+            using var response = await Http.PostAsync(ApiUrls.Vitrine.UploadProductImage(), content, CancellationToken);
+            if (!response.IsSuccessStatusCode) { AddErrorToast("بارگذاری تصویر انجام نشد."); return; }
+            var result = await response.Content.ReadFromJsonAsync<UploadResult>(cancellationToken: CancellationToken);
+            if (string.IsNullOrWhiteSpace(result?.Url)) { AddErrorToast("تصویر دریافت نشد."); return; }
+            _cover = result.Url;
+        }
+        catch (Exception) { AddErrorToast("بارگذاری تصویر انجام نشد. دوباره تلاش کنید."); }
+        finally { _uploading = false; Session?.SetBusy(false); }
+    }
+    private void Cancel() { if (!_saving && !_uploading) Session?.Cancel(); }
+    private record UploadResult(string Url);
+}

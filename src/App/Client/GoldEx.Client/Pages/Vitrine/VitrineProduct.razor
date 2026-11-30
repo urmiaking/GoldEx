@@ -119,6 +119,7 @@ else
                     {
                         <span class="vitrine-tag tag-primary">@_product.CategoryTitle</span>
                     }
+                    @foreach (var collection in _collections) { <a class="vitrine-tag tag-primary" href="@CollectionUrl(collection.Slug)">@collection.Title</a> }
                     <span class="vitrine-tag tag-fineness">عیار @(_product.Fineness > 0 ? _product.Fineness.ToString("G29") : "750")</span>
                     @if (_product.IsPartiallySold)
                     {
@@ -194,6 +195,7 @@ else
                         {
                             <span class="vitrine-tag tag-primary">@_product.CategoryTitle</span>
                         }
+                    @foreach (var collection in _collections) { <a class="vitrine-tag tag-primary" href="@CollectionUrl(collection.Slug)">@collection.Title</a> }
                         <span class="vitrine-tag tag-fineness">عیار @(_product.Fineness > 0 ? _product.Fineness.ToString("G29") : "750")</span>
                         @if (_product.IsPartiallySold)
                         {
@@ -426,6 +428,8 @@ else
         : $"/{EffectiveStoreSlug}/p/{Barcode}";
 
     private VitrineProductDetailDto? _product;
+    private List<VitrineCollectionDto> _collections = [];
+    private string CollectionUrl(string slug) => StoreContext.IsCustomDomain ? $"/collections/{slug}" : $"/{EffectiveStoreSlug}/collections/{slug}";
     private bool _isLoading = true;
 
     protected override Task OnParametersSetAsync() =>
@@ -439,6 +443,12 @@ else
         try
         {
             _product = await VitrineService.GetProductDetailAsync(EffectiveStoreSlug, Barcode);
+            _collections = [];
+            if (_product != null)
+            {
+                try { _collections = (await VitrineService.GetCollectionsAsync(EffectiveStoreSlug)).Where(c => c.ProductIds.Contains(_product.Id)).ToList(); }
+                catch { /* Collection metadata is optional. */ }
+            }
         }
         catch (Exception ex)
         {

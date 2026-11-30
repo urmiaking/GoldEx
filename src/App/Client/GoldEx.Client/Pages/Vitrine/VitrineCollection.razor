@@ -1,0 +1,126 @@
+@page "/collections/{CollectionSlug}"
+@page "/{StoreSlug}/collections/{CollectionSlug}"
+@layout VitrineLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using GoldEx.Shared.DTOs.Vitrine
+@using GoldEx.Shared.Services.Abstractions
+@using GoldEx.Shared.Routings
+@inject IVitrineService VitrineService
+@inject NavigationManager Navigation
+@inject IStoreContext StoreContext
+
+@if (_loading)
+{
+    <div class="vitrine-container collection-page" aria-busy="true">
+        <div class="collection-hero-skeleton skeleton-shimmer"></div>
+        <div class="collection-product-grid">
+            @for (var i = 0; i < 4; i++) { <div class="vitrine-card-skeleton"><div class="skeleton-image skeleton-shimmer"></div><div class="skeleton-info"><div class="skeleton-line medium skeleton-shimmer"></div><div class="skeleton-line price skeleton-shimmer"></div></div></div> }
+        </div>
+    </div>
+}
+else if (_failed)
+{
+    <PageTitle>خطا در دریافت کالکشن</PageTitle>
+    <HeadContent><meta name="robots" content="noindex" /></HeadContent>
+    <div class="vitrine-container collection-page"><div class="collection-empty"><h2>دریافت کالکشن با مشکل مواجه شد</h2><a href="@Navigation.Uri" class="btn-gisu btn-gisu-outline">تلاش مجدد</a></div></div>
+}
+else if (_collection is null)
+{
+    <VitrineNotFound StoreSlug="@EffectiveStoreSlug" />
+}
+else
+{
+    <PageTitle>@_collection.Title | @(_storeInfo?.Name ?? "ویترین طلا و جواهر")</PageTitle>
+    <HeadContent>
+        <link rel="canonical" href="@Navigation.ToAbsoluteUri(CollectionUrl(_collection.Slug))" />
+        <meta name="description" content="@(_collection.Description ?? $"مشاهده محصولات کالکشن {_collection.Title}")" />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="@_collection.Title" />
+        <meta property="og:url" content="@Navigation.ToAbsoluteUri(CollectionUrl(_collection.Slug))" />
+        @if (!string.IsNullOrWhiteSpace(CoverUrl)) { <meta property="og:image" content="@Navigation.ToAbsoluteUri(CoverUrl)" /> }
+    </HeadContent>
+    <div class="vitrine-container collection-page">
+        <nav class="collection-breadcrumb" aria-label="مسیر صفحه">
+            <a href="@HomeUrl">صفحه اصلی</a><i class="fa-solid fa-angle-left" aria-hidden="true"></i>
+            <a href="@CollectionsUrl">کالکشن‌ها</a><i class="fa-solid fa-angle-left" aria-hidden="true"></i>
+            <span aria-current="page">@_collection.Title</span>
+        </nav>
+        <VitrineCollectionHero Collection="@_collection" CoverUrl="@CoverUrl" />
+        <div class="collection-section-heading collection-page-heading">
+            <div><span class="collection-eyebrow">از این مجموعه</span><h2>محصولات کالکشن</h2></div>
+            <span class="collection-section-count">@_products.Count قطعه</span>
+        </div>
+        @if (_products.Count == 0)
+        {
+            <div class="collection-empty"><i class="fa-solid fa-gem" aria-hidden="true"></i><h3>محصولات این کالکشن به‌زودی معرفی می‌شوند.</h3><a href="@CollectionsUrl" class="btn-gisu btn-gisu-outline">بازگشت به کالکشن‌ها</a></div>
+        }
+        else
+        {
+            <div class="collection-product-grid">
+                @foreach (var product in _products)
+                {
+                    <VitrineEditorialProductCard @key="product.Id" Product="@product" Href="@GetProductUrl(product.Barcode)" />
+                }
+            </div>
+        }
+        @if (_collections.Count > 1)
+        {
+            <section class="collection-other">
+                <div class="collection-section-heading"><h2>سایر کالکشن‌ها</h2></div>
+                <nav class="collection-tabs" aria-label="سایر کالکشن‌ها">
+                    @foreach (var other in _collections.Where(c => c.Id != _collection.Id))
+                    {
+                        <a href="@CollectionUrl(other.Slug)">@other.Title <i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+                    }
+                </nav>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string? StoreSlug { get; set; }
+    [Parameter] public string CollectionSlug { get; set; } = "";
+    [CascadingParameter] private VitrineStoreInfoDto? _storeInfo { get; set; }
+
+    private string EffectiveStoreSlug => !string.IsNullOrWhiteSpace(StoreSlug) ? StoreSlug :
+        (!string.IsNullOrWhiteSpace(_storeInfo?.Slug) ? _storeInfo.Slug : StoreContext.StoreSlug ?? "");
+    private string HomeUrl => StoreContext.IsCustomDomain ? "/" : $"/{EffectiveStoreSlug}";
+    private string CollectionsUrl => StoreContext.IsCustomDomain ? "/collections" : $"/{EffectiveStoreSlug}/collections";
+    private string CollectionUrl(string slug) => StoreContext.IsCustomDomain ? $"/collections/{slug}" : $"/{EffectiveStoreSlug}/collections/{slug}";
+    private string GetProductUrl(string barcode) => StoreContext.IsCustomDomain ? $"/p/{barcode}" : $"/{EffectiveStoreSlug}/p/{barcode}";
+    private VitrineCollectionDto? _collection;
+    private List<VitrineCollectionDto> _collections = [];
+    private List<VitrineProductSummaryDto> _products = [];
+    private bool _loading = true;
+    private bool _failed;
+    private string? CoverUrl => !string.IsNullOrWhiteSpace(_collection?.CoverImageUrl) ? _collection.CoverImageUrl :
+        _products.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.MainImageUrl))?.MainImageUrl;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _failed = false;
+        _collection = null;
+        _products = [];
+        _collections = [];
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(StoreSlug) && ClientRoutes.Vitrine.IsReservedSegment(StoreSlug)) return;
+            _collections = await VitrineService.GetCollectionsAsync(EffectiveStoreSlug);
+            _collection = _collections.FirstOrDefault(c => string.Equals(c.Slug, CollectionSlug, StringComparison.OrdinalIgnoreCase));
+            if (_collection is null) return;
+            var ids = _collection.ProductIds.ToHashSet();
+            _products = (await VitrineService.GetVitrineProductsAsync(EffectiveStoreSlug))
+                .Where(p => ids.Contains(p.Id))
+                .OrderByDescending(p => p.IsAvailable).ThenByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id).ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading vitrine collection: {ex.Message}");
+            _failed = true;
+        }
+        finally { _loading = false; }
+    }
+}

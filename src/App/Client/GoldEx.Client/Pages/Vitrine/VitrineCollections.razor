@@ -1,0 +1,89 @@
+@page "/collections"
+@page "/{StoreSlug}/collections"
+@layout VitrineLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@using GoldEx.Shared.DTOs.Vitrine
+@using GoldEx.Shared.Services.Abstractions
+@using GoldEx.Shared.Routings
+@inject IVitrineService VitrineService
+@inject NavigationManager Navigation
+@inject IStoreContext StoreContext
+
+<PageTitle>کالکشن‌ها | @(_storeInfo?.Name ?? "ویترین طلا و جواهر")</PageTitle>
+<HeadContent>
+    <link rel="canonical" href="@Navigation.ToAbsoluteUri(CollectionsUrl)" />
+    <meta name="description" content="@($"مشاهده کالکشن‌های اختصاصی {_storeInfo?.Name ?? "گالری طلا و جواهر"}")" />
+    @if (_failed) { <meta name="robots" content="noindex" /> }
+</HeadContent>
+
+<div class="vitrine-container collection-page collection-directory-page">
+    <nav class="collection-breadcrumb" aria-label="مسیر صفحه">
+        <a href="@HomeUrl">صفحه اصلی</a><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span aria-current="page">کالکشن‌ها</span>
+    </nav>
+    <div class="collection-section-heading collection-directory-heading">
+        <div><span class="collection-eyebrow">مجموعه‌های اختصاصی گالری</span><h1>کالکشن‌ها</h1></div>
+        @if (!_loading && !_failed) { <span class="collection-section-count">@_collections.Count مجموعه</span> }
+    </div>
+    @if (_loading)
+    {
+        <div class="collection-directory-list" aria-busy="true">
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="collection-hero-skeleton skeleton-shimmer"></div>
+            }
+        </div>
+    }
+    else if (_failed)
+    {
+        <div class="collection-empty"><h3>دریافت کالکشن‌ها با مشکل مواجه شد</h3><a href="@CollectionsUrl" class="btn-gisu btn-gisu-outline">تلاش مجدد</a></div>
+    }
+    else if (_collections.Count == 0)
+    {
+        <div class="collection-empty"><i class="fa-solid fa-gem" aria-hidden="true"></i><h3>هنوز کالکشنی منتشر نشده است.</h3><a href="@HomeUrl" class="btn-gisu btn-gisu-outline">بازگشت به ویترین</a></div>
+    }
+    else
+    {
+        <div class="collection-directory-list">
+            @foreach (var collection in _collections)
+            {
+                <VitrineCollectionHero @key="collection.Id" Collection="@collection" CoverUrl="@GetCover(collection)" Href="@CollectionUrl(collection.Slug)" />
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? StoreSlug { get; set; }
+    [CascadingParameter] private VitrineStoreInfoDto? _storeInfo { get; set; }
+    private string EffectiveStoreSlug => !string.IsNullOrWhiteSpace(StoreSlug) ? StoreSlug :
+        (!string.IsNullOrWhiteSpace(_storeInfo?.Slug) ? _storeInfo.Slug : StoreContext.StoreSlug ?? "");
+    private string HomeUrl => StoreContext.IsCustomDomain ? "/" : $"/{EffectiveStoreSlug}";
+    private string CollectionsUrl => StoreContext.IsCustomDomain ? "/collections" : $"/{EffectiveStoreSlug}/collections";
+    private string CollectionUrl(string slug) => $"{CollectionsUrl}/{Uri.EscapeDataString(slug)}";
+    private List<VitrineCollectionDto> _collections = [];
+    private List<VitrineProductSummaryDto> _products = [];
+    private bool _loading = true, _failed;
+    private string? GetCover(VitrineCollectionDto c) => !string.IsNullOrWhiteSpace(c.CoverImageUrl) ? c.CoverImageUrl :
+        _products.FirstOrDefault(p => c.ProductIds.Contains(p.Id) && !string.IsNullOrWhiteSpace(p.MainImageUrl))?.MainImageUrl;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _failed = false;
+        _collections = [];
+        _products = [];
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(StoreSlug) && ClientRoutes.Vitrine.IsReservedSegment(StoreSlug)) return;
+            _collections = await VitrineService.GetCollectionsAsync(EffectiveStoreSlug);
+            if (_collections.Any(c => string.IsNullOrWhiteSpace(c.CoverImageUrl) && c.ProductIds.Count > 0))
+            {
+                try { _products = (await VitrineService.GetVitrineProductsAsync(EffectiveStoreSlug)).ToList(); }
+                catch { /* A missing optional fallback image must not hide collections. */ }
+            }
+        }
+        catch { _failed = true; }
+        finally { _loading = false; }
+    }
+}

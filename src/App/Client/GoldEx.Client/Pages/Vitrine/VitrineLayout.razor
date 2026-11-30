@@ -101,6 +101,10 @@
                     <a href="@CatalogHref" class="vitrine-nav-link @(IsActivePage("catalog") ? "active" : "")">
                         کاتالوگ محصولات
                     </a>
+                    @if (_hasCollections)
+                    {
+                        <a href="@CollectionsHref" class="vitrine-nav-link @(IsCollectionsActive ? "active" : "")">کالکشن‌ها</a>
+                    }
                     <a href="@FeaturedCatalogHref" class="vitrine-nav-link">
                         <i class="fa-solid fa-star" style="color: var(--accent-color); margin-left: 4px; font-size: 0.8rem;"></i> پیشنهادات ویژه
                     </a>
@@ -192,6 +196,10 @@
                     <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px;">
                         <li><a href="@HomeHref" style="color: rgba(251, 249, 245, 0.85); text-decoration: none; font-size: 0.92rem;">صفحه اصلی ویترین</a></li>
                         <li><a href="@CatalogHref" style="color: rgba(251, 249, 245, 0.85); text-decoration: none; font-size: 0.92rem;">کاتالوگ کامل طلا و جواهر</a></li>
+                        @if (_hasCollections)
+                        {
+                            <li><a href="@CollectionsHref" style="color: rgba(251, 249, 245, 0.85); text-decoration: none; font-size: 0.92rem;">کالکشن‌ها</a></li>
+                        }
                         <li><a href="@FeaturedCatalogHref" style="color: rgba(251, 249, 245, 0.85); text-decoration: none; font-size: 0.92rem;">کالکشن‌های پیشنهادی ویژه</a></li>
                         <li><a href="@AboutHref" style="color: rgba(251, 249, 245, 0.85); text-decoration: none; font-size: 0.92rem;">درباره و موقعیت فروشگاه</a></li>
                     </ul>
@@ -256,6 +264,12 @@
             <i class="fa-solid fa-gem vitrine-mobile-icon"></i>
             <span>کاتالوگ</span>
         </a>
+        @if (_hasCollections)
+        {
+            <a href="@CollectionsHref" class="vitrine-mobile-item @(IsCollectionsActive ? "active" : "")">
+                <i class="fa-solid fa-layer-group vitrine-mobile-icon" aria-hidden="true"></i><span>کالکشن‌ها</span>
+            </a>
+        }
         @if (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber))
         {
             var waPhone = _storeInfo.WhatsAppNumber.Replace(" ", "").Replace("-", "").TrimStart('+');
@@ -265,13 +279,7 @@
                 <span>واتساپ</span>
             </a>
         }
-        @if (!string.IsNullOrWhiteSpace(_storeInfo?.PhoneNumber))
-        {
-            <a href="@($"tel:{_storeInfo.PhoneNumber}")" class="vitrine-mobile-item">
-                <i class="fa-solid fa-phone vitrine-mobile-icon"></i>
-                <span>تماس</span>
-            </a>
-        }
+
         <a href="@AboutHref" class="vitrine-mobile-item @(IsActivePage("about") ? "active" : "")">
             <i class="fa-solid fa-circle-info vitrine-mobile-icon"></i>
             <span>درباره ما</span>
@@ -283,8 +291,11 @@
     private VitrineStoreInfoDto? _storeInfo;
     private string StoreSlug = string.Empty;
     private bool _isStoreLoaded;
+    private bool _hasCollections;
 
     private string HomeHref => StoreContext.IsCustomDomain ? "/" : $"/{StoreSlug}";
+    private string CollectionsHref => StoreContext.IsCustomDomain ? "/collections" : $"/{StoreSlug}/collections";
+    private bool IsCollectionsActive => IsActivePage("collections") || Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].StartsWith(StoreContext.IsCustomDomain ? "collections/" : $"{StoreSlug}/collections/", StringComparison.OrdinalIgnoreCase);
     private string CatalogHref => StoreContext.IsCustomDomain ? "/catalog" : $"/{StoreSlug}/catalog";
     private string FeaturedCatalogHref => StoreContext.IsCustomDomain ? "/catalog?onlyFeatured=true" : $"/{StoreSlug}/catalog?onlyFeatured=true";
     private string AboutHref => StoreContext.IsCustomDomain ? "/about" : $"/{StoreSlug}/about";
@@ -329,6 +340,7 @@
             var first = segments[0];
             if (first.Equals("catalog", StringComparison.OrdinalIgnoreCase) ||
                 first.Equals("about", StringComparison.OrdinalIgnoreCase) ||
+                first.Equals("collections", StringComparison.OrdinalIgnoreCase) ||
                 first.Equals("p", StringComparison.OrdinalIgnoreCase))
             {
                 StoreSlug = !string.IsNullOrWhiteSpace(StoreContext.StoreSlug) ? StoreContext.StoreSlug : "";
@@ -356,6 +368,8 @@
             if (_storeInfo != null)
             {
                 StoreSlug = _storeInfo.Slug;
+                try { _hasCollections = (await VitrineService.GetCollectionsAsync(StoreSlug)).Count > 0; }
+                catch { _hasCollections = false; }
             }
         }
         catch

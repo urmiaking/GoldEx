@@ -13,6 +13,7 @@ using GoldEx.Server.Domain.LedgerAccountAggregate;
 using GoldEx.Server.Domain.SettingAggregate;
 using GoldEx.Server.Domain.SmsTemplateAggregate;
 using GoldEx.Server.Domain.StoreAggregate;
+using GoldEx.Server.Domain.VitrineCollectionAggregate;
 using GoldEx.Server.Infrastructure;
 using GoldEx.Server.Infrastructure.Repositories.Abstractions;
 using GoldEx.Server.Infrastructure.Services.Abstractions;
@@ -53,7 +54,8 @@ internal class StoreService(
     IWebHostEnvironment webHostEnvironment,
     CreateStoreRequestValidator createValidator,
     UpdateStoreRequestValidator updateValidator,
-    DeleteStoreValidator deleteValidator) : IStoreService
+    DeleteStoreValidator deleteValidator,
+    GoldExDbContext dbContext) : IStoreService
 {
     public async Task<List<UserStoreDto>> GetUserStoresAsync(CancellationToken cancellationToken = default)
     {
@@ -482,6 +484,15 @@ internal class StoreService(
             .ToListAsync(cancellationToken);
         if (productCategories.Any())
             await productCategoryRepository.DeleteRangeAsync(productCategories, cancellationToken);
+
+        // Vitrine collections belong to the store independently of product categories.
+        var vitrineLinks = await dbContext.Set<ProductVitrineCollection>().IgnoreQueryFilters()
+            .Where(x => x.StoreId == storeIdValue).ToListAsync(cancellationToken);
+        var vitrineCollections = await dbContext.Set<VitrineCollection>().IgnoreQueryFilters()
+            .Where(x => x.StoreId == storeIdValue).ToListAsync(cancellationToken);
+        dbContext.RemoveRange(vitrineLinks);
+        dbContext.RemoveRange(vitrineCollections);
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         // Delete associated StoreUsers
         var storeUsers = await storeUserRepository

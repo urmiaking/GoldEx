@@ -1,0 +1,34 @@
+@using GoldEx.Shared.DTOs.Vitrine
+@using GoldEx.Shared.Services.Abstractions
+@inherits GoldExComponentBase
+<EditorDialogFrame>
+    <DialogContent>
+        <div class="gex-delete-confirm">
+            <MudIcon Icon="@Icons.Material.Outlined.WarningAmber" Color="Color.Error" Size="Size.Large" />
+            <h3>حذف کالکشن @Collection.Title</h3>
+            <p>آیا از حذف این کالکشن اطمینان دارید؟</p>
+            <p>محصولات مرتبط حذف نمی‌شوند.</p>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Default" Variant="Variant.Outlined" Disabled="@IsBusy" OnClick="Cancel">انصراف</MudButton>
+        <MudSpacer />
+        <MudButton Color="Color.Error" Variant="Variant.Filled" Disabled="@IsBusy" StartIcon="@Icons.Material.Filled.Delete" OnClick="DeleteAsync">@(IsBusy ? "در حال حذف…" : "حذف کالکشن")</MudButton>
+    </DialogActions>
+</EditorDialogFrame>
+@code {
+    [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
+    [Parameter, EditorRequired] public VitrineCollectionDto Collection { get; set; } = default!;
+    private async Task DeleteAsync()
+    {
+        if (IsBusy) return;
+        Session?.SetBusy(true);
+        try
+        {
+            await SendRequestAsync<IVitrineService>((s, ct) => s.DeleteCollectionAsync(Collection.Id, ct),
+                afterSend: () => { AddSuccessToast("کالکشن حذف شد."); Session?.Close(true); return Task.CompletedTask; });
+        }
+        finally { Session?.SetBusy(false); }
+    }
+    private void Cancel() { if (!IsBusy) Session?.Cancel(); }
+}

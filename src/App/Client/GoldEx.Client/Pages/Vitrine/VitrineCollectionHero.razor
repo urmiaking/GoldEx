@@ -1,0 +1,23 @@
+@using GoldEx.Shared.DTOs.Vitrine
+<div class="collection-hero @(string.IsNullOrWhiteSpace(CoverUrl) ? "collection-hero-no-cover" : "")">
+    @if (!string.IsNullOrWhiteSpace(CoverUrl))
+    {
+        <div class="collection-hero-image"><img src="@CoverUrl" alt="@Collection.Title" loading="@(Href is null ? "eager" : "lazy")" decoding="async" /></div>
+    }
+    <div class="collection-hero-content">
+        <span class="collection-eyebrow">کالکشن اختصاصی</span>
+        @if (Href is null) { <h1>@Collection.Title</h1> }
+        else { <h3>@Collection.Title</h3> }
+        @if (!string.IsNullOrWhiteSpace(Collection.Description)) { <p>@Collection.Description</p> }
+        <span class="collection-hero-count">@Collection.ProductIds.Count قطعه</span>
+        @if (Href is not null)
+        {
+            <a href="@Href" class="collection-hero-action">مشاهده کالکشن <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
+        }
+    </div>
+</div>
+@code {
+    [Parameter, EditorRequired] public VitrineCollectionDto Collection { get; set; } = default!;
+    [Parameter] public string? CoverUrl { get; set; }
+    [Parameter] public string? Href { get; set; }
+}

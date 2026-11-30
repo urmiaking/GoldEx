@@ -1,0 +1,322 @@
+@page "/vitrine-management"
+@using GoldEx.Sdk.Common
+@using GoldEx.Shared.DTOs.Vitrine
+@using GoldEx.Shared.DTOs.Stores
+@using GoldEx.Shared.DTOs.Products
+@using GoldEx.Shared.Services.Abstractions
+@attribute [Authorize(Roles = BuiltinRoles.Administrators + "," + BuiltinRoles.Owners)]
+@inherits GoldExComponentBase
+@inject ResponsiveDialogService ResponsiveDialogs
+@inject IJSRuntime JsRuntime
+<PageTitle>مدیریت ویترین</PageTitle>
+
+<div class="vm-workspace" dir="rtl" aria-busy="@(_loading || _busy ? "true" : "false")">
+    <header class="vm-header">
+        <div class="vm-heading">
+            <span class="vm-symbol"><MudIcon Icon="@Icons.Material.Outlined.Storefront" Size="Size.Large" /></span>
+            <div><h1 class="mud-typography-h5">مدیریت ویترین</h1><p>@(_store?.Name ?? "فروشگاه فعال") · محصولات و کالکشن‌های آنلاین</p></div>
+        </div>
+        @if (_store != null)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.OpenInNew"
+                Href="@VitrineUrlHelper.BuildVitrineHomeUrl(_store.CustomDomain, Navigation.BaseUri, _store.Slug)" Target="_blank" Class="vm-preview-btn">مشاهده سایت</MudButton>
+        }
+    </header>
+
+    @if (_loading)
+    {
+        <div class="vm-stats">@for (var i = 0; i < 4; i++) { <div class="vm-stat-skeleton"><MudSkeleton Width="55%" Height="22px" /><MudSkeleton Width="35%" Height="36px" /></div> }</div>
+        <div class="vm-tabs-skeleton"><MudSkeleton Height="44px" /></div>
+        <div class="vm-product-grid">@for (var i = 0; i < 8; i++) { <div class="vm-product"><MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="150px" /><div class="vm-product-body"><MudSkeleton Width="70%" Height="24px" /><MudSkeleton Width="45%" Height="18px" /><MudSkeleton Height="36px" /></div></div> }</div>
+    }
+    else if (_loadFailed)
+    {
+        <MudAlert Severity="Severity.Error">بارگذاری ویترین انجام نشد. <MudButton OnClick="() => LoadAsync()">تلاش دوباره</MudButton></MudAlert>
+    }
+    else
+    {
+        <div class="vm-stats animate-fade-in-up">
+            <button type="button" class="vm-stat vm-stat-primary @(_tab == 0 && _filter == "all" && _collectionFilter == "all" ? "is-selected" : "")" @onclick='() => SelectStatus("all")'>
+                <div class="vm-stat-copy"><span>محصولات ویترین</span><span class="vm-text-emphasis">@_products.Count.ToString("N0")</span></div><MudAvatar Color="Color.Primary" Variant="Variant.Outlined"><MudIcon Icon="@Icons.Material.Outlined.Storefront" /></MudAvatar>
+            </button>
+            <button type="button" class="vm-stat vm-stat-success @(_tab == 0 && _filter == "available" ? "is-selected" : "")" @onclick='() => SelectStatus("available")'>
+                <div class="vm-stat-copy"><span>موجود در انبار</span><span class="vm-text-emphasis">@_products.Count(x => x.IsAvailable).ToString("N0")</span></div><MudAvatar Color="Color.Success" Variant="Variant.Outlined"><MudIcon Icon="@Icons.Material.Outlined.CheckCircleOutline" /></MudAvatar>
+            </button>
+            <button type="button" class="vm-stat vm-stat-warning @(_tab == 0 && _filter == "featured" ? "is-selected" : "")" @onclick='() => SelectStatus("featured")'>
+                <div class="vm-stat-copy"><span>پیشنهاد ویژه</span><span class="vm-text-emphasis">@_products.Count(x => x.IsFeatured).ToString("N0")</span></div><MudAvatar Color="Color.Warning" Variant="Variant.Outlined"><MudIcon Icon="@Icons.Material.Outlined.StarBorder" /></MudAvatar>
+            </button>
+            <button type="button" class="vm-stat vm-stat-info @(_tab == 1 ? "is-selected" : "")" @onclick="() => SelectTab(1)">
+                <div class="vm-stat-copy"><span>کالکشن فعال</span><span class="vm-text-emphasis">@_collections.Count(x => x.IsActive).ToString("N0")</span></div><MudAvatar Color="Color.Info" Variant="Variant.Outlined"><MudIcon Icon="@Icons.Material.Outlined.Collections" /></MudAvatar>
+            </button>
+        </div>
+
+        <nav class="vm-tabs" aria-label="بخش مدیریت ویترین">
+            <div class="goldex-segmented-container">
+                <button type="button" class="segmented-tab-btn @(_tab == 0 ? "active" : "")" aria-pressed="@(_tab == 0 ? "true" : "false")" @onclick="() => SelectTab(0)"><MudIcon Icon="@Icons.Material.Outlined.Inventory2" /><span>محصولات</span><small>@_products.Count</small></button>
+                <button type="button" class="segmented-tab-btn @(_tab == 1 ? "active" : "")" aria-pressed="@(_tab == 1 ? "true" : "false")" @onclick="() => SelectTab(1)"><MudIcon Icon="@Icons.Material.Outlined.Collections" /><span>کالکشن‌ها</span><small>@_collections.Count</small></button>
+            </div>
+        </nav>
+        <div class="vm-tab-content lazy-tab-content animate-fade-in-up" @key="_tab">
+        @if (_tab == 0)
+        {
+            <section class="vm-panel vm-products-panel">
+                <div class="vm-section-head"><div><h2>محصولات ویترین</h2><p class="vm-desktop-description">مدیریت نمایش، تصاویر و کالکشن‌های هر جنس</p></div><MudButton Class="vm-primary-action" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@(_adding ? Icons.Material.Outlined.Close : Icons.Material.Filled.Add)" OnClick="() => _adding = !_adding" Disabled="@_busy">@(_adding ? "بستن" : "افزودن محصول")</MudButton></div>
+                <div class="vm-products-sticky">
+                <div class="vm-toolbar">
+                    <div class="vm-directory-search"><MudTextField T="string" Value="@_search" ValueChanged="OnSearchChanged" Immediate="true" DebounceInterval="200" Clearable="true" Label="جستجو" Placeholder="نام یا کد جنس" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" /></div>
+                    <MudButton Variant="Variant.Outlined" Color="@(ActiveFilterCount > 0 ? Color.Primary : Color.Default)" StartIcon="@Icons.Material.Outlined.Tune" OnClick="OpenFiltersAsync" Class="vm-filter-button" aria-label="فیلتر محصولات ویترین">
+                        <span class="vm-filter-text">فیلترها</span>
+                        @if (ActiveFilterCount > 0) { <span class="vm-filter-count">@ActiveFilterCount</span> }
+                    </MudButton>
+                </div>
+                </div>
+                @if (_adding)
+                {
+                    <div class="vm-add animate-fade-in-up">
+                        <div class="vm-add-label"><MudIcon Icon="@Icons.Material.Outlined.QrCode" Color="Color.Primary" /><span>افزودن از انبار</span></div>
+                        <MudTextField @bind-Value="_barcode" Immediate="true" Clearable="true" Label="کد جنس" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || string.IsNullOrWhiteSpace(_barcode))" OnClick="AddProductAsync">انتخاب جنس</MudButton>
+                        <MudButton Href="@ClientRoutes.InventoryStocks.List" Variant="Variant.Text">مدیریت انبار</MudButton>
+                    </div>
+                }
+                <div class="vm-results-heading"><span class="vm-result-count">@FilteredProducts.Count().ToString("N0") محصول</span></div>
+                @if (!FilteredProducts.Any())
+                {
+                    <div class="vm-empty animate-fade-in-up"><div class="vm-empty-icon"><MudIcon Icon="@Icons.Material.Outlined.Inventory2" Size="Size.Large" /></div><span class="vm-text-emphasis">@(HasFilters ? "محصولی با این مشخصات پیدا نشد" : "ویترین شما هنوز محصولی ندارد")</span><span>@(HasFilters ? "جستجو یا فیلترها را تغییر دهید." : "اولین جنس را از انبار به ویترین اضافه کنید.")</span><MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnEmptyProducts">@(HasFilters ? "پاک کردن فیلترها" : "افزودن محصول")</MudButton></div>
+                }
+                else
+                {
+                    <div class="vm-product-grid">
+                        @foreach (var p in FilteredProducts.Take(_visibleCount))
+                        {
+                            <article class="vm-product" @key="p.Id">
+                                <div class="vm-product-image">
+                                    @if (!string.IsNullOrWhiteSpace(p.MainImageUrl)) { <img src="@p.MainImageUrl" alt="@p.Name" loading="lazy" /> }
+                                    else { <MudIcon Icon="@Icons.Material.Outlined.Image" Size="Size.Large" /> }
+                                    <span class="vm-pill @(p.IsAvailable ? "available" : "muted")">@(p.IsAvailable ? "موجود" : "ناموجود")</span>
+                                    @if (p.IsFeatured) { <span class="vm-featured" title="پیشنهاد ویژه"><MudIcon Icon="@Icons.Material.Outlined.Star" Size="Size.Small" Color="Color.Warning" /></span> }
+                                </div>
+                                <div class="vm-product-body">
+                                    <span class="vm-text-emphasis">@p.Name</span>
+                                    <small class="vm-product-meta"><bdi>@p.Barcode</bdi>@if (!string.IsNullOrWhiteSpace(p.CategoryTitle)) { <span>· @p.CategoryTitle</span> }</small>
+                                    <div class="vm-tags">@foreach (var c in _collections.Where(c => c.ProductIds.Contains(p.Id))) { <button type="button" class="vm-tag" @onclick="() => ShowCollectionProducts(c.Id)">@c.Title</button> } @if (!_collections.Any(c => c.ProductIds.Contains(p.Id))) { <span class="vm-no-tag">بدون کالکشن</span> }</div>
+                                    <MudButton FullWidth="true" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Edit" Class="vm-edit-btn" Disabled="@_busy" OnClick="() => EditProductAsync(p.Barcode)">ویرایش</MudButton>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                    @if (FilteredProducts.Count() > _visibleCount)
+                    {
+                        <div class="vm-more"><small>نمایش @Math.Min(_visibleCount, FilteredProducts.Count()) از @FilteredProducts.Count() محصول</small><MudButton Variant="Variant.Outlined" OnClick="() => _visibleCount += 24">نمایش بیشتر</MudButton></div>
+                    }
+                }
+            </section>
+        }
+        else
+        {
+            <section class="vm-panel vm-collections-panel">
+                <div class="vm-section-head">
+                    <div><h2>کالکشن‌ها</h2><p class="vm-desktop-description">ترتیب و مجموعه‌های قابل نمایش در سایت</p></div>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Disabled="@_busy" Class="vm-primary-action" OnClick="NewCollection">کالکشن جدید</MudButton>
+                </div>
+                @if (_collections.Count == 0)
+                {
+                    <div class="vm-empty animate-fade-in-up"><div class="vm-empty-icon"><MudIcon Icon="@Icons.Material.Outlined.Collections" Size="Size.Large" /></div><span class="vm-text-emphasis">اولین کالکشن را بسازید</span><span>محصولات با طراحی مشترک را در یک مجموعه نمایش دهید.</span><MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(_busy)" OnClick="NewCollection">ایجاد کالکشن</MudButton></div>
+                }
+                @if (_collections.Count > 1) { <div class="vm-order-hint"><MudIcon Icon="@Icons.Material.Outlined.DragIndicator" Size="Size.Small" /><span>برای تغییر ترتیب نمایش، کالکشن را بکشید.</span></div> }
+                <div class="vm-collection-list">
+                @foreach (var c in _collections)
+                {
+                    var index = _collections.IndexOf(c);
+                    <article @key="c.Id" data-collection-id="@c.Id" class="vm-collection @(_dragged == c.Id ? "dragging" : "") @(_dropTarget == c.Id && _dragged != c.Id ? "drop-target" : "")" @ondragenter="() => SetDropTarget(c.Id)" @ondragover:preventDefault @ondrop="() => DropAsync(c.Id)">
+                        <button type="button" class="vm-handle" draggable="@(_busy ? "false" : "true")" disabled="@_busy" @ondragstart="() => _dragged = c.Id" @ondragend="ClearDrag" @ontouchstart="() => StartTouchDrag(c.Id)" @ontouchmove="OnTouchMoveAsync" @ontouchend="OnTouchEndAsync" @ontouchcancel="ClearDrag" @onkeydown="e => OnHandleKeyAsync(c.Id, e)" title="تغییر ترتیب با کشیدن" aria-label="جابه‌جایی کالکشن؛ با کشیدن یا کلید جهت بالا و پایین"><MudIcon Icon="@Icons.Material.Outlined.DragIndicator" /></button>
+                        <div class="vm-thumb">@if (!string.IsNullOrWhiteSpace(c.CoverImageUrl)) { <img src="@c.CoverImageUrl" alt="@c.Title" /> } else { <MudIcon Icon="@Icons.Material.Outlined.Collections" /> }</div>
+                        <div class="vm-collection-copy"><div class="vm-collection-title"><span class="vm-text-emphasis">@c.Title</span><span class="vm-pill @(c.IsActive ? "available" : "muted")">@(c.IsActive ? "منتشرشده" : "غیرفعال")</span></div><small><bdi>@c.Slug</bdi></small>@if (!string.IsNullOrWhiteSpace(c.Description)) { <p>@c.Description</p> }<button type="button" class="vm-collection-link" @onclick="() => ShowCollectionProducts(c.Id)"><MudIcon Icon="@Icons.Material.Outlined.Inventory2" Size="Size.Small" /> @c.ProductIds.Count محصول عضو <MudIcon Icon="@Icons.Material.Outlined.ChevronLeft" Size="Size.Small" /></button></div>
+                        <div class="vm-row-actions">
+                            <span class="vm-order-number" title="ترتیب نمایش">@(index + 1)</span>
+                            <MudIconButton Icon="@Icons.Material.Outlined.Edit" aria-label="ویرایش" Color="Color.Primary" Disabled="@(_busy)" OnClick="() => EditCollectionAsync(c)" />
+                            <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline" aria-label="حذف کالکشن" Color="Color.Error" Disabled="@(_busy)" OnClick="() => RemoveCollectionAsync(c)" />
+                        </div>
+                    </article>
+                }
+                </div>
+            </section>
+        }
+        </div>
+    }
+</div>
+@code {
+    private UserStoreDto? _store;
+    private List<VitrineCollectionDto> _collections = [];
+    private List<VitrineProductSummaryDto> _products = [];
+    private bool _loading = true, _loadFailed, _busy, _adding;
+    private int _tab, _visibleCount = 24;
+    private string _search = "", _filter = "all", _collectionFilter = "all", _barcode = "";
+    private Guid? _dragged, _dropTarget;
+    private IJSObjectReference? _dragModule;
+    private int ActiveFilterCount => (_filter != "all" ? 1 : 0) + (_collectionFilter != "all" ? 1 : 0);
+    private bool HasFilters => !string.IsNullOrWhiteSpace(_search) || ActiveFilterCount > 0;
+    private void SelectTab(int tab) { if (!_busy) _tab = tab; }
+    private void SelectStatus(string value) { if (_busy) return; ResetFilters(); _filter = value; _tab = 0; }
+    private void OnSearchChanged(string? value) { _search = value ?? ""; _visibleCount = 24; }
+    private async Task OpenFiltersAsync()
+    {
+        if (_busy) return;
+        var dialog = ResponsiveDialogs.Show<VitrineFiltersDialog>("فیلتر محصولات ویترین", new()
+        {
+            [nameof(VitrineFiltersDialog.Status)] = _filter,
+            [nameof(VitrineFiltersDialog.CollectionFilter)] = _collectionFilter,
+            [nameof(VitrineFiltersDialog.Collections)] = _collections
+        });
+        if (await dialog.Result is { Canceled: false, Data: VitrineFiltersDialog.FilterResult result })
+        {
+            _filter = result.Status;
+            _collectionFilter = result.CollectionFilter;
+            _visibleCount = 24;
+        }
+    }
+    private void ResetFilters() { _search = ""; _filter = "all"; _collectionFilter = "all"; _visibleCount = 24; }
+    private void ShowCollectionProducts(Guid id) { if (_busy) return; ResetFilters(); _collectionFilter = id.ToString(); _tab = 0; }
+    private void OnEmptyProducts() { if (HasFilters) ResetFilters(); else _adding = true; }
+    private void SetDropTarget(Guid id) { if (_dragged.HasValue) _dropTarget = id; }
+    private void ClearDrag() { _dragged = null; _dropTarget = null; }
+
+    private IEnumerable<VitrineProductSummaryDto> FilteredProducts => _products.Where(p =>
+        (string.IsNullOrWhiteSpace(_search) || p.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) || p.Barcode.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase))
+        && (_filter switch
+        {
+            "available" => p.IsAvailable, "sold" => !p.IsAvailable, "featured" => p.IsFeatured,
+            _ => true
+        }) && (_collectionFilter switch
+        {
+            "all" => true, "no-collection" => !_collections.Any(c => c.ProductIds.Contains(p.Id)),
+            _ => _collections.Any(c => c.Id.ToString() == _collectionFilter && c.ProductIds.Contains(p.Id))
+        }));
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync(bool initial = true)
+    {
+        _loading = initial; _loadFailed = false;
+        try
+        {
+            var stores = await SendRequestAsync<IStoreService, List<UserStoreDto>>((s, ct) => s.GetUserStoresAsync(ct));
+            _store = stores?.FirstOrDefault(x => x.IsCurrent);
+            if (_store == null) { _loadFailed = true; return; }
+            var collections = await SendRequestAsync<IVitrineService, List<VitrineCollectionDto>>((s, ct) => s.GetCollectionsAsync(null, ct));
+            var products = await SendRequestAsync<IVitrineService, IReadOnlyList<VitrineProductSummaryDto>>((s, ct) => s.GetVitrineProductsAsync(_store.Slug, cancellationToken: ct));
+            if (collections == null || products == null) { _loadFailed = true; return; }
+            _collections = collections; _products = products.ToList();
+        }
+        finally { _loading = false; }
+    }
+
+    private Task AddProductAsync() => EditProductAsync(_barcode?.Trim() ?? "", true);
+    private async Task EditProductAsync(string barcode, bool publish = false)
+    {
+        if (_busy || string.IsNullOrWhiteSpace(barcode)) return;
+        _busy = true;
+        try
+        {
+            var product = await SendRequestAsync<IProductService, GetProductResponse?>((s, ct) => s.GetAsync(barcode, ct));
+            if (product == null) { AddErrorToast("جنس یافت نشد."); return; }
+            if (product.ProductType is not (ProductType.Gold or ProductType.Jewelry)) { AddErrorToast("فقط مصنوعات طلا و جواهر قابل نمایش هستند."); return; }
+            var model = ProductVm.CreateFrom(product);
+            if (publish) model.ShowInVitrine = true;
+            var dialog = ResponsiveDialogs.Show<VitrineQuickEditDialog>("مدیریت ویترین آنلاین",
+                new Dictionary<string, object> { [nameof(VitrineQuickEditDialog.Model)] = model }, wide: true);
+            var result = await dialog.Result;
+            if (result is { Canceled: false }) { _adding = false; _barcode = ""; }
+            await LoadAsync(false);
+        }
+        finally { _busy = false; }
+    }
+
+    private Task NewCollection() => EditCollectionAsync(null);
+
+    private async Task EditCollectionAsync(VitrineCollectionDto? collection)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var parameters = new Dictionary<string, object>();
+            if (collection is not null) parameters[nameof(CollectionEditor.Collection)] = collection;
+            var dialog = ResponsiveDialogs.Show<CollectionEditor>(collection is null ? "کالکشن جدید" : "ویرایش کالکشن", parameters);
+            if (await dialog.Result is { Canceled: false }) await LoadAsync(false);
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task RemoveCollectionAsync(VitrineCollectionDto collection)
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            var dialog = ResponsiveDialogs.Show<CollectionRemove>("حذف کالکشن", new() { [nameof(CollectionRemove.Collection)] = collection });
+            if (await dialog.Result is { Canceled: false })
+            {
+                if (_collectionFilter == collection.Id.ToString()) _collectionFilter = "all";
+                await LoadAsync(false);
+            }
+        }
+        finally { _busy = false; }
+    }
+
+    private void StartTouchDrag(Guid id) { if (!_busy) _dragged = id; }
+
+    private async Task<Guid?> TouchTargetAsync(TouchEventArgs e)
+    {
+        if (e.ChangedTouches.Length == 0) return null;
+        _dragModule ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/vitrine-collection-drag.js");
+        var point = e.ChangedTouches[0];
+        var target = await _dragModule.InvokeAsync<string?>("collectionAt", point.ClientX, point.ClientY);
+        return Guid.TryParse(target, out var id) ? id : null;
+    }
+
+    private async Task OnTouchMoveAsync(TouchEventArgs e)
+    {
+        if (_dragged.HasValue && !_busy) _dropTarget = await TouchTargetAsync(e);
+    }
+
+    private async Task OnTouchEndAsync(TouchEventArgs e)
+    {
+        if (!_dragged.HasValue || _busy) { ClearDrag(); return; }
+        var target = await TouchTargetAsync(e);
+        if (target.HasValue) await DropAsync(target.Value);
+        else ClearDrag();
+    }
+
+    private Task OnHandleKeyAsync(Guid id, KeyboardEventArgs e)
+    {
+        var index = _collections.FindIndex(c => c.Id == id);
+        return e.Key switch
+        {
+            "ArrowUp" => MoveAsync(id, index - 1),
+            "ArrowDown" => MoveAsync(id, index + 1),
+            _ => Task.CompletedTask
+        };
+    }
+
+    private Task DropAsync(Guid target)
+    {
+        var source = _dragged; ClearDrag();
+        return source.HasValue ? MoveAsync(source.Value, _collections.FindIndex(c => c.Id == target)) : Task.CompletedTask;
+    }
+    private async Task MoveAsync(Guid id, int index)
+    {
+        if (_busy || index < 0 || index >= _collections.Count) return;
+        var list = _collections.Select(c => c.Id).ToList();
+        if (list.IndexOf(id) == index || !list.Remove(id)) return;
+        list.Insert(index, id); _busy = true;
+        try { await SendRequestAsync<IVitrineService>((s, ct) => s.ReorderCollectionsAsync(list, ct),
+            afterSend: () => { _collections = list.Select(x => _collections.First(c => c.Id == x)).ToList(); AddSuccessToast("ترتیب نمایش ذخیره شد."); return Task.CompletedTask; }); }
+        finally { _busy = false; }
+    }
+    public override async ValueTask DisposeAsync()
+    {
+        try { if (_dragModule is not null) await _dragModule.DisposeAsync(); }
+        finally { await base.DisposeAsync(); }
+    }
+}

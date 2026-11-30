@@ -108,6 +108,32 @@ internal class VitrineService(HttpClient client, JsonSerializerOptions jsonOptio
         return result ?? [];
     }
 
+    public async Task<List<VitrineCollectionDto>> GetCollectionsAsync(string? storeSlug, CancellationToken cancellationToken = default)
+    {
+        var url = storeSlug == null ? "/api/vitrine/manage/collections/list" : $"/api/vitrine/{Uri.EscapeDataString(ResolveSlug(storeSlug))}/collections";
+        using var response = await client.GetAsync(url, cancellationToken);
+        if (!response.IsSuccessStatusCode) throw HttpRequestFailedException.GetException(response.StatusCode, response);
+        return await response.Content.ReadFromJsonAsync<List<VitrineCollectionDto>>(jsonOptions, cancellationToken) ?? [];
+    }
+
+    public async Task SaveCollectionAsync(SaveVitrineCollectionRequest request, CancellationToken cancellationToken = default)
+    {
+        using var response = await client.PutAsJsonAsync("/api/vitrine/manage/collections", request, jsonOptions, cancellationToken);
+        if (!response.IsSuccessStatusCode) throw HttpRequestFailedException.GetException(response.StatusCode, response);
+    }
+
+    public async Task DeleteCollectionAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        using var response = await client.DeleteAsync($"/api/vitrine/manage/collections/{id}", cancellationToken);
+        if (!response.IsSuccessStatusCode) throw HttpRequestFailedException.GetException(response.StatusCode, response);
+    }
+
+    public async Task ReorderCollectionsAsync(List<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        using var response = await client.PutAsJsonAsync("/api/vitrine/manage/collections/order", ids, jsonOptions, cancellationToken);
+        if (!response.IsSuccessStatusCode) throw HttpRequestFailedException.GetException(response.StatusCode, response);
+    }
+
     public async Task UpdateProductVitrineAsync(
         Guid productId,
         UpdateProductVitrineRequest request,

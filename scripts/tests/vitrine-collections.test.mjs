@@ -1,0 +1,153 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+const root = new URL('../../', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const app = 'src/App/';
+const client = app + 'Client/GoldEx.Client/Pages/';
+const server = app + 'Server/';
+const service = read(server + 'GoldEx.Server.Application/Services/VitrineService.Collections.cs');
+const dashboard = read(client + 'VitrineManagement/Index.razor');
+const css = read(client + 'VitrineManagement/Index.razor.css');
+test('dashboard keeps collections in a dedicated authorized workspace with drag ordering and accessible keyboard support', () => {
+    assert.match(dashboard, /@page "\/vitrine-management"/);
+    assert.match(dashboard, /Authorize\(Roles = BuiltinRoles.Administrators/);
+    assert.match(dashboard, /draggable="@\(_busy \? "false" : "true"\)"/);
+    assert.match(dashboard, /@ondragover:preventDefault @ondrop/);
+    assert.match(dashboard, /@ontouchend="OnTouchEndAsync"/);
+    assert.match(dashboard, /OnHandleKeyAsync/);
+    assert.doesNotMatch(dashboard, /KeyboardArrowUp|KeyboardArrowDown/);
+    assert.match(dashboard, /ReorderCollectionsAsync\(list, ct\)/);
+    assert.match(css, /@media\(max-width:700px\)/);
+    assert.match(css, /var\(--mud-palette-surface\)/);
+});
+test('public collections explicitly constrain tenant and product visibility', () => {
+    assert.match(service, /c.StoreId == storeId && \(!isPublic \|\| c.IsActive\)/);
+    assert.match(service, /l.StoreId == storeId && p.StoreId == storeId && ids.Contains\(l.CollectionId\)/);
+    assert.match(service, /p.ShowInVitrine && \(p.ProductType == ProductType.Gold \|\| p.ProductType == ProductType.Jewelry\)/);
+});
+test('membership rejects unknown collections and reordering requires the complete distinct set', () => {
+    assert.match(service, /CountAsync\(c => desired.Contains\(c.Id\), cancellationToken\) != desired.Count/);
+    assert.match(service, /ids.Distinct\(\).Count\(\) != rows.Count/);
+    assert.match(service, /rows.Any\(c => !ids.Contains\(c.Id\)\)/);
+    assert.match(service, /dbContext.Remove\(collection\)/);
+});
+test('collection migration is additive and deletes only membership rows by cascade', () => {
+    const dir = server + 'GoldEx.Server.Infrastructure/Migrations/';
+    const name = readdirSync(new URL(dir, root)).find(x => x.endsWith('_AddVitrineCollections.cs'));
+    assert.ok(name);
+    const migration = read(dir + name);
+    const up = migration.split('protected override void Down')[0];
+    assert.equal((up.match(/migrationBuilder.CreateTable\(/g) || []).length, 2);
+    assert.doesNotMatch(up, /migrationBuilder.(DropTable|DropColumn|AlterColumn|DeleteData)\(/);
+    assert.match(up, /IX_VitrineCollections_StoreId_Slug/);
+    assert.match(up, /unique: true/);
+});
+test('dashboard reuses GoldEx segmented tabs and transition classes, respects reduced motion', () => {
+    assert.match(dashboard, /goldex-segmented-container/);
+    assert.match(dashboard, /lazy-tab-content animate-fade-in-up" @key="_tab"/);
+    assert.match(dashboard, /ResponsiveDialogs.Show<CollectionEditor>/);
+    assert.match(css, /prefers-reduced-motion:reduce/);
+    assert.match(css, /\.vm-collection\.drop-target/);
+});
+test('product filters compose and collection membership links open the product tab', () => {
+    assert.match(dashboard, /_filter = result.Status/);
+    assert.match(dashboard, /_collectionFilter = result.CollectionFilter/);
+    assert.match(dashboard, /&& \(_collectionFilter switch/);
+    assert.match(dashboard, /ShowCollectionProducts\(c.Id\)/);
+    assert.match(dashboard, /ResetFilters\(\)/);
+});
+test('collection editor and removal share the standard responsive dialog and Persian validation', () => {
+    const editor = read(client + 'VitrineManagement/CollectionEditor.razor');
+    const remove = read(client + 'VitrineManagement/CollectionRemove.razor');
+    const quick = read(client + 'Products/Components/VitrineQuickEditDialog.razor.cs');
+    assert.match(editor, /<EditorDialogFrame>/);
+    assert.match(editor, /RequiredError="نام کالکشن را وارد کنید."/);
+    assert.match(editor, /Margin="Margin.Dense"/);
+    assert.match(remove, /gex-delete-confirm/);
+    assert.match(quick, /ResponsiveDialogs.Show<CollectionEditor>/);
+    assert.match(quick, /_selectedCollections.Append\(created.Id\)/);
+    assert.match(css, /\.vm-products-sticky \{ position:sticky; top:var\(--gex-directory-sticky-top\)/);
+    assert.match(css, /\.vm-desktop-description \{ display:none;/);
+});
+test('filter dialog keeps changes local until apply and sticky contains only search and filter button', () => {
+    const dialog = read(client + 'VitrineManagement/VitrineFiltersDialog.razor');
+    const sticky = dashboard.split('<div class="vm-products-sticky">')[1].split('@if (_adding)')[0];
+    assert.match(sticky, /OpenFiltersAsync/);
+    assert.match(sticky, /OnSearchChanged/);
+    assert.doesNotMatch(sticky, /vm-section-head|vm-results-heading|vm-add|MudSelect/);
+    assert.match(dialog, /Session\?\.Close\(new FilterResult/);
+    assert.match(dialog, /Session\?\.Cancel\(\)/);
+    assert.match(css, /grid-template-columns:minmax\(0,1fr\) 44px/);
+});
+test('collection selection uses a named value-change callback and typed value formatter', () => {
+    const quick = read(client + 'Products/Components/VitrineQuickEditDialog.razor');
+    const code = read(client + 'Products/Components/VitrineQuickEditDialog.razor.cs');
+    assert.match(quick, /SelectedValuesChanged="OnCollectionsChanged"/);
+    assert.match(quick, /ToStringFunc="CollectionName"/);
+    assert.doesNotMatch(quick, /MultiSelectionTextFunc/);
+    assert.match(code, /void OnCollectionsChanged\(IEnumerable<Guid>\? values\)/);
+});
+test('collections have their own SSR page and do not use catalog filters', () => {
+    const page = read(client + 'Vitrine/VitrineCollection.razor');
+    const catalog = read(client + 'Vitrine/VitrineCatalog.razor');
+    const home = read(client + 'Vitrine/VitrineHome.razor');
+    assert.match(page, /@page "\/collections\/\{CollectionSlug\}"/);
+    assert.match(page, /@page "\/\{StoreSlug\}\/collections\/\{CollectionSlug\}"/);
+    assert.match(page, /ExcludeFromInteractiveRouting/);
+    assert.match(page, /Where\(p => ids.Contains\(p.Id\)\)/);
+    assert.match(page, /<VitrineNotFound/);
+    assert.match(page, /rel="canonical"/);
+    assert.doesNotMatch(page, /shop-sidebar|FilterWidgetsContent|data-vitrine-catalog|sort-tabs/);
+    assert.doesNotMatch(catalog, /@page "[^"]*collections/);
+    assert.match(home, /Href="@CollectionUrl\(collection.Slug\)"/);
+});
+test('collection UI styles do not override the storefront globally', () => {
+    const layout = read(client + 'Vitrine/VitrineLayout.razor');
+    const styles = read(server + 'GoldEx.Server/wwwroot/assets/vitrine/css/vitrine.css');
+    const extra = styles.split('/* Collection-only styles.')[1];
+    assert.ok(extra);
+    assert.doesNotMatch(layout, /editorial-vitrine/);
+    assert.doesNotMatch(extra, /\.vitrine-root\s+\.(vitrine-header|vitrine-container|vitrine-logo|vitrine-campaign|product-card|product-title|vitrine-product-layout|vitrine-mobile-bar)\b/);
+    assert.match(extra, /collection-product-grid \{ grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+test('home shows collection cards only and navigation opens a standalone directory', () => {
+    const home = read(client + 'Vitrine/VitrineHome.razor');
+    const section = home.split('<section id="collections"')[1].split('</section>')[0];
+    const layout = read(client + 'Vitrine/VitrineLayout.razor');
+    const directory = read(client + 'Vitrine/VitrineCollections.razor');
+    const detail = read(client + 'Vitrine/VitrineCollection.razor');
+    const routes = read(app + 'Shared/GoldEx.Shared/Routings/ClientRoutes.cs');
+    assert.match(section, /VitrineCollectionCard/);
+    assert.match(section, /href="@CollectionsUrl"/);
+    assert.doesNotMatch(section, /VitrineEditorialProductCard|collection-tabs|SelectedCollection/);
+    assert.match(directory, /@page "\/collections"/);
+    assert.match(directory, /@page "\/\{StoreSlug\}\/collections"/);
+    assert.match(directory, /foreach \(var collection in _collections\)/);
+    assert.match(layout, /href="@CollectionsHref" class="vitrine-nav-link/);
+    assert.match(layout, /href="@CollectionsHref" class="vitrine-mobile-item/);
+    assert.match(detail, /href="@CollectionsUrl"/);
+    assert.match(routes, /segments.Length is 2 or 3 && !IsReservedSegment\(segments\[0\]\) && segments\[1\].Equals\("collections"/);
+});
+test('home collection rail has at most three previews and a final view-all card', () => {
+    const home = read(client + 'Vitrine/VitrineHome.razor');
+    const section = home.split('<section id="collections"')[1].split('</section>')[0];
+    assert.match(section, /vitrine-home-slider collection-home-slider/);
+    assert.match(section, /_collections.Take\(3\)/);
+    assert.match(section, /href="@CollectionsUrl" class="slider-view-all-card"/);
+    assert.doesNotMatch(home, /ویژه و برگزیده<\/span>/);
+});
+test('directory reuses collection hero with alternating desktop image placement and seamless responsive fade', () => {
+    const directory = read(client + 'Vitrine/VitrineCollections.razor');
+    const styles = read(server + 'GoldEx.Server/wwwroot/assets/vitrine/css/vitrine.css');
+    const layout = read(client + 'Vitrine/VitrineLayout.razor');
+    assert.match(directory, /<VitrineCollectionHero @key="collection.Id"/);
+    assert.doesNotMatch(directory, /<VitrineCollectionCard/);
+    assert.match(styles, /collection-hero:nth-child\(even\)/);
+    assert.match(styles, /linear-gradient\(to left, var\(--primary-color\) 0%, transparent 42%\)/);
+    assert.match(styles, /linear-gradient\(to right, var\(--primary-color\) 0%, transparent 42%\)/);
+    assert.match(styles, /linear-gradient\(to top, var\(--primary-color\) 0%, transparent 34%\)/);
+    const mobile = layout.split('<!-- Mobile Floating Navigation Bar -->')[1].split('@code')[0];
+    assert.doesNotMatch(mobile, /tel:|<span>تماس<\/span>/);
+    assert.equal((mobile.match(/class="vitrine-mobile-item/g)||[]).length, 5);
+});

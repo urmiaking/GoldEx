@@ -57,6 +57,40 @@ public class VitrineController(
         return Ok(categories);
     }
 
+    [AllowAnonymous]
+    [HttpGet("{storeSlug}/collections")]
+    public async Task<IActionResult> GetCollectionsAsync(string storeSlug, CancellationToken cancellationToken)
+        => Ok(await service.GetCollectionsAsync(storeSlug, cancellationToken));
+
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [HttpGet("manage/collections/list")]
+    public async Task<IActionResult> GetManagedCollectionsAsync(CancellationToken cancellationToken)
+        => Ok(await service.GetCollectionsAsync(null, cancellationToken));
+
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [HttpPut("manage/collections")]
+    public async Task<IActionResult> SaveCollectionAsync([FromBody] SaveVitrineCollectionRequest request, CancellationToken cancellationToken)
+    {
+        await service.SaveCollectionAsync(request, cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [HttpDelete("manage/collections/{id:guid}")]
+    public async Task<IActionResult> DeleteCollectionAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await service.DeleteCollectionAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [HttpPut("manage/collections/order")]
+    public async Task<IActionResult> ReorderCollectionsAsync([FromBody] List<Guid> ids, CancellationToken cancellationToken)
+    {
+        await service.ReorderCollectionsAsync(ids, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPut(ApiRoutes.Vitrine.UpdateProductVitrine)]
     [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
     public async Task<IActionResult> UpdateProductVitrineAsync(

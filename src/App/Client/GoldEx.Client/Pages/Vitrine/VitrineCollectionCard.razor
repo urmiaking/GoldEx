@@ -1,0 +1,27 @@
+@using GoldEx.Shared.DTOs.Vitrine
+<a href="@Href" class="collection-directory-card">
+    <div class="collection-card-image">
+        @if (!string.IsNullOrWhiteSpace(CoverUrl))
+        {
+            <img src="@CoverUrl" alt="@Collection.Title" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <i class="fa-solid fa-gem" aria-hidden="true"></i>
+        }
+        <span class="collection-card-count">@Collection.ProductIds.Count قطعه</span>
+    </div>
+    <div class="collection-card-copy">
+        <h3>@Collection.Title</h3>
+        @if (!string.IsNullOrWhiteSpace(Collection.Description))
+        {
+            <p>@Collection.Description</p>
+        }
+        <span class="collection-card-action">مشاهده کالکشن <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
+    </div>
+</a>
+@code {
+    [Parameter, EditorRequired] public VitrineCollectionDto Collection { get; set; } = default!;
+    [Parameter] public string? CoverUrl { get; set; }
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+}

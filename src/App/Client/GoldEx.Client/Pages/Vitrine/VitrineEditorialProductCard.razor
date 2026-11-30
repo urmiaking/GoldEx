@@ -1,0 +1,40 @@
+@using GoldEx.Shared.DTOs.Vitrine
+@using GoldEx.Shared.Enums
+<a href="@Href" class="product-card editorial-product @(Slider ? "product-slider-card" : "") @(!Product.IsAvailable ? "is-sold" : "")">
+    <div class="product-image">
+        @if (!string.IsNullOrWhiteSpace(Product.MainImageUrl))
+        {
+            <img src="@Product.MainImageUrl" alt="@Product.Name" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <div class="product-no-image"><i class="fa-solid fa-gem" aria-hidden="true"></i><span>تصویر موجود نیست</span></div>
+        }
+        <div class="editorial-product-badges">
+            @if (!Product.IsAvailable) { <span class="editorial-status sold">فروخته شد</span> }
+            else if (Product.IsPartiallySold) { <span class="editorial-status partial">بخشی فروخته شده</span> }
+            @if (Product.IsFeatured) { <span class="editorial-status featured">برگزیده</span> }
+        </div>
+        <span class="editorial-product-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-left"></i></span>
+    </div>
+    <div class="product-info">
+        <span class="product-category">@(Product.CategoryTitle ?? "طلا و جواهر")</span>
+        <h3 class="product-title" title="@Product.Name">@Product.Name</h3>
+        <div class="editorial-product-specs">
+            <span><bdi>@Product.Weight.ToString("G29")</bdi> گرم</span><span aria-hidden="true">·</span>
+            <span>عیار <bdi>@((Product.Fineness > 0 ? Product.Fineness : 750m).ToString("G29"))</bdi></span>
+        </div>
+        @if (ListView && !string.IsNullOrWhiteSpace(Wage)) { <div class="editorial-product-wage">اجرت ساخت: <bdi>@Wage</bdi></div> }
+        <div class="product-price-container">
+            <span class="product-price-label">@(Product.IsPartiallySold ? "قیمت بخش باقی‌مانده" : "قیمت روز (تقریبی)")</span>
+            <div class="product-price"><bdi>@Product.EstimatedPrice.ToString("N0")</bdi> <small>تومان</small></div>
+        </div>
+    </div>
+</a>
+@code {
+    [Parameter, EditorRequired] public VitrineProductSummaryDto Product { get; set; } = default!;
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter] public bool Slider { get; set; }
+    [Parameter] public bool ListView { get; set; }
+    [Parameter] public string? Wage { get; set; }
+}

@@ -1,0 +1,12 @@
+.vc-editor { display:grid; gap:12px; min-width:0; }
+.vc-editor ::deep .mud-input-control { margin-top:4px; }
+.vc-cover,.vc-publication { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--mud-palette-lines-default); border-radius:14px; background:var(--mud-palette-background-gray); }
+.vc-cover-preview { display:grid; place-items:center; flex:none; width:84px; aspect-ratio:4/3; border-radius:10px; overflow:hidden; background:var(--mud-palette-surface); }
+.vc-cover-preview img { width:100%; height:100%; object-fit:cover; }
+.vc-cover-actions { min-width:0; display:grid; gap:6px; }
+.vc-publication { justify-content:space-between; }
+@media(max-width:599px) {
+    .vc-editor ::deep .mud-input-control { margin-top:0; }
+    .vc-cover-preview { width:70px; }
+    .vc-cover,.vc-publication { padding:8px 10px; gap:9px; }
+}

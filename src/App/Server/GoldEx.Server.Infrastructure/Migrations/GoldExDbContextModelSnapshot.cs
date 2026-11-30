@@ -2515,6 +2515,75 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.ToTable("Transactions", (string)null);
                 });
 
+            modelBuilder.Entity("GoldEx.Server.Domain.VitrineCollectionAggregate.ProductVitrineCollection", b =>
+                {
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("ProductId", "CollectionId");
+
+                    b.HasIndex("CollectionId");
+
+                    b.HasIndex("StoreId", "CollectionId");
+
+                    b.ToTable("ProductVitrineCollections", (string)null);
+                });
+
+            modelBuilder.Entity("GoldEx.Server.Domain.VitrineCollectionAggregate.VitrineCollection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CoverImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId", "DisplayOrder");
+
+                    b.HasIndex("StoreId", "Slug")
+                        .IsUnique();
+
+                    b.ToTable("VitrineCollections", (string)null);
+                });
+
             modelBuilder.Entity("GoldEx.Sdk.Server.Domain.Entities.Identity.AppRoleClaim", b =>
                 {
                     b.HasOne("GoldEx.Sdk.Server.Domain.Entities.Identity.AppRole", "Role")
@@ -4439,6 +4508,21 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.Navigation("PriceUnit");
 
                     b.Navigation("ReverseTransaction");
+                });
+
+            modelBuilder.Entity("GoldEx.Server.Domain.VitrineCollectionAggregate.ProductVitrineCollection", b =>
+                {
+                    b.HasOne("GoldEx.Server.Domain.VitrineCollectionAggregate.VitrineCollection", null)
+                        .WithMany()
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GoldEx.Server.Domain.ProductAggregate.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GoldEx.Sdk.Server.Domain.Entities.Identity.AppRole", b =>

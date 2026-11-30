@@ -47,3 +47,6 @@
  .gex-vitrine-link-actions ::deep .mud-button { flex:1 1 0; }
 }
 @media(prefers-reduced-motion:reduce) { .gex-vitrine-switch,.gex-vitrine-photo-action,.gex-vitrine-upload { transition:none; } }
+.gex-vitrine-collection-field { display:flex; align-items:center; gap:8px; min-width:0; }
+.gex-vitrine-collection-field ::deep .mud-input-control { flex:1; min-width:0; }
+.gex-vitrine-collection-field ::deep .mud-icon-button { flex:none; width:42px; height:42px; border-radius:12px; }

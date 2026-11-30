@@ -274,6 +274,11 @@ public static class ClientRoutes
         public const string Index = $"{Prefix}";
     }
 
+    public static class VitrineManagement
+    {
+        public const string Index = "/vitrine-management";
+    }
+
     public static class Vitrine
     {
         private static readonly HashSet<string> _allKnownAppSegments = InitializeAppSegments();
@@ -382,6 +387,10 @@ public static class ClientRoutes
             if (path == null) return false;
 
             var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length is 1 or 2 && segments[0].Equals("collections", StringComparison.OrdinalIgnoreCase))
+                return isCustomDomain;
+            if (segments.Length is 2 or 3 && !IsReservedSegment(segments[0]) && segments[1].Equals("collections", StringComparison.OrdinalIgnoreCase))
+                return true;
 
             if (isCustomDomain)
             {

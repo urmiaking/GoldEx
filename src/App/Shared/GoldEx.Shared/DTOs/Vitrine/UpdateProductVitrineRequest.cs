@@ -7,4 +7,5 @@ public record UpdateProductVitrineRequest(
     bool IsFeatured,
     string? VitrineDescription,
     List<ProductImageDto>? Images,
-    List<ProductAttributeValueDto>? AttributeValues = null);
+    List<ProductAttributeValueDto>? AttributeValues = null,
+    List<Guid>? CollectionIds = null);

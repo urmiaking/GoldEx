@@ -6,6 +6,7 @@ using GoldEx.Server.Infrastructure.Repositories.Abstractions;
 using GoldEx.Server.Infrastructure.Specifications.Products;
 using GoldEx.Server.Infrastructure.Specifications.Stores;
 using GoldEx.Shared.Enums;
+using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,8 @@ namespace GoldEx.Server.Controllers;
 [AllowAnonymous]
 public class VitrineSeoController(
     IStoreRepository storeRepository,
-    IProductRepository productRepository) : ControllerBase
+    IProductRepository productRepository,
+    IVitrineService vitrineService) : ControllerBase
 {
     private static readonly XNamespace SitemapNs = "http://www.sitemaps.org/schemas/sitemap/0.9";
     private static readonly XNamespace ImageNs = "http://www.google.com/schemas/sitemap-image/1.1";
@@ -69,6 +71,7 @@ public class VitrineSeoController(
                 "weekly",
                 "0.6"));
 
+            await AddCollectionsAsync(customUrlset, baseUrl, customStore.Slug, true, cancellationToken);
             // 4. Products in Vitrine
             var customProducts = await productRepository.Get(new ProductsForVitrineSpecification(customStore.Id.Value))
                 .AsNoTracking()
@@ -127,6 +130,7 @@ public class VitrineSeoController(
                 "weekly",
                 "0.6"));
 
+            await AddCollectionsAsync(urlset, baseUrl, storeSlug, false, cancellationToken);
             // 4. Products in Vitrine
             var products = await productRepository.Get(new ProductsForVitrineSpecification(store.Id.Value))
                 .AsNoTracking()
@@ -203,6 +207,7 @@ public class VitrineSeoController(
             "weekly",
             "0.6"));
 
+        await AddCollectionsAsync(urlset, baseUrl, store.Slug, false, cancellationToken);
         // Products
         var products = await productRepository.Get(new ProductsForVitrineSpecification(store.Id.Value))
             .AsNoTracking()
@@ -258,6 +263,17 @@ public class VitrineSeoController(
         sb.AppendLine($"Sitemap: {sitemapUrl}");
 
         return Content(sb.ToString(), "text/plain", Encoding.UTF8);
+    }
+
+    private async Task AddCollectionsAsync(XElement urlset, string baseUrl, string storeSlug, bool customDomain, CancellationToken cancellationToken)
+    {
+        var collections = await vitrineService.GetCollectionsAsync(storeSlug, cancellationToken);
+        var prefix = customDomain ? baseUrl : $"{baseUrl}/{storeSlug}";
+        if (collections.Count > 0)
+            urlset.Add(CreateUrlElement($"{prefix}/collections", DateTime.UtcNow, "daily", "0.8"));
+        foreach (var c in collections)
+            urlset.Add(CreateUrlElement($"{prefix}/collections/{c.Slug}", DateTime.UtcNow, "daily", "0.8",
+                c.CoverImageUrl == null ? null : $"{baseUrl}{c.CoverImageUrl}", c.Title));
     }
 
     private static XElement CreateUrlElement(

@@ -23,7 +23,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GoldEx.Server.Application.Services;
 
 [ScopedService]
-internal class VitrineService(
+internal partial class VitrineService(
     IProductRepository productRepository,
     IStoreRepository storeRepository,
     ISettingRepository settingRepository,
@@ -461,6 +461,9 @@ internal class VitrineService(
             var product = await productRepository.Get(spec)
                 .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new NotFoundException("محصول مورد نظر یافت نشد.");
+
+            if (request.CollectionIds != null)
+                await UpdateCollectionMembershipAsync(product, request.CollectionIds, cancellationToken);
 
             product.SetVitrineOptions(request.ShowInVitrine, request.IsFeatured, request.VitrineDescription);
 

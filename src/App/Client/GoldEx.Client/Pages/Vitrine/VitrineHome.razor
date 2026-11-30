@@ -183,6 +183,29 @@
         </section>
     }
 
+    @if (_collections.Count > 0)
+    {
+        <section id="collections" class="vitrine-showcase-box vitrine-collections" aria-labelledby="collections-heading">
+            <div class="showcase-header d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                <div class="showcase-title-box">
+                    <h2 id="collections-heading" class="showcase-title">کالکشن‌های <span style="color: var(--accent-color);">گالری</span></h2>
+                    <div class="showcase-title-line"></div>
+                </div>
+                <a href="@CollectionsUrl" class="showcase-link-all"><span>مشاهده همه</span><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+            </div>
+            <div class="vitrine-home-slider collection-home-slider">
+                @foreach (var collection in _collections.Take(3))
+                {
+                    <VitrineCollectionCard @key="collection.Id" Collection="@collection" CoverUrl="@GetCollectionCover(collection)" Href="@CollectionUrl(collection.Slug)" />
+                }
+                <a href="@CollectionsUrl" class="slider-view-all-card" title="مشاهده همه کالکشن‌ها">
+                    <div class="slider-view-all-circle"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></div>
+                    <span class="slider-view-all-text">مشاهده همه</span>
+                </a>
+            </div>
+        </section>
+    }
+
     <!-- Featured Products Showcase (کالکشن‌های برگزیده) -->
     @if (_featuredProducts.Count > 0)
     {
@@ -190,7 +213,7 @@
             <div class="showcase-header d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
                 <div class="showcase-title-box">
                     <h2 class="showcase-title">
-                        ⭐ پیشنهادات <span style="color: var(--accent-color);">ویژه و برگزیده</span> گالری
+                        ⭐ پیشنهادات <span style="color: var(--accent-color);">ویژه</span> گالری
                     </h2>
                     <div class="showcase-title-line"></div>
                 </div>
@@ -426,6 +449,12 @@
     private List<VitrineProductSummaryDto> _products = [];
     private List<VitrineProductSummaryDto> _featuredProducts = [];
     private List<VitrineCategoryDto> _categories = [];
+    private List<VitrineCollectionDto> _collections = [];
+    private string CollectionsUrl => StoreContext.IsCustomDomain ? "/collections" : $"/{EffectiveStoreSlug}/collections";
+    private string CollectionUrl(string slug) => StoreContext.IsCustomDomain ? $"/collections/{slug}" : $"/{EffectiveStoreSlug}/collections/{slug}";
+    private string? GetCollectionCover(VitrineCollectionDto collection) =>
+        !string.IsNullOrWhiteSpace(collection.CoverImageUrl) ? collection.CoverImageUrl :
+        _products.FirstOrDefault(p => collection.ProductIds.Contains(p.Id) && !string.IsNullOrWhiteSpace(p.MainImageUrl))?.MainImageUrl;
     private bool _isLoading = true;
 
     protected override Task OnParametersSetAsync() =>
@@ -442,6 +471,8 @@
             var allProducts = (await VitrineService.GetVitrineProductsAsync(EffectiveStoreSlug)).ToList();
 
             _products = allProducts;
+            try { _collections = await VitrineService.GetCollectionsAsync(EffectiveStoreSlug); }
+            catch { _collections = []; }
             _featuredProducts = allProducts
                 .Where(x => x.IsFeatured)
                 .OrderByDescending(x => x.CreatedAt)

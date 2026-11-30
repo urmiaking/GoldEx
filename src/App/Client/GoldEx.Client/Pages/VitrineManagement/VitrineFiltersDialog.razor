@@ -1,0 +1,51 @@
+@using GoldEx.Shared.DTOs.Vitrine
+@inherits GoldExComponentBase
+<EditorDialogFrame>
+    <DialogContent>
+        <div class="gex-directory-filter-form">
+            <MudGrid Spacing="3">
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="string" @bind-Value="_status" Label="وضعیت" Dense="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="w-100">
+                        <MudSelectItem T="string" Value="@("all")">همه محصولات</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("available")">موجود</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("sold")">ناموجود</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("featured")">پیشنهاد ویژه</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="string" @bind-Value="_collectionFilter" Label="کالکشن" Dense="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="w-100">
+                        <MudSelectItem T="string" Value="@("all")">همه کالکشن‌ها</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("no-collection")">بدون کالکشن</MudSelectItem>
+                        @foreach (var c in Collections)
+                        {
+                            <MudSelectItem T="string" Value="@c.Id.ToString()">@c.Title</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="Clear" StartIcon="@Icons.Material.Filled.Delete">بازنشانی</MudButton>
+        <MudSpacer />
+        <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="Cancel" StartIcon="@Icons.Material.Filled.Close">انصراف</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Apply" StartIcon="@Icons.Material.Filled.Check">اعمال فیلترها</MudButton>
+    </DialogActions>
+</EditorDialogFrame>
+@code {
+    [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
+    [Parameter] public string Status { get; set; } = "all";
+    [Parameter] public string CollectionFilter { get; set; } = "all";
+    [Parameter] public List<VitrineCollectionDto> Collections { get; set; } = [];
+    private string _status = "all", _collectionFilter = "all";
+    public record FilterResult(string Status, string CollectionFilter);
+    protected override void OnInitialized()
+    {
+        _status = Status;
+        _collectionFilter = CollectionFilter;
+        base.OnInitialized();
+    }
+    private void Clear() { _status = "all"; _collectionFilter = "all"; }
+    private void Cancel() => Session?.Cancel();
+    private void Apply() => Session?.Close(new FilterResult(_status, _collectionFilter));
+}

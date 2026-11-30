@@ -21,6 +21,11 @@ public interface IVitrineService
         string storeSlug,
         CancellationToken cancellationToken = default);
 
+    Task<List<VitrineCollectionDto>> GetCollectionsAsync(string? storeSlug, CancellationToken cancellationToken = default);
+    Task SaveCollectionAsync(SaveVitrineCollectionRequest request, CancellationToken cancellationToken = default);
+    Task DeleteCollectionAsync(Guid id, CancellationToken cancellationToken = default);
+    Task ReorderCollectionsAsync(List<Guid> ids, CancellationToken cancellationToken = default);
+
     Task UpdateProductVitrineAsync(
         Guid productId,
         UpdateProductVitrineRequest request,

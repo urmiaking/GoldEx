@@ -38,6 +38,25 @@
                                    Disabled="@(!Model.ShowInVitrine)" T="bool" aria-label="پیشنهاد ویژه" />
                     </div>
                 </div>
+                @if (Model.Id.HasValue && _collectionsLoaded)
+                {
+                    <div class="gex-vitrine-collection-field">
+                        <MudSelect T="Guid" Label="کالکشن‌ها (اختیاری)" MultiSelection="true" SelectedValues="@_selectedCollections"
+                            SelectedValuesChanged="OnCollectionsChanged"
+                            ToStringFunc="CollectionName"
+                            Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Disabled="@(!Model.ShowInVitrine || _creatingCollection)">
+                            @foreach (var collection in _collections)
+                            {
+                                <MudSelectItem T="Guid" Value="@collection.Id">@collection.Title @(!collection.IsActive ? "(غیرفعال)" : "")</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudTooltip Text="کالکشن جدید">
+                            <MudIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Filled"
+                                           aria-label="افزودن کالکشن جدید" Disabled="@(!Model.ShowInVitrine || _creatingCollection || _isSaving || _isUploading)"
+                                           OnClick="CreateCollectionAsync" />
+                        </MudTooltip>
+                    </div>
+                }
                 <MudTextField @bind-Value="Model.VitrineDescription"
                               Label="توضیحات معرفی جنس" Placeholder="درباره طراحی، ظرافت ساخت یا ویژگی‌های این جنس بنویسید..."
                               Variant="Variant.Outlined" Lines="3" Margin="Margin.Dense"

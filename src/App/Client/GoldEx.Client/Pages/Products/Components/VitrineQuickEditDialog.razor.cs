@@ -1,5 +1,6 @@
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Products.ViewModels;
+using GoldEx.Client.Pages.VitrineManagement;
 using GoldEx.Shared.DTOs.Products;
 using GoldEx.Shared.DTOs.ProductCategories;
 using GoldEx.Shared.DTOs.Stores;
@@ -20,9 +21,13 @@ public partial class VitrineQuickEditDialog
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
     [Parameter] public ProductVm Model { get; set; } = new();
+    [Inject] private ResponsiveDialogService ResponsiveDialogs { get; set; } = default!;
     [Inject] private HttpClient HttpClient { get; set; } = default!;
     [Inject] private IJSRuntime JSRuntime { get; set; } = default!;
 
+    private List<VitrineCollectionDto> _collections = [];
+    private HashSet<Guid> _selectedCollections = [];
+    private bool _collectionsLoaded, _creatingCollection;
     private bool _isUploading;
     private bool _isSaving;
     private UserStoreDto? _currentStore;
@@ -36,6 +41,17 @@ public partial class VitrineQuickEditDialog
 
         _currentStore = stores?.FirstOrDefault(s => s.IsCurrent) ?? stores?.FirstOrDefault();
         UpdatePublicVitrineUrl();
+
+        if (Model.Id.HasValue)
+        {
+            var collections = await SendRequestAsync<IVitrineService, List<VitrineCollectionDto>>((s, ct) => s.GetCollectionsAsync(null, ct));
+            if (collections != null)
+            {
+                _collections = collections;
+                _selectedCollections = collections.Where(c => c.ProductIds.Contains(Model.Id.Value)).Select(c => c.Id).ToHashSet();
+                _collectionsLoaded = true;
+            }
+        }
 
         if (Model.ProductCategoryId.HasValue)
         {
@@ -64,6 +80,28 @@ public partial class VitrineQuickEditDialog
                 }).OrderBy(x => x.DisplayOrder).ToList();
             }
         }
+    }
+
+    private string CollectionName(Guid id) => _collections.FirstOrDefault(c => c.Id == id)?.Title ?? string.Empty;
+
+    private void OnCollectionsChanged(IEnumerable<Guid>? values) => _selectedCollections = values?.ToHashSet() ?? [];
+
+    private async Task CreateCollectionAsync()
+    {
+        if (_creatingCollection || _isSaving || _isUploading || !Model.ShowInVitrine) return;
+        _creatingCollection = true;
+        try
+        {
+            var dialog = ResponsiveDialogs.Show<CollectionEditor>("کالکشن جدید");
+            if (await dialog.Result is not { Canceled: false, Data: string slug }) return;
+            var collections = await SendRequestAsync<IVitrineService, List<VitrineCollectionDto>>((s, ct) => s.GetCollectionsAsync(null, ct));
+            if (collections is null) return;
+            _collections = collections;
+            var created = collections.FirstOrDefault(c => c.Slug == slug);
+            if (created is not null)
+                _selectedCollections = _selectedCollections.Append(created.Id).ToHashSet();
+        }
+        finally { _creatingCollection = false; }
     }
 
     private void UpdatePublicVitrineUrl()
@@ -140,7 +178,7 @@ public partial class VitrineQuickEditDialog
 
     private async Task SaveAsync()
     {
-        if (_isSaving || _isUploading) return;
+        if (_isSaving || _isUploading || _creatingCollection) return;
 
         // Validate required attributes
         var missingRequired = _categoryAttributes.FirstOrDefault(x => x.IsRequired && string.IsNullOrWhiteSpace(x.Value));
@@ -171,7 +209,8 @@ public partial class VitrineQuickEditDialog
                 Model.IsFeatured,
                 Model.VitrineDescription,
                 Model.Images,
-                attrDtos);
+                attrDtos,
+                _collectionsLoaded ? _selectedCollections.ToList() : null);
 
             await SendRequestAsync<IVitrineService>(
                 action: (service, token) => service.UpdateProductVitrineAsync(Model.Id.Value, request, token),

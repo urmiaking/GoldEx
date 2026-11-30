@@ -241,7 +241,8 @@ public class StoreServiceTester
             _webHostEnvironmentMock.Object,
             new CreateStoreRequestValidator(_storeRepoMock.Object, new Mock<IConfiguration>().Object, dbContext, _webHostEnvironmentMock.Object),
             new UpdateStoreRequestValidator(_storeRepoMock.Object),
-            new DeleteStoreValidator(dbContext, _storeContext)
+            new DeleteStoreValidator(dbContext, _storeContext),
+            dbContext
         );
 
         var request = new StoreRequest(
@@ -375,7 +376,8 @@ public class StoreServiceTester
             _webHostEnvironmentMock.Object,
             new CreateStoreRequestValidator(_storeRepoMock.Object, new Mock<IConfiguration>().Object, dbContext, _webHostEnvironmentMock.Object),
             new UpdateStoreRequestValidator(_storeRepoMock.Object),
-            new DeleteStoreValidator(dbContext, _storeContext)
+            new DeleteStoreValidator(dbContext, _storeContext),
+            dbContext
         );
 
         var request = new StoreRequest(
@@ -504,7 +506,8 @@ public class StoreServiceTester
             _webHostEnvironmentMock.Object,
             new CreateStoreRequestValidator(_storeRepoMock.Object, new Mock<IConfiguration>().Object, dbContext, _webHostEnvironmentMock.Object),
             new UpdateStoreRequestValidator(_storeRepoMock.Object),
-            new DeleteStoreValidator(dbContext, _storeContext)
+            new DeleteStoreValidator(dbContext, _storeContext),
+            dbContext
         );
 
         // Act
