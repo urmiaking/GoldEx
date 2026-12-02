@@ -432,6 +432,7 @@ public static class ApiRoutes
         public const string AddPasskey = "passkeys/add";
         public const string RemovePasskey = "passkeys/{credentialId}/remove";
         public const string GetAccountsList = "list";
+        public const string GetDemoAccounts = "demo";
         public const string LockUser = "{id}/lock-user";
         public const string UnlockUser = "{id}/unlock-user";
         public const string CreateAccount = "user";

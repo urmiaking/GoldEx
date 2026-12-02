@@ -1,0 +1,26 @@
+.demo-admin { display: grid; gap: 16px; padding-block: 12px 32px; }
+.demo-admin-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.demo-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.demo-stat { background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 12px; padding: 16px; display: grid; gap: 8px; }
+.demo-stat span { color: var(--mud-palette-text-secondary); font-size: .85rem; }
+.demo-stat strong { font-size: 1.65rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.demo-success { color: var(--mud-palette-success); }
+.demo-filters { display: grid; grid-template-columns: minmax(0,1fr) 190px auto; align-items: center; gap: 12px; margin-bottom: 14px; }
+.demo-table-wrap { overflow: auto; }
+.demo-table { width: 100%; border-collapse: collapse; text-align: start; }
+.demo-table th,.demo-table td { text-align: start; padding: 12px 10px; border-bottom: 1px solid var(--mud-palette-lines-default); font-weight: 400; }
+.demo-table th { color: var(--mud-palette-text-secondary); background: var(--mud-palette-surface); }
+.demo-table td a { color: var(--mud-palette-primary); font-weight: 500; }
+.demo-username { overflow-wrap: anywhere; display: inline-block; font-size: .8rem; }
+.demo-empty { text-align: center; padding: 32px 12px; color: var(--mud-palette-text-secondary); }
+@media(max-width: 959px) {
+    .demo-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .demo-filters { grid-template-columns: minmax(0,1fr) auto; }
+    .demo-filters > :first-child { grid-column: 1/-1; }
+    .demo-table, .demo-table tbody { display: block; }
+    .demo-table thead { display: none; }
+    .demo-table tr { display: grid; padding: 8px 12px; border: 1px solid var(--mud-palette-lines-default); border-radius: 10px; margin-bottom: 10px; }
+    .demo-table td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+    .demo-table td::before { content: attr(data-label); color: var(--mud-palette-text-secondary); flex-shrink: 0; font-size: .8rem; }
+    .demo-table td:last-child { border-bottom: 0; }
+}

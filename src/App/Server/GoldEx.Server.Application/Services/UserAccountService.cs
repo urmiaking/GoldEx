@@ -10,6 +10,7 @@ using GoldEx.Server.Application.Extensions;
 using GoldEx.Server.Application.Services.Abstractions;
 using GoldEx.Server.Application.Validators.UserAccounts;
 using GoldEx.Shared.DTOs.UserAccounts;
+using GoldEx.Shared.Constants;
 using GoldEx.Shared.Services.Abstractions;
 using MapsterMapper;
 using Microsoft.AspNetCore.Http;
@@ -293,6 +294,8 @@ internal sealed class UserAccountService(
         var users = await userManager.Users
             .Include(x => x.UserRoles)
             .ThenInclude(x => x.Role)
+            .Where(x => !x.UserRoles.Any(r => r.Role.Name == DemoAccess.Role)
+                && !x.Claims.Any(c => c.ClaimType == DemoAccess.StoreClaim || c.ClaimType == DemoAccess.ExpiryClaim))
             .OrderBy(x => x.UserName)
             .ToListAsync(cancellationToken);
 

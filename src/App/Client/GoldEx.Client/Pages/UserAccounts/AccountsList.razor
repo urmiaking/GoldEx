@@ -30,6 +30,9 @@
             <ToolBarContent>
                 <MudText Typo="Typo.body1">لیست کاربران سایت</MudText>
                 <MudSpacer />
+                <AuthorizeView Roles="@BuiltinRoles.Administrators" Context="demoAdmin">
+                    <MudButton Href="@ClientRoutes.UserAccounts.DemoAccounts" Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.PersonAdd">حساب‌های آزمایشی</MudButton>
+                </AuthorizeView>
 
                 <MudButton Class="me-2" Size="Size.Small" Variant="Variant.Filled"
                            OnClick="OnAddAccount"

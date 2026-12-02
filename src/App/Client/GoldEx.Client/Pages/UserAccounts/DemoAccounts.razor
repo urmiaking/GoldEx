@@ -1,0 +1,124 @@
+@attribute [Route(ClientRoutes.UserAccounts.DemoAccounts)]
+@attribute [Authorize(Roles = BuiltinRoles.Administrators)]
+@using GoldEx.Shared.DTOs.UserAccounts
+@using GoldEx.Shared.Services.Abstractions
+@inherits GoldExComponentBase
+
+<PageTitle>حساب‌های آزمایشی</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge">
+    <section class="demo-admin">
+        <div class="demo-admin-heading">
+            <div>
+                <MudText Typo="Typo.h5">حساب‌های آزمایشی</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">ثبت‌نام‌های دمو و شماره تماس متقاضیان گلدکس</MudText>
+            </div>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.People" Href="@ClientRoutes.UserAccounts.AccountsList">کاربران عادی</MudButton>
+        </div>
+        @if (_rows is null && !_failed)
+        {
+            <div class="demo-stats">
+                @for (var i = 0; i < 4; i++) { <MudSkeleton Height="84px" SkeletonType="SkeletonType.Rectangle" /> }
+            </div>
+            <MudSkeleton Height="240px" SkeletonType="SkeletonType.Rectangle" />
+        }
+        else if (_failed)
+        {
+            <MudAlert Severity="Severity.Error">دریافت فهرست حساب‌ها ناموفق بود.</MudAlert>
+            <MudButton OnClick="LoadAsync" Color="Color.Primary">تلاش مجدد</MudButton>
+        }
+        else if (_rows is not null)
+        {
+            <div class="demo-stats">
+                <div class="demo-stat"><span>کل ثبت‌نام‌ها</span><strong>@_rows.Count</strong></div>
+                <div class="demo-stat"><span>شماره‌های یکتا</span><strong>@_rows.Where(x => !string.IsNullOrEmpty(x.Mobile)).Select(x => x.Mobile).Distinct().Count()</strong></div>
+                <div class="demo-stat"><span>فعال</span><strong class="demo-success">@_rows.Count(x => x.State == DemoAccountState.Active)</strong></div>
+                <div class="demo-stat"><span>پایان‌یافته</span><strong>@_rows.Count(x => x.State is DemoAccountState.Expired or DemoAccountState.Deleted)</strong></div>
+            </div>
+            <MudPaper Outlined="true" Elevation="0" Class="pa-3">
+                <div class="demo-filters">
+                    <MudTextField @bind-Value="_search" Immediate="true" Placeholder="جستجوی شماره موبایل یا نام کاربری" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true" />
+                    <MudSelect T="string" @bind-Value="_filter" Label="وضعیت" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem T="string" Value="@("all")">همه</MudSelectItem>
+                        @foreach (var state in Enum.GetValues<DemoAccountState>())
+                        {
+                            <MudSelectItem T="string" Value="@state.ToString()">@StateText(state)</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudTooltip Text="بروزرسانی"><MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="LoadAsync" Disabled="@IsBusy" /></MudTooltip>
+                </div>
+                <div class="demo-table-wrap">
+                    <table class="demo-table">
+                        <thead><tr><th>شماره موبایل</th><th>نام کاربری</th><th>ثبت‌نام</th><th>پایان اعتبار</th><th>وضعیت</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in Filtered)
+                        {
+                            <tr @key="item.Id">
+                                <td data-label="شماره موبایل">@if (!string.IsNullOrEmpty(item.Mobile)) { <a dir="ltr" href="@($"tel:{item.Mobile}")">@item.Mobile</a> } else { <span>نامشخص</span> }</td>
+                                <td data-label="نام کاربری"><span class="demo-username" dir="ltr">@item.Username</span></td>
+                                <td data-label="ثبت‌نام">@DateText(item.CreatedAt)</td>
+                                <td data-label="پایان اعتبار">@DateText(item.ExpiresAt)</td>
+                                <td data-label="وضعیت"><MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@StateColor(item.State)">@StateText(item.State)</MudChip></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                    @if (!Filtered.Any()) { <div class="demo-empty">حسابی با این مشخصات یافت نشد.</div> }
+                </div>
+            </MudPaper>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">شماره‌ها توسط متقاضی وارد شده‌اند و تأیید پیامکی نشده‌اند. اطلاعات ثبت‌نام پس از حذف حساب آزمایشی نیز برای پیگیری باقی می‌ماند.</MudText>
+        }
+    </section>
+</MudContainer>
+
+@code {
+    private List<DemoAccountResponse>? _rows;
+    private string? _search;
+    private string _filter = "all";
+    private bool _failed;
+    private IEnumerable<DemoAccountResponse> Filtered => (_rows ?? [])
+        .Where(x => (_filter == "all" || x.State.ToString() == _filter)
+            && (string.IsNullOrWhiteSpace(_search) || (x.Mobile?.Contains(NormalizeSearch(_search)) ?? false)
+                || x.Username.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        _rows = await SendRequestAsync<IDemoAccountAdminService, List<DemoAccountResponse>>(
+            action: (service, token) => service.GetListAsync(token));
+        _failed = _rows is null;
+    }
+
+    private static string NormalizeSearch(string value) => string.Concat(value.Trim().Select(c =>
+        c is >= '۰' and <= '۹' ? (char)('0' + c - '۰') : c is >= '٠' and <= '٩' ? (char)('0' + c - '٠') : c));
+
+    private static string DateText(DateTimeOffset? value)
+    {
+        if (value is not { } timestamp) return "—";
+        var iran = timestamp.ToOffset(TimeSpan.FromMinutes(210));
+        var calendar = new System.Globalization.PersianCalendar();
+        return $"{calendar.GetYear(iran.DateTime):0000}/{calendar.GetMonth(iran.DateTime):00}/{calendar.GetDayOfMonth(iran.DateTime):00} - {iran:HH:mm}";
+    }
+
+    private static string StateText(DemoAccountState state) => state switch
+    {
+        DemoAccountState.Active => "فعال",
+        DemoAccountState.Expired => "منقضی",
+        DemoAccountState.Blocked => "مسدود",
+        _ => "حساب حذف‌شده"
+    };
+
+    private static Color StateColor(DemoAccountState state) => state switch
+    {
+        DemoAccountState.Active => Color.Success,
+        DemoAccountState.Expired => Color.Warning,
+        DemoAccountState.Blocked => Color.Error,
+        _ => Color.Default
+    };
+}

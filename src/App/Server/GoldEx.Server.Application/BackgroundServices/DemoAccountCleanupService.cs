@@ -85,6 +85,15 @@ public sealed class DemoAccountCleanupService(
                 storeId, DateTimeOffset.UtcNow))
             return false;
 
+        // Preserve the registration before deleting credentials. Existing accounts predating
+        // the history table are archived in the same transaction as identity deletion.
+        if (!await db.Set<DemoRegistrationRecord>().AnyAsync(x => x.Id == user.Id, ct))
+        {
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims));
+            var mobile = DemoAccessService.NormalizeMobile(principal.FindFirst(DemoAccess.PhoneClaim)?.Value);
+            db.Set<DemoRegistrationRecord>().Add(new DemoRegistrationRecord(user.Id, storeId, user.UserName!, mobile, DemoAccess.GetExpiry(principal)));
+        }
+
         db.Set<StoreUser>().RemoveRange(memberships);
         var result = await users.DeleteAsync(user);
         if (!result.Succeeded)

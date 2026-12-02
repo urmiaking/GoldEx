@@ -120,6 +120,7 @@ public sealed class DemoAccessService(
             new Claim(DemoAccess.PhoneClaim, mobile)
         ]));
         db.Set<StoreUser>().Add(StoreUser.Create(store.Id, user.Id, isDefault: true));
+        db.Set<DemoRegistrationRecord>().Add(new DemoRegistrationRecord(user.Id, store.Id.Value, username, mobile, expiry));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return new(username, password, expiry);

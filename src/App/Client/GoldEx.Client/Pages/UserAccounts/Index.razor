@@ -1,4 +1,4 @@
-﻿@attribute [Route(ClientRoutes.UserAccounts.Index)]
+@attribute [Route(ClientRoutes.UserAccounts.Index)]
 @attribute [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
 @using GoldEx.Client.Pages.UserAccounts.Components
 @inherits GoldExComponentBase
@@ -59,6 +59,12 @@
                                            Description="مدیریت کاربران سایت"
                                            StartIcon="@Icons.Material.Filled.People"
                                            Href="@ClientRoutes.UserAccounts.AccountsList"/>
+                        </MudItem>
+                        <MudItem xs="12" lg="6">
+                            <MudActionCard Title="حساب‌های آزمایشی"
+                                           Description="ثبت‌نام‌ها و شماره تماس متقاضیان دمو"
+                                           StartIcon="@Icons.Material.Filled.PersonAdd"
+                                           Href="@ClientRoutes.UserAccounts.DemoAccounts"/>
                         </MudItem>
                     </Authorized>
                 </AuthorizeView>

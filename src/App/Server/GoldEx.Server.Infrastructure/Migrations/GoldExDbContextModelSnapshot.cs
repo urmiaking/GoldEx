@@ -2351,6 +2351,33 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.ToTable("StoneTypes", (string)null);
                 });
 
+            modelBuilder.Entity("GoldEx.Server.Domain.StoreAggregate.DemoRegistrationRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Mobile")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId");
+
+                    b.ToTable("DemoRegistrations", (string)null);
+                });
+
             modelBuilder.Entity("GoldEx.Server.Domain.StoreAggregate.Store", b =>
                 {
                     b.Property<Guid>("Id")

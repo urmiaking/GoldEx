@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using GoldEx.Sdk.Server.Domain.Entities.Identity;
+using GoldEx.Server.Domain.StoreAggregate;
 using GoldEx.Server.Application.BackgroundServices;
 using GoldEx.Shared.DTOs.UserAccounts;
 using GoldEx.Server.Application.Services;
@@ -128,5 +130,29 @@ public class DemoAccessTester
         var user = new GetUserAccountResponse(Guid.CreateVersion7(timestamp), "test", "test", null, null, "Demo", true);
         Assert.That(user.CreatedAt, Is.EqualTo(timestamp));
         Assert.That((user with { Id = Guid.NewGuid() }).CreatedAt, Is.Null);
+    }
+    [Test]
+    public async Task DemoRegistrationHistory_SurvivesIdentityDeletion()
+    {
+        var options = new DbContextOptionsBuilder<GoldExDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        using var db = new GoldExDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+        var user = new AppUser("Demo", "demo_history");
+        var store = Store.Create("Demo", "demo");
+        var expiry = DateTimeOffset.UtcNow.AddDays(-1);
+        db.Set<Store>().Add(store);
+        db.Set<AppUser>().Add(user);
+        db.Set<DemoRegistrationRecord>().Add(new DemoRegistrationRecord(
+            user.Id, store.Id.Value, user.UserName!, "09120000000", expiry));
+        await db.SaveChangesAsync();
+        db.Set<AppUser>().Remove(user);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+        var history = await db.Set<DemoRegistrationRecord>().SingleAsync();
+        Assert.That(history.Id, Is.EqualTo(user.Id));
+        Assert.That(history.Mobile, Is.EqualTo("09120000000"));
+        Assert.That(history.ExpiresAt, Is.EqualTo(expiry));
+        Assert.That(await db.Set<AppUser>().AnyAsync(u => u.Id == user.Id), Is.False);
     }
 }

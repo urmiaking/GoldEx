@@ -196,6 +196,13 @@ public class UserAccountsController(
         return NoContent();
     }
 
+    [HttpGet(ApiRoutes.UserAccounts.GetDemoAccounts)]
+    [Authorize(Roles = BuiltinRoles.Administrators)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetDemoAccountsAsync([FromServices] IDemoAccountAdminService demoAccounts,
+        CancellationToken cancellationToken = default)
+        => Ok(await demoAccounts.GetListAsync(cancellationToken));
+
     [HttpGet(ApiRoutes.UserAccounts.GetAccountsList)]
     [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
     public async Task<IActionResult> GetAccountsListAsync(CancellationToken cancellationToken = default)

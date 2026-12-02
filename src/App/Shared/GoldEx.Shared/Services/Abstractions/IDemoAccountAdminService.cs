@@ -1,0 +1,8 @@
+using GoldEx.Shared.DTOs.UserAccounts;
+
+namespace GoldEx.Shared.Services.Abstractions;
+
+public interface IDemoAccountAdminService
+{
+    Task<List<DemoAccountResponse>> GetListAsync(CancellationToken cancellationToken = default);
+}

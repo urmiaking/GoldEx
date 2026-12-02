@@ -555,6 +555,14 @@ internal class StoreService(
 
         var existingUserIds = existingMappings.Select(x => x.UserId).ToHashSet();
         var incomingUserIds = request.UserIds.ToHashSet();
+        // Demo memberships are provisioned/removed exclusively by the demo lifecycle.
+        var relevantIds = existingUserIds.Union(incomingUserIds).ToList();
+        var demoIds = await dbContext.Set<GoldEx.Sdk.Server.Domain.Entities.Identity.AppUser>().AsNoTracking()
+            .Where(u => relevantIds.Contains(u.Id) && (u.UserRoles.Any(r => r.Role.Name == DemoAccess.Role)
+                || u.Claims.Any(c => c.ClaimType == DemoAccess.StoreClaim || c.ClaimType == DemoAccess.ExpiryClaim)))
+            .Select(u => u.Id).ToListAsync(cancellationToken);
+        incomingUserIds.ExceptWith(demoIds);
+        incomingUserIds.UnionWith(existingUserIds.Intersect(demoIds));
 
         var mappingsToAdd = incomingUserIds.Where(uid => !existingUserIds.Contains(uid))
             .Select(uid => StoreUser.Create(storeIdObj, uid, isDefault: false))
