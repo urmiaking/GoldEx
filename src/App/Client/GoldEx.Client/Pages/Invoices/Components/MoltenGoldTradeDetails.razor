@@ -143,11 +143,12 @@
         </div>
     </DialogContent>
     <DialogActions>
-        @if (Trade.Events.All(x => x.Kind == MoltenGoldTradeEventKind.Agreement))
+        @if (Trade.Events.All(x => x.Kind == MoltenGoldTradeEventKind.Agreement ||
+            (Trade.IsPaper && x.Kind == MoltenGoldTradeEventKind.Payment)))
         {
             <MudButton Color="Color.Error" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Cancel"
                        OnClick="@(() => Choose(MoltenGoldOperation.Cancel))">
-                لغو توافق
+                ابطال معامله
             </MudButton>
         }
         <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Outlined.Close"

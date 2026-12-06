@@ -249,6 +249,33 @@ public sealed class MoltenGoldDeskSqlTester
             Assert.That((await journal.GetCustomerRemainingListAsync(customer.Id, money.Id)).Values.Single(), Is.Zero);
             Assert.That((await journal.GetCustomerRemainingListAsync(customer.Id, gold.Id)).Values.Single(), Is.Zero);
 
+            Assert.That(async () => await desk.CancelAsync(sale), Throws.TypeOf<ValidationException>());
+            Assert.That(async () => await desk.CancelAsync(purchase), Throws.TypeOf<ValidationException>());
+
+            // Both directions, including a completely paid paper trade, must reverse all journal effects.
+            foreach (var side in new[] { InvoiceType.Sell, InvoiceType.Purchase })
+            {
+                var paidTrade = Guid.NewGuid();
+                var cashBefore = await db.Set<Transaction>().Where(x => x.LedgerAccountId == cashLedger.Id)
+                    .SumAsync(x => x.TransactionType == TransactionType.Debit ? x.BaseCurrencyAmount : -x.BaseCurrencyAmount);
+                await desk.CreateAsync(new(paidTrade, side, customer.Id.Value, null, 20, 750,
+                    MoltenGoldRateBasis.Gram, 25_000_000, 0, null, 0, null, 0, null, IsPaper: true));
+                await desk.PayAsync(paidTrade, new(Guid.NewGuid(), cash.Id.Value, 300_000_000, null));
+                if (side == InvoiceType.Purchase)
+                    await desk.PayAsync(paidTrade, new(Guid.NewGuid(), cash.Id.Value, 200_000_000, null));
+                var originals = await db.Set<Transaction>().CountAsync(x => x.MoltenGoldTradeId == paidTrade);
+                await desk.CancelAsync(paidTrade);
+                await desk.CancelAsync(paidTrade);
+                Assert.That(await db.Set<Transaction>().CountAsync(x => x.MoltenGoldTradeId == paidTrade), Is.EqualTo(originals * 2));
+                Assert.That((await journal.GetCustomerRemainingListAsync(customer.Id, money.Id)).Values.All(x => x == 0), Is.True);
+                Assert.That((await journal.GetCustomerRemainingListAsync(customer.Id, gold.Id)).Values.All(x => x == 0), Is.True);
+                Assert.That(await db.Set<Transaction>().Where(x => x.LedgerAccountId == cashLedger.Id)
+                    .SumAsync(x => x.TransactionType == TransactionType.Debit ? x.BaseCurrencyAmount : -x.BaseCurrencyAmount), Is.EqualTo(cashBefore));
+                Assert.That((await desk.GetListAsync(MoltenGoldTradeFilter.All, 0)).Any(x => x.Id == paidTrade), Is.False);
+                Assert.That(await db.Set<Invoice>().CountAsync(), Is.Zero);
+                Assert.That(await db.Set<InventoryStock>().CountAsync(), Is.Zero);
+            }
+
             var physicalPurchase = Guid.NewGuid();
             await desk.CreateAsync(new(physicalPurchase, InvoiceType.Purchase, supplier.Id.Value, null, 1, 750,
                 MoltenGoldRateBasis.Gram, 23_000_000, 0, null, 0, null, 0, null, IsPaper: true));
