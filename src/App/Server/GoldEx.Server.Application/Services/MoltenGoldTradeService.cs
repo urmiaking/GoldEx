@@ -270,8 +270,9 @@ internal class MoltenGoldTradeService(
         var trade = await GetTradeAsync(id, cancellationToken);
         if (trade.IsCancelled)
             return;
-        if (await trades.Events.AnyAsync(x => x.TradeId == id && x.Kind != MoltenGoldTradeEventKind.Agreement, cancellationToken))
-            throw Reject("لغو فقط برای معامله‌ای امکان‌پذیر است که هنوز وجه یا طلا جابه‌جا نشده است.");
+        if (await trades.Events.AnyAsync(x => x.TradeId == id && x.Kind != MoltenGoldTradeEventKind.Agreement &&
+            (!trade.IsPaper || x.Kind != MoltenGoldTradeEventKind.Payment), cancellationToken))
+            throw Reject("ابطال معامله پس از تحویل طلا، حواله یا تهاتر امکان‌پذیر نیست. معاملات فیزیکی دارای پرداخت نیز قابل ابطال نیستند.");
 
         if (trade.ProductId.HasValue)
             await stock.LockProductAsync(trade.ProductId.Value, cancellationToken);

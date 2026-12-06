@@ -227,7 +227,9 @@ public partial class MoltenGoldDesk
         if (await dialog.Result is { Canceled: false, Data: true })
         {
             _balanceVersion++;
-            Snackbar.Add("پیگیری معامله ثبت شد.", Severity.Success);
+            Snackbar.Add(operation == MoltenGoldOperation.Cancel ? "معامله ابطال شد." : "پیگیری معامله ثبت شد.", Severity.Success);
+            if (operation == MoltenGoldOperation.Cancel)
+                await LoadCustomerBalancesAsync();
             await LoadAsync();
         }
     }
@@ -273,7 +275,7 @@ public partial class MoltenGoldDesk
         MoltenGoldOperation.Delivery => side == InvoiceType.Sell ? "تحویل طلا" : "دریافت طلا",
         MoltenGoldOperation.Transfer => "حواله بین طرف‌حساب‌ها",
         MoltenGoldOperation.GoldSettlement => "تسویهٔ طلایی",
-        _ => "لغو توافق"
+        _ => "ابطال معامله"
     };
     private static string CustomerName(CustomerVm? customer) => customer?.FullName ?? "";
     private static string Money(decimal amount) => $"{amount:#,##0.##} تومان";
