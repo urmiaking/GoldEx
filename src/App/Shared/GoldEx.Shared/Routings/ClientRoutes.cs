@@ -146,6 +146,7 @@ public static class ClientRoutes
         public const string PrintPreview = $"{InvoicesPrefix}/print/{{id:guid}}";
         public const string SharedPrintPrefix = $"{InvoicesPrefix}/shared";
         public const string SharedPrint = $"{SharedPrintPrefix}/{{token}}";
+        public const string SharedMoltenGoldReceipt = $"{SharedPrintPrefix}/molten-gold/{{token}}";
     }
 
     public static class Reporting

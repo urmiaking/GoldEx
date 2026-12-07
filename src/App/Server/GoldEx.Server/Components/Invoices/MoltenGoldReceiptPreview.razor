@@ -16,42 +16,84 @@
     <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="/css/reports/invoice-print.v2.css" />
     <link rel="stylesheet" href="/css/reports/molten-gold-receipt.css" />
+    <script src="/js/invoice-style-picker.js" defer></script>
     <script src="/js/invoice-print.js" defer></script>
 </head>
 <body class="receipt-page">
+    <div class="print-preview-brand" aria-hidden="true" dir="ltr">GOLDEX</div>
     <div class="invoice-preview-scroll">
-        <nav class="print-toolbar receipt-toolbar" aria-label="ابزارهای چاپ">
-            <a href="@ClientRoutes.Invoices.MoltenGoldDesk" data-close-invoice><ShellIcon Name="close" /> بستن</a>
+        <nav class="print-toolbar" aria-label="ابزارهای چاپ">
+            @if (!IsShared)
+            {
+                <a href="@ClientRoutes.Invoices.MoltenGoldDesk" data-close-invoice><ShellIcon Name="close" /> بستن</a>
+            }
+            else if (ShareUrl is not null)
+            {
+                <a class="receipt-refresh" href="@ShareUrl">به‌روزرسانی مانده</a>
+            }
+            <span class="invoice-design-title" data-invoice-theme-name aria-live="polite" hidden></span>
             <div class="print-toolbar-actions">
                 <button type="button" data-print-invoice="mono" hidden><ShellIcon Name="print" /> چاپ سیاه‌وسفید</button>
                 <button type="button" data-print-invoice="color" hidden><ShellIcon Name="print" /> چاپ رنگی</button>
             </div>
         </nav>
+        <div class="invoice-design-frame">
+            <button class="invoice-design-arrow" type="button" data-invoice-step="-1" aria-label="طرح قبلی" hidden><ShellIcon Name="chevron-right" /></button>
         <main class="invoice-sheet receipt-sheet">
-            <header class="receipt-header">
-                <div class="receipt-identity">
-                    <img src="@LogoUrl" width="58" height="58" alt="" />
-                    <div><strong class="receipt-store">@StoreName</strong>
-                        @if (!string.IsNullOrWhiteSpace(Setting?.PhoneNumber))
-                        { <p>تلفن: <bdi dir="ltr">@Digits(Setting.PhoneNumber)</bdi></p> }
-                        @if (!string.IsNullOrWhiteSpace(Setting?.Address))
-                        { <p>@Setting.Address</p> }
+        <div class="invoice-paper-engraving" aria-hidden="true">
+            <img src="/assets/invoices/goldex-engraving.webp" alt="" />
+            <img src="/assets/invoices/goldex-engraving.webp" alt="" />
+        </div>
+        <header class="invoice-header">
+            <div class="invoice-letterhead">
+                <img class="invoice-letterhead-art" src="/assets/invoices/goldex-engraving.webp" alt="" />
+                <div class="invoice-store-identity">
+                    <div class="invoice-brand">
+                        <img src="@LogoUrl" width="56" height="56" alt="" />
+                        <p class="invoice-store">
+                            @if (HasFaniWordmark)
+                            {
+                                <img class="invoice-store-wordmark" src="/assets/invoices/fani-wordmark.webp" width="1888" height="500" alt="@StoreName" />
+                            }
+                            else
+                            {
+                                @StoreName
+                            }
+                        </p>
                     </div>
+                    @if (Setting is { } setting &&
+                         (!string.IsNullOrWhiteSpace(setting.Address) || !string.IsNullOrWhiteSpace(setting.PhoneNumber)))
+                    {
+                        <ul class="invoice-store-contact" aria-label="راه‌های تماس فروشگاه">
+                            @if (!string.IsNullOrWhiteSpace(setting.PhoneNumber))
+                            {
+                                <li><ShellIcon Name="phone" /> <bdi dir="ltr">@Digits(setting.PhoneNumber)</bdi></li>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(setting.Address))
+                            {
+                                <li><ShellIcon Name="pin" /> <span>@Digits(setting.Address)</span></li>
+                            }
+                        </ul>
+                    }
                 </div>
-                <div class="receipt-heading">
-                    <small>دفتر آب‌شده · @(Receipt.IsPaper ? "کاغذی" : "فیزیکی")</small>
-                    <h1>@Title</h1>
-                    <span class="receipt-reference">کد پیگیری: <bdi dir="ltr">@Reference</bdi></span>
+                <div class="invoice-header-tools">
+                    @if (ShareUrl is not null && QrImage is not null)
+                    {
+                        <a class="invoice-qr" href="@ShareUrl" target="_blank" rel="noopener noreferrer" aria-label="مشاهده آنلاین رسید و مانده جاری">
+                            <img src="@QrImage" width="90" height="90" alt="کد QR نسخهٔ مشتری" />
+                        </a>
+                    }
                 </div>
-            </header>
-            <div class="receipt-body">
-                <section class="receipt-party">
-                    <InvoicePrintCounterparty Role="طرف‌حساب" Party="@Receipt.Customer" />
-                    <dl class="receipt-dates">
-                        <div><dt>تاریخ ثبت معامله</dt><dd><bdi dir="ltr">@DateTimeText(Receipt.Date)</bdi></dd></div>
-                        <div><dt>تاریخ تهیه رسید</dt><dd><bdi dir="ltr">@DateTimeText(PreparedAt)</bdi></dd></div>
-                    </dl>
-                </section>
+            </div>
+            <div class="invoice-header-details">
+                <InvoicePrintCounterparty Role="طرف‌حساب" Party="@Receipt.Customer" />
+                <dl class="invoice-meta">
+                    <div><dt>تاریخ معامله</dt><dd><bdi dir="ltr">@DateTimeText(Receipt.Date)</bdi></dd></div>
+                    <div><dt>زمان تهیه رسید</dt><dd><bdi dir="ltr">@DateTimeText(PreparedAt)</bdi></dd></div>
+                </dl>
+            </div>
+        </header>
+        <div class="invoice-body">
                 <section class="receipt-section">
                     <h2>مشخصات معامله</h2>
                     <dl class="receipt-metrics">
@@ -137,11 +179,18 @@
                 <section class="receipt-note">
                     <p>این رسید، وضعیت ثبت معامله و عملیات مرتبط تا زمان تهیه رسید را نشان می‌دهد. ثبت توافق به‌تنهایی به معنای تحویل فیزیکی طلا یا دریافت وجه نیست. مانده وجه و طلای معامله فقط مربوط به همین سند است. مانده بعد از سند شامل مانده قبلی و اثر ثبت‌های همین معامله است؛ مانده جاری شامل تمام ثبت‌های حساب مشتری تا زمان تهیه رسید است.</p>
                 </section>
-                <div class="receipt-signatures"><div>مهر و امضای فروشگاه</div><div>نام و امضای طرف‌حساب</div></div>
-                <footer class="receipt-footer"><span dir="ltr" class="receipt-wordmark">GoldEx</span><span>شناسه یکتای سند: <bdi dir="ltr">@Receipt.Id.ToString("D")</bdi></span></footer>
+                <div class="invoice-signatures" aria-label="محل امضا"><span>مهر و امضای فروشگاه</span><span>نام و امضای طرف‌حساب</span></div>
+                @if (ShareUrl is not null)
+                {
+                    <small class="receipt-qr-caption">برای مشاهده آنلاین رسید و مانده جاری حساب، کد QR را اسکن کنید.</small>
+                }
+                <div class="invoice-endmark"><span class="invoice-wordmark" dir="ltr">GoldEx</span></div>
             </div>
         </main>
+            <button class="invoice-design-arrow" type="button" data-invoice-step="1" aria-label="طرح بعدی" hidden><ShellIcon Name="chevron-left" /></button>
+        </div>
     </div>
+    <InvoicePrintDesignPicker />
 </body>
 </html>
 
@@ -149,11 +198,14 @@
     [Parameter, EditorRequired] public MoltenGoldReceiptDocument Receipt { get; set; } = default!;
     [Parameter] public GetSettingResponse? Setting { get; set; }
     [Parameter, EditorRequired] public string LogoUrl { get; set; } = default!;
+    [Parameter] public string? ShareUrl { get; set; }
+    [Parameter] public string? QrImage { get; set; }
+    [Parameter] public bool IsShared { get; set; }
+    private bool HasFaniWordmark => StoreName.Trim() == "طلا و جواهری فانی";
     private DateTime PreparedAt { get; } = DateTime.Now;
     private bool IsSale => Receipt.Side == InvoiceType.Sell;
     private string Title => IsSale ? "رسید فروش آب‌شده" : "رسید خرید آب‌شده";
     private string StoreName => string.IsNullOrWhiteSpace(Setting?.InstitutionName) ? "فروشگاه طلا و جواهر" : Setting.InstitutionName;
-    private string Reference => Receipt.Id.ToString("N")[^12..].ToUpperInvariant();
     private static string DateTimeText(DateTime value) => $"{Date(DateOnly.FromDateTime(value))} · {Digits(value.ToString("HH:mm"))}";
     private sealed record BalanceColumn(string Title, string Caption, Func<MoltenGoldReceiptBalance, decimal> Value, bool IsFinal = false);
     private static readonly BalanceColumn[] BalanceColumns =
