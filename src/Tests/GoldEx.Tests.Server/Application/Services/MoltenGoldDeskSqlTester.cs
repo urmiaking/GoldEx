@@ -222,6 +222,33 @@ public sealed class MoltenGoldDeskSqlTester
             Assert.That(moneyBalance.Values.Single(), Is.EqualTo(252_500_000m));
             Assert.That(goldBalance.Values.Single(), Is.EqualTo(-10m));
 
+            var receipts = services.GetRequiredService<GoldEx.Server.Application.Services.Abstractions.IMoltenGoldReceiptService>();
+            var initialReceipt = await receipts.GetReceiptAsync(sale);
+            Assert.That(initialReceipt, Is.Not.Null);
+            Assert.That(initialReceipt!.Customer.Name, Is.EqualTo(customer.FullName));
+            Assert.That(initialReceipt.Total, Is.EqualTo(252_500_000m));
+            Assert.That(initialReceipt.RemainingAmount, Is.EqualTo(252_500_000m));
+            Assert.That(initialReceipt.RemainingGoldWeight, Is.EqualTo(10m));
+            Assert.That(initialReceipt.Events.Single().Kind, Is.EqualTo(MoltenGoldTradeEventKind.Agreement));
+            Assert.That(initialReceipt.CustomerBalances.All(x => x.Previous == 0), Is.True);
+            Assert.That(initialReceipt.CustomerBalances.Single(x => x.PriceUnitId == money.Id).AfterDocument, Is.EqualTo(252_500_000m));
+            Assert.That(initialReceipt.CustomerBalances.Single(x => x.PriceUnitId == gold.Id).Final, Is.EqualTo(-10m));
+            var subsequent = Guid.NewGuid();
+            await desk.CreateAsync(new(subsequent, InvoiceType.Sell, customer.Id.Value, null, 1, 750,
+                MoltenGoldRateBasis.Gram, 25_000_000, 0, null, 0, null, 0, null, IsPaper: true));
+            var subsequentReceipt = await receipts.GetReceiptAsync(subsequent);
+            Assert.That(subsequentReceipt!.CustomerBalances, Has.Count.EqualTo(2));
+            Assert.That(subsequentReceipt!.CustomerBalances.Single(x => x.PriceUnitId == money.Id).Previous, Is.EqualTo(252_500_000m));
+            Assert.That(subsequentReceipt.CustomerBalances.Single(x => x.PriceUnitId == gold.Id).Previous, Is.EqualTo(-10m));
+            Assert.That(subsequentReceipt.CustomerBalances.Single(x => x.PriceUnitId == money.Id).AfterDocument, Is.EqualTo(277_500_000m));
+            Assert.That(subsequentReceipt.CustomerBalances.Single(x => x.PriceUnitId == gold.Id).AfterDocument, Is.EqualTo(-11m));
+            var earlierReceipt = await receipts.GetReceiptAsync(sale);
+            Assert.That(earlierReceipt!.CustomerBalances.Single(x => x.PriceUnitId == money.Id).AfterDocument, Is.EqualTo(252_500_000m));
+            Assert.That(earlierReceipt.CustomerBalances.Single(x => x.PriceUnitId == money.Id).Final, Is.EqualTo(277_500_000m));
+            Assert.That(earlierReceipt.CustomerBalances.Single(x => x.PriceUnitId == gold.Id).Final, Is.EqualTo(-11m));
+            await desk.CancelAsync(subsequent);
+            Assert.That(await receipts.GetReceiptAsync(Guid.NewGuid()), Is.Null);
+
             var settlement = new SettleMoltenGold(Guid.NewGuid(), purchase, 3);
             await desk.SettleGoldAsync(sale, settlement);
             await desk.SettleGoldAsync(sale, settlement);
@@ -229,6 +256,14 @@ public sealed class MoltenGoldDeskSqlTester
             Assert.That(row.RemainingGoldWeight, Is.EqualTo(7m));
             Assert.That(row.RemainingAmount, Is.EqualTo(252_500_000m));
             await desk.PayAsync(sale, new(Guid.NewGuid(), cash.Id.Value, 50_000_000, null));
+            var paidReceipt = await receipts.GetReceiptAsync(sale);
+            Assert.That(paidReceipt!.RemainingAmount, Is.EqualTo(202_500_000m));
+            Assert.That(paidReceipt.RemainingGoldWeight, Is.EqualTo(7m));
+            Assert.That(paidReceipt.Events.Count, Is.EqualTo(3));
+            Assert.That(paidReceipt.CustomerBalances.All(x => x.Previous == 0), Is.True);
+            Assert.That(paidReceipt.CustomerBalances.Single(x => x.PriceUnitId == money.Id).AfterDocument, Is.EqualTo(202_500_000m));
+            Assert.That(paidReceipt.CustomerBalances.Single(x => x.PriceUnitId == gold.Id).AfterDocument, Is.EqualTo(-7m));
+            Assert.That(paidReceipt.CustomerBalances.Single(x => x.PriceUnitId == money.Id).Final, Is.EqualTo(202_500_000m));
             await desk.TransferAsync(sale, new(Guid.NewGuid(), Guid.Empty, supplier.Id.Value, null, 100_000_000, null, purchase));
             var rows = await desk.GetListAsync(MoltenGoldTradeFilter.All, 0);
             Assert.That(rows.Single(x => x.Id == sale).RemainingAmount, Is.EqualTo(102_500_000m));
@@ -276,6 +311,7 @@ public sealed class MoltenGoldDeskSqlTester
                 Assert.That(await db.Set<InventoryStock>().CountAsync(), Is.Zero);
             }
 
+            Assert.That(await receipts.GetReceiptAsync(cancelled), Is.Null);
             var physicalPurchase = Guid.NewGuid();
             await desk.CreateAsync(new(physicalPurchase, InvoiceType.Purchase, supplier.Id.Value, null, 1, 750,
                 MoltenGoldRateBasis.Gram, 23_000_000, 0, null, 0, null, 0, null, IsPaper: true));
@@ -292,6 +328,10 @@ public sealed class MoltenGoldDeskSqlTester
             Assert.That(rows.Single(x => x.Id == physicalSale).RemainingAmount, Is.EqualTo(25_250_000m));
             Assert.That(rows.Single(x => x.Id == physicalSale).RemainingWeight, Is.Zero);
             Assert.That(rows.Single(x => x.Id == physicalSale).Events.Single(x => x.Kind == MoltenGoldTradeEventKind.Delivery).InvoiceRemaining, Is.Zero);
+
+            var deliveredReceipt = await receipts.GetReceiptAsync(physicalSale);
+            Assert.That(deliveredReceipt!.CustomerBalances.Single(x => x.PriceUnitId == money.Id).AfterDocument, Is.EqualTo(25_250_000m));
+            Assert.That(deliveredReceipt.CustomerBalances.All(x => x.PriceUnitId != gold.Id || x.AfterDocument == 0), Is.True);
 
             var fractionalSale = Guid.NewGuid();
             var fractionalPurchase = Guid.NewGuid();
@@ -311,6 +351,7 @@ public sealed class MoltenGoldDeskSqlTester
             Assert.That(unbalanced, Is.Empty);
             store.SetStore(Guid.NewGuid(), "other");
             Assert.That(await db.Set<MoltenGoldTrade>().CountAsync(), Is.Zero);
+            Assert.That(await receipts.GetReceiptAsync(sale), Is.Null);
         }
         finally { await db.Database.EnsureDeletedAsync(); }
     }

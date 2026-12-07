@@ -236,7 +236,7 @@
                                         <th>وزن و عیار</th>
                                         <th>مبلغ معامله</th>
                                         <th>وضعیت مانده</th>
-                                        <th class="text-center">گردش</th>
+                                        <th class="text-center desk-actions-heading">عملیات</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -281,7 +281,7 @@
                                         <th>وزن و عیار</th>
                                         <th>مبلغ معامله</th>
                                         <th>وضعیت مانده</th>
-                                        <th class="text-center">گردش</th>
+                                        <th class="text-center desk-actions-heading">عملیات</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -338,10 +338,22 @@
                                                     }
                                                 </div>
                                             </td>
-                                            <td class="text-center">
-                                                <button type="button" class="desk-open-btn" aria-label="مشاهده گردش دفتر">
-                                                    <ShellIcon Name="forward" />
-                                                </button>
+                                            <td class="text-center desk-actions-cell" @onclick:stopPropagation="true">
+                                                <div class="desk-row-actions">
+                                                    <button type="button" class="desk-open-btn" title="مشاهده جزئیات" aria-label="مشاهده جزئیات معامله" @onclick="@(() => OpenTradeAsync(trade))">
+                                                        <ShellIcon Name="forward" />
+                                                    </button>
+                                                    <a class="desk-open-btn is-print" title="چاپ رسید" aria-label="چاپ رسید معامله" href="@ClientRoutes.Invoices.MoltenGoldReceipt.FormatRoute(new { id = trade.Id })"
+                                                       target="_blank" rel="noopener" data-invoice-print-popup data-enhance-nav="false">
+                                                        <ShellIcon Name="print" />
+                                                    </a>
+                                                    @if (CanCancel(trade))
+                                                    {
+                                                        <button type="button" class="desk-open-btn is-danger" title="ابطال معامله" aria-label="ابطال معامله" @onclick="@(() => OpenOperationAsync(trade, MoltenGoldOperation.Cancel))">
+                                                            <MudIcon Icon="@Icons.Material.Outlined.Cancel" Size="Size.Small" />
+                                                        </button>
+                                                    }
+                                                </div>
                                             </td>
                                         </tr>
                                     }

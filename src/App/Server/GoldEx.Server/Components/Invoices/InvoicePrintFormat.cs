@@ -14,6 +14,8 @@ internal static class InvoicePrintFormat
 
     public static string Number(decimal value) => Digits(value.ToString("#,##0.##########", Numbers));
 
+    public static string Fixed(decimal value, int decimals) => Digits(value.ToString($"N{decimals}", Numbers));
+
     public static string Weight(decimal value) => Digits(value.ToString("#,##0.###", Numbers));
 
     public static string Amount(decimal value, string? unit)

@@ -143,6 +143,11 @@
         </div>
     </DialogContent>
     <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Print"
+                   Href="@ClientRoutes.Invoices.MoltenGoldReceipt.FormatRoute(new { id = Trade.Id })"
+                   Target="_blank" rel="noopener" data-invoice-print-popup data-enhance-nav="false">
+            چاپ رسید
+        </MudButton>
         @if (Trade.Events.All(x => x.Kind == MoltenGoldTradeEventKind.Agreement ||
             (Trade.IsPaper && x.Kind == MoltenGoldTradeEventKind.Payment)))
         {

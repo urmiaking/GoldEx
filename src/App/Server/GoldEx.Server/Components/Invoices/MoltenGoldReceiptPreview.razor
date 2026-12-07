@@ -1,0 +1,192 @@
+@using GoldEx.Client.Components.Layouts.Components
+@using GoldEx.Server.Application.Reporting
+@using GoldEx.Shared.DTOs.Settings
+@using GoldEx.Shared.DTOs.MoltenGold
+@using GoldEx.Shared.Enums
+@using GoldEx.Shared.Routings
+@using static GoldEx.Server.Components.Invoices.InvoicePrintFormat
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@Title | GoldEx</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/css/reports/invoice-print.v2.css" />
+    <link rel="stylesheet" href="/css/reports/molten-gold-receipt.css" />
+    <script src="/js/invoice-print.js" defer></script>
+</head>
+<body class="receipt-page">
+    <div class="invoice-preview-scroll">
+        <nav class="print-toolbar receipt-toolbar" aria-label="ابزارهای چاپ">
+            <a href="@ClientRoutes.Invoices.MoltenGoldDesk" data-close-invoice><ShellIcon Name="close" /> بستن</a>
+            <div class="print-toolbar-actions">
+                <button type="button" data-print-invoice="mono" hidden><ShellIcon Name="print" /> چاپ سیاه‌وسفید</button>
+                <button type="button" data-print-invoice="color" hidden><ShellIcon Name="print" /> چاپ رنگی</button>
+            </div>
+        </nav>
+        <main class="invoice-sheet receipt-sheet">
+            <header class="receipt-header">
+                <div class="receipt-identity">
+                    <img src="@LogoUrl" width="58" height="58" alt="" />
+                    <div><strong class="receipt-store">@StoreName</strong>
+                        @if (!string.IsNullOrWhiteSpace(Setting?.PhoneNumber))
+                        { <p>تلفن: <bdi dir="ltr">@Digits(Setting.PhoneNumber)</bdi></p> }
+                        @if (!string.IsNullOrWhiteSpace(Setting?.Address))
+                        { <p>@Setting.Address</p> }
+                    </div>
+                </div>
+                <div class="receipt-heading">
+                    <small>دفتر آب‌شده · @(Receipt.IsPaper ? "کاغذی" : "فیزیکی")</small>
+                    <h1>@Title</h1>
+                    <span class="receipt-reference">کد پیگیری: <bdi dir="ltr">@Reference</bdi></span>
+                </div>
+            </header>
+            <div class="receipt-body">
+                <section class="receipt-party">
+                    <InvoicePrintCounterparty Role="طرف‌حساب" Party="@Receipt.Customer" />
+                    <dl class="receipt-dates">
+                        <div><dt>تاریخ ثبت معامله</dt><dd><bdi dir="ltr">@DateTimeText(Receipt.Date)</bdi></dd></div>
+                        <div><dt>تاریخ تهیه رسید</dt><dd><bdi dir="ltr">@DateTimeText(PreparedAt)</bdi></dd></div>
+                    </dl>
+                </section>
+                <section class="receipt-section">
+                    <h2>مشخصات معامله</h2>
+                    <dl class="receipt-metrics">
+                        <div><dt>وزن معامله</dt><dd><bdi dir="ltr">@Fixed(Receipt.Weight, 3)</bdi> گرم</dd></div>
+                        <div><dt>عیار</dt><dd><bdi dir="ltr">@Number(Receipt.Fineness)</bdi></dd></div>
+                        <div><dt>وزن معادل عیار ۷۵۰</dt><dd><bdi dir="ltr">@Fixed(Receipt.Weight * Receipt.Fineness / 750m, 3)</bdi> گرم</dd></div>
+                        <div><dt>نرخ ثبت‌شده (@(Receipt.RateBasis == MoltenGoldRateBasis.Gram ? "گرم" : "مثقال"))</dt><dd><bdi dir="ltr">@Fixed(Receipt.Rate, 0)</bdi> تومان</dd></div>
+                        <div><dt>نرخ هر گرم ۱۸ عیار</dt><dd><bdi dir="ltr">@Fixed(Receipt.GramRate, 0)</bdi> تومان</dd></div>
+                        <div><dt>کارمزد</dt><dd><bdi dir="ltr">@Fixed(Receipt.CommissionPercent, 2)</bdi>٪</dd></div>
+                        @if (!string.IsNullOrWhiteSpace(Receipt.AssayNumber))
+                        { <div><dt>انگ ری‌گیری</dt><dd><bdi>@Digits(Receipt.AssayNumber)</bdi></dd></div> }
+                    </dl>
+                </section>
+                <section class="receipt-section receipt-history">
+                    <h2>گردش عملیات معامله</h2>
+                    <table class="invoice-table receipt-table">
+                        <thead><tr><th scope="col">ردیف</th><th scope="col">شرح عملیات</th><th scope="col">تاریخ و ساعت</th><th scope="col">وزن (گرم)</th><th scope="col">مبلغ (تومان)</th></tr></thead>
+                        <tbody>
+                            @if (!Receipt.Events.Any(e => e.Kind == MoltenGoldTradeEventKind.Agreement))
+                            {
+                                <tr><td>۱</td><td>ثبت معامله اولیه</td><td><bdi dir="ltr">@DateTimeText(Receipt.Date)</bdi></td><td><bdi dir="ltr">@Fixed(Receipt.Weight, 3)</bdi></td><td>—</td></tr>
+                            }
+                            @{ var index = Receipt.Events.Any(e => e.Kind == MoltenGoldTradeEventKind.Agreement) ? 0 : 1; }
+                            @foreach (var entry in Receipt.Events)
+                            {
+                                <tr>
+                                    <td>@Number(++index)</td>
+                                    <td>@EventTitle(entry.Kind)
+                                        @if (entry.InvoiceNumber is { } number)
+                                        { <small>فاکتور @Number(number)</small> }
+                                        @if (entry.Kind != MoltenGoldTradeEventKind.GoldSettlement && !string.IsNullOrWhiteSpace(entry.Reference))
+                                        { <small>@Digits(entry.Reference)</small> }
+                                    </td>
+                                    <td><bdi dir="ltr">@DateTimeText(entry.Date)</bdi></td>
+                                    <td><bdi dir="ltr">@(entry.Kind == MoltenGoldTradeEventKind.Agreement ? Fixed(Receipt.Weight, 3) : entry.Weight == 0 ? "—" : Fixed(entry.Weight, 3))</bdi>
+                                        @if (entry.Kind == MoltenGoldTradeEventKind.GoldSettlement) { <small>عیار ۷۵۰</small> }
+                                    </td>
+                                    <td><bdi dir="ltr">@(entry.Amount == 0 ? "—" : Fixed(entry.Amount, 0))</bdi></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </section>
+                <section class="receipt-section receipt-summary">
+                    <h2>خلاصه و مانده همین معامله</h2>
+                    <dl>
+                        <div><dt>مبلغ کل معامله</dt><dd><bdi dir="ltr">@Fixed(Receipt.Total, 0)</bdi> تومان</dd></div>
+                        <div><dt>جمع @(IsSale ? "دریافت" : "پرداخت") مستقیم وجه</dt><dd><bdi dir="ltr">@Fixed(Receipt.Events.Where(e => e.Kind == MoltenGoldTradeEventKind.Payment).Sum(e => e.Amount), 0)</bdi> تومان</dd></div>
+                        <div><dt>مانده وجه</dt><dd><strong><bdi dir="ltr">@Fixed(Receipt.RemainingAmount, 0)</bdi> تومان</strong><small>@(Receipt.RemainingAmount == 0 ? "تسویه‌شده" : IsSale ? "بدهکار طرف‌حساب به فروشگاه" : "بدهکار فروشگاه به طرف‌حساب")</small></dd></div>
+                        <div><dt>مانده @(IsSale ? "تحویل" : "دریافت") طلا</dt><dd><strong><bdi dir="ltr">@Fixed(Receipt.RemainingWeight, 3)</bdi> گرم</strong><small>@(Receipt.IsPaper ? $"معادل عیار ۷۵۰: {Fixed(Receipt.RemainingGoldWeight, 3)} گرم" : $"عیار {Number(Receipt.Fineness)}")</small></dd></div>
+                    </dl>
+                </section>
+                <section class="receipt-section receipt-account-balances">
+                    <h2>وضعیت حساب مشتری</h2>
+                    <div class="receipt-account-grid">
+                        @foreach (var column in BalanceColumns)
+                        {
+                            var balances = Receipt.CustomerBalances.Where(b => column.Value(b) != 0).ToArray();
+                            <div class="receipt-account-panel @(column.IsFinal ? "is-final" : null)">
+                                <h3>@column.Title</h3>
+                                <small class="receipt-account-caption">@column.Caption</small>
+                                @if (balances.Length == 0)
+                                {
+                                    <div class="receipt-prior-empty">تسویه کامل</div>
+                                }
+                                else
+                                {
+                                    <dl>
+                                        @foreach (var balance in balances)
+                                        {
+                                            var value = column.Value(balance);
+                                            <div class="receipt-account-line">
+                                                <dt>@Digits(balance.Unit)</dt>
+                                                <dd><strong><bdi dir="auto">@BalanceAmount(value, balance)</bdi></strong><span>@(value > 0 ? "بدهکار" : "بستانکار")</span></dd>
+                                            </div>
+                                        }
+                                    </dl>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+                <section class="receipt-note">
+                    <p>این رسید، وضعیت ثبت معامله و عملیات مرتبط تا زمان تهیه رسید را نشان می‌دهد. ثبت توافق به‌تنهایی به معنای تحویل فیزیکی طلا یا دریافت وجه نیست. مانده وجه و طلای معامله فقط مربوط به همین سند است. مانده بعد از سند شامل مانده قبلی و اثر ثبت‌های همین معامله است؛ مانده جاری شامل تمام ثبت‌های حساب مشتری تا زمان تهیه رسید است.</p>
+                </section>
+                <div class="receipt-signatures"><div>مهر و امضای فروشگاه</div><div>نام و امضای طرف‌حساب</div></div>
+                <footer class="receipt-footer"><span dir="ltr" class="receipt-wordmark">GoldEx</span><span>شناسه یکتای سند: <bdi dir="ltr">@Receipt.Id.ToString("D")</bdi></span></footer>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
+
+@code {
+    [Parameter, EditorRequired] public MoltenGoldReceiptDocument Receipt { get; set; } = default!;
+    [Parameter] public GetSettingResponse? Setting { get; set; }
+    [Parameter, EditorRequired] public string LogoUrl { get; set; } = default!;
+    private DateTime PreparedAt { get; } = DateTime.Now;
+    private bool IsSale => Receipt.Side == InvoiceType.Sell;
+    private string Title => IsSale ? "رسید فروش آب‌شده" : "رسید خرید آب‌شده";
+    private string StoreName => string.IsNullOrWhiteSpace(Setting?.InstitutionName) ? "فروشگاه طلا و جواهر" : Setting.InstitutionName;
+    private string Reference => Receipt.Id.ToString("N")[^12..].ToUpperInvariant();
+    private static string DateTimeText(DateTime value) => $"{Date(DateOnly.FromDateTime(value))} · {Digits(value.ToString("HH:mm"))}";
+    private sealed record BalanceColumn(string Title, string Caption, Func<MoltenGoldReceiptBalance, decimal> Value, bool IsFinal = false);
+    private static readonly BalanceColumn[] BalanceColumns =
+    [
+        new("مانده قبلی مشتری", "پیش از ثبت معامله", b => b.Previous),
+        new("مانده بعد از سند", "با احتساب عملیات همین سند", b => b.AfterDocument),
+        new("مانده جاری مشتری", "کل حساب در زمان تهیه رسید", b => b.Final, true)
+    ];
+
+    private static string BalanceAmount(decimal value, MoltenGoldReceiptBalance balance)
+    {
+        var unit = balance.Unit.Trim();
+        var precision = balance.UnitType switch
+        {
+            UnitType.TMN or UnitType.IRR => 0,
+            UnitType.Gold18K or UnitType.Mesghal => 3,
+            null when unit is "تومان" or "ریال" => 0,
+            null when unit.Contains("گرم") || unit.Contains("مثقال") || unit == "آبشده نقدی" => 3,
+            _ => 2
+        };
+        var magnitude = Math.Abs(value);
+        if (magnitude != 0 && Math.Round(magnitude, precision) == 0)
+            return $"کمتر از {Fixed(precision == 0 ? 1m : precision == 2 ? .01m : .001m, precision)}";
+        return Fixed(magnitude, precision);
+    }
+
+    private string EventTitle(MoltenGoldTradeEventKind kind) => kind switch
+    {
+        MoltenGoldTradeEventKind.Agreement => "ثبت معامله اولیه",
+        MoltenGoldTradeEventKind.Payment => IsSale ? "دریافت وجه" : "پرداخت وجه",
+        MoltenGoldTradeEventKind.Delivery => IsSale ? "تحویل طلا" : "دریافت طلا",
+        MoltenGoldTradeEventKind.GoldSettlement => "تسویه طلایی (تهاتر)",
+        MoltenGoldTradeEventKind.Transfer => "حواله بین طرف‌حساب‌ها",
+        _ => "عملیات معامله"
+    };
+}
