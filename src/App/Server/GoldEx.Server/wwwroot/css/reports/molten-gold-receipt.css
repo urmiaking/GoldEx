@@ -5,10 +5,6 @@
 :root:has(body.receipt-page) { --sheet-width: 134mm; }
 .receipt-page .receipt-sheet { min-block-size: 197mm; }
 .receipt-page .invoice-header-tools { gap: 5px; }
-.receipt-page .invoice-reference { padding-inline: 5px; min-width: 0; }
-.receipt-page .invoice-reference h1 { white-space: normal; }
-.receipt-page .invoice-reference strong { font-size: .95em; letter-spacing: .015em; }
-.receipt-page .invoice-reference small { display: block; font-size: .78em; color: var(--gold-ink); }
 .receipt-page .invoice-store { font-size: 1.6rem; }
 .receipt-page .invoice-store-wordmark { max-width: 100%; }
 .receipt-page .invoice-header-details { align-items: center; }
@@ -46,7 +42,6 @@
 @media screen and (max-width: 600px) {
     .receipt-page .receipt-sheet { min-block-size: 0; }
     .receipt-page .invoice-store { font-size: 1.4rem; }
-    .receipt-page .invoice-reference strong { font-size: .78em; }
     .receipt-page .receipt-table { font-size: .78em; }
     .receipt-page .receipt-table :is(td,th) { padding: 4px 2px; }
     .receipt-table bdi { white-space: normal; overflow-wrap: anywhere; }

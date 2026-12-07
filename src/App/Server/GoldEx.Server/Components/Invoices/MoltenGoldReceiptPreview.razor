@@ -77,10 +77,6 @@
                     }
                 </div>
                 <div class="invoice-header-tools">
-                    <div class="invoice-reference">
-                        <h1>@Title</h1><small>@(Receipt.IsPaper ? "کاغذی" : "فیزیکی")</small>
-                        <strong><bdi dir="ltr">@Reference</bdi></strong>
-                    </div>
                     @if (ShareUrl is not null && QrImage is not null)
                     {
                         <a class="invoice-qr" href="@ShareUrl" target="_blank" rel="noopener noreferrer" aria-label="مشاهده آنلاین رسید و مانده جاری">
@@ -210,7 +206,6 @@
     private bool IsSale => Receipt.Side == InvoiceType.Sell;
     private string Title => IsSale ? "رسید فروش آب‌شده" : "رسید خرید آب‌شده";
     private string StoreName => string.IsNullOrWhiteSpace(Setting?.InstitutionName) ? "فروشگاه طلا و جواهر" : Setting.InstitutionName;
-    private string Reference => Receipt.Id.ToString("N")[^12..].ToUpperInvariant();
     private static string DateTimeText(DateTime value) => $"{Date(DateOnly.FromDateTime(value))} · {Digits(value.ToString("HH:mm"))}";
     private sealed record BalanceColumn(string Title, string Caption, Func<MoltenGoldReceiptBalance, decimal> Value, bool IsFinal = false);
     private static readonly BalanceColumn[] BalanceColumns =
