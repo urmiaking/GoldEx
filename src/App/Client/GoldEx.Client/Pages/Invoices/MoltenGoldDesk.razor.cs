@@ -217,6 +217,15 @@ public partial class MoltenGoldDesk
             [nameof(MoltenGoldTradeDetails.Trade)] = trade
         }, wide: true);
         if (await details.Result is not { Canceled: false, Data: MoltenGoldOperation operation }) return;
+        await OpenOperationAsync(trade, operation);
+    }
+
+    private static bool CanCancel(MoltenGoldTradeResponse trade) => trade.Events.All(x =>
+        x.Kind == MoltenGoldTradeEventKind.Agreement || (trade.IsPaper && x.Kind == MoltenGoldTradeEventKind.Payment));
+
+    private async Task OpenOperationAsync(MoltenGoldTradeResponse trade, MoltenGoldOperation operation)
+    {
+        if (operation == MoltenGoldOperation.Cancel && !CanCancel(trade)) return;
         var dialog = ResponsiveDialogs.Show<MoltenGoldOperationDialog>(OperationTitle(operation, trade.Side), new()
         {
             [nameof(MoltenGoldOperationDialog.Operation)] = operation,

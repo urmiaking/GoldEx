@@ -104,8 +104,29 @@
                         <div><dt>مانده @(IsSale ? "تحویل" : "دریافت") طلا</dt><dd><strong><bdi dir="ltr">@Number(Receipt.RemainingWeight)</bdi> گرم</strong><small>@(Receipt.IsPaper ? $"معادل عیار ۷۵۰: {Number(Receipt.RemainingGoldWeight)} گرم" : $"عیار {Number(Receipt.Fineness)}")</small></dd></div>
                     </dl>
                 </section>
+                <section class="receipt-section receipt-previous">
+                    <h2>مانده قبلی طرف‌حساب <small>پیش از ثبت این معامله</small></h2>
+                    @if (Receipt.PreviousBalances.Count == 0)
+                    {
+                        <div class="receipt-prior-empty">تسویه کامل</div>
+                    }
+                    else
+                    {
+                        <dl>
+                            @foreach (var balance in Receipt.PreviousBalances)
+                            {
+                                <div>
+                                    <dt>@Digits(balance.Unit)</dt>
+                                    <dd><strong><bdi dir="ltr">@Number(Math.Abs(balance.Amount))</bdi></strong>
+                                        <span>@(balance.Amount > 0 ? "بدهکار" : "بستانکار")</span>
+                                    </dd>
+                                </div>
+                            }
+                        </dl>
+                    }
+                </section>
                 <section class="receipt-note">
-                    <p>این رسید، وضعیت ثبت معامله و عملیات مرتبط تا زمان تهیه رسید را نشان می‌دهد. ثبت توافق به‌تنهایی به معنای تحویل فیزیکی طلا یا دریافت وجه نیست. مبالغ و وزن‌های مانده صرفاً مربوط به همین معامله‌اند و مانده کل حساب طرف‌حساب نیستند.</p>
+                    <p>این رسید، وضعیت ثبت معامله و عملیات مرتبط تا زمان تهیه رسید را نشان می‌دهد. ثبت توافق به‌تنهایی به معنای تحویل فیزیکی طلا یا دریافت وجه نیست. مانده وجه و طلای معامله فقط مربوط به همین سند است. مانده قبلی طرف‌حساب بر اساس گردش حساب پیش از ثبت معامله نمایش داده شده است.</p>
                 </section>
                 <div class="receipt-signatures"><div>مهر و امضای فروشگاه</div><div>نام و امضای طرف‌حساب</div></div>
                 <footer class="receipt-footer"><span dir="ltr" class="receipt-wordmark">GoldEx</span><span>شناسه یکتای سند: <bdi dir="ltr">@Receipt.Id.ToString("D")</bdi></span></footer>

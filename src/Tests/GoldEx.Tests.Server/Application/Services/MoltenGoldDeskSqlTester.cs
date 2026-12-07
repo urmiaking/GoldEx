@@ -230,6 +230,15 @@ public sealed class MoltenGoldDeskSqlTester
             Assert.That(initialReceipt.RemainingAmount, Is.EqualTo(252_500_000m));
             Assert.That(initialReceipt.RemainingGoldWeight, Is.EqualTo(10m));
             Assert.That(initialReceipt.Events.Single().Kind, Is.EqualTo(MoltenGoldTradeEventKind.Agreement));
+            Assert.That(initialReceipt.PreviousBalances, Is.Empty);
+            var subsequent = Guid.NewGuid();
+            await desk.CreateAsync(new(subsequent, InvoiceType.Sell, customer.Id.Value, null, 1, 750,
+                MoltenGoldRateBasis.Gram, 25_000_000, 0, null, 0, null, 0, null, IsPaper: true));
+            var subsequentReceipt = await receipts.GetReceiptAsync(subsequent);
+            Assert.That(subsequentReceipt!.PreviousBalances, Has.Count.EqualTo(2));
+            Assert.That(subsequentReceipt!.PreviousBalances.Single(x => x.PriceUnitId == money.Id).Amount, Is.EqualTo(252_500_000m));
+            Assert.That(subsequentReceipt.PreviousBalances.Single(x => x.PriceUnitId == gold.Id).Amount, Is.EqualTo(-10m));
+            await desk.CancelAsync(subsequent);
             Assert.That(await receipts.GetReceiptAsync(Guid.NewGuid()), Is.Null);
 
             var settlement = new SettleMoltenGold(Guid.NewGuid(), purchase, 3);
@@ -243,6 +252,7 @@ public sealed class MoltenGoldDeskSqlTester
             Assert.That(paidReceipt!.RemainingAmount, Is.EqualTo(202_500_000m));
             Assert.That(paidReceipt.RemainingGoldWeight, Is.EqualTo(7m));
             Assert.That(paidReceipt.Events.Count, Is.EqualTo(3));
+            Assert.That(paidReceipt.PreviousBalances, Is.Empty);
             await desk.TransferAsync(sale, new(Guid.NewGuid(), Guid.Empty, supplier.Id.Value, null, 100_000_000, null, purchase));
             var rows = await desk.GetListAsync(MoltenGoldTradeFilter.All, 0);
             Assert.That(rows.Single(x => x.Id == sale).RemainingAmount, Is.EqualTo(102_500_000m));

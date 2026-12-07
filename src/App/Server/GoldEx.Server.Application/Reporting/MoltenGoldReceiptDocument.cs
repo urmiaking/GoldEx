@@ -1,3 +1,4 @@
+using GoldEx.Server.Domain.PriceUnitAggregate;
 using GoldEx.Shared.DTOs.MoltenGold;
 using GoldEx.Shared.Enums;
 
@@ -7,4 +8,7 @@ public sealed record MoltenGoldReceiptDocument(Guid Id, InvoiceType Side, bool I
     InvoicePrintParty Customer, decimal Weight, decimal Fineness, MoltenGoldRateBasis RateBasis,
     decimal Rate, decimal GramRate, decimal CommissionPercent, string? AssayNumber,
     decimal Total, decimal RemainingAmount, decimal RemainingWeight, decimal RemainingGoldWeight,
-    IReadOnlyList<MoltenGoldTradeEventResponse> Events);
+    IReadOnlyList<MoltenGoldTradeEventResponse> Events, IReadOnlyList<MoltenGoldReceiptBalance> PreviousBalances);
+
+// Positive: customer owes store; negative: store owes customer.
+public sealed record MoltenGoldReceiptBalance(PriceUnitId PriceUnitId, string Unit, decimal Amount);
