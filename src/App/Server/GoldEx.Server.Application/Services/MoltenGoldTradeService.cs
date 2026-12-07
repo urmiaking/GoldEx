@@ -170,27 +170,39 @@ internal class MoltenGoldTradeService(
         var linkedInvoices = state.Events.Where(e => e.InvoiceId.HasValue).Select(e => e.InvoiceId!.Value).Distinct().ToArray();
         var linkedGroups = state.Events.Where(e => e.JournalGroupId.HasValue).Select(e => e.JournalGroupId!.Value).Distinct().ToArray();
         var linkedVouchers = state.Events.Where(e => e.VoucherId.HasValue).Select(e => e.VoucherId!.Value).Distinct().ToArray();
-        var previousQuery = journal.Get(new TransactionsByCustomerIdSpecification(trade.CustomerId)).AsNoTracking().Where(t => t.PostingDate < trade.CreatedAt &&
-            t.MoltenGoldTradeId != trade.Id && t.LedgerAccount != null &&
-            t.LedgerAccount.CustomerId == trade.CustomerId && t.LedgerAccount.PriceUnit != null);
-        if (linkedGroups.Length > 0)
-            previousQuery = previousQuery.Where(t => !linkedGroups.Contains(t.GroupId));
-        if (linkedInvoices.Length > 0)
-            previousQuery = previousQuery.Where(t =>
-                !(t.InvoiceId.HasValue && linkedInvoices.Contains(t.InvoiceId.Value)) &&
-                !(t.InvoicePayment != null && (linkedInvoices.Contains(t.InvoicePayment.InvoiceId) ||
-                    (t.InvoicePayment.TargetInvoiceId.HasValue && linkedInvoices.Contains(t.InvoicePayment.TargetInvoiceId.Value)))));
-        if (linkedVouchers.Length > 0)
-            previousQuery = previousQuery.Where(t => !(t.CustomerTransferVoucherId.HasValue &&
-                linkedVouchers.Contains(t.CustomerTransferVoucherId.Value)));
-        var previous = await previousQuery.GroupBy(t => new { t.LedgerAccount!.PriceUnit!.Id, t.LedgerAccount.PriceUnit.Title })
-            .Select(g => new MoltenGoldReceiptBalance(g.Key.Id, g.Key.Title,
-                g.Sum(t => t.TransactionType == TransactionType.Debit ? t.Amount : -t.Amount)))
+        var entries = journal.Get(new TransactionsByCustomerIdSpecification(trade.CustomerId)).AsNoTracking()
+            .Where(t => t.LedgerAccount != null && t.LedgerAccount.PriceUnit != null)
+            .Select(t => new
+            {
+                UnitId = t.LedgerAccount!.PriceUnit!.Id,
+                Unit = t.LedgerAccount.PriceUnit.Title,
+                t.LedgerAccount.PriceUnit.UnitType,
+                t.PostingDate,
+                Signed = t.TransactionType == TransactionType.Debit ? t.Amount : -t.Amount,
+                Linked = t.MoltenGoldTradeId == trade.Id ||
+                    (linkedGroups.Length > 0 && linkedGroups.Contains(t.GroupId)) ||
+                    (linkedInvoices.Length > 0 && (
+                        (t.InvoiceId.HasValue && linkedInvoices.Contains(t.InvoiceId.Value)) ||
+                        (t.InvoicePayment != null && (linkedInvoices.Contains(t.InvoicePayment.InvoiceId) ||
+                            (t.InvoicePayment.TargetInvoiceId.HasValue && linkedInvoices.Contains(t.InvoicePayment.TargetInvoiceId.Value)))))) ||
+                    (linkedVouchers.Length > 0 && t.CustomerTransferVoucherId.HasValue &&
+                        linkedVouchers.Contains(t.CustomerTransferVoucherId.Value))
+            });
+        // Previous excludes linked entries even if backdated.
+        // AfterDocument = previous + this document's linked postings.
+        // Final = all posted account entries, including unrelated later documents.
+        var balances = await entries.GroupBy(t => new { t.UnitId, t.Unit, t.UnitType })
+            .Select(g => new MoltenGoldReceiptBalance(g.Key.UnitId, g.Key.Unit, g.Key.UnitType,
+                g.Sum(t => !t.Linked && t.PostingDate < trade.CreatedAt ? t.Signed : 0m),
+                g.Sum(t => t.Linked || t.PostingDate < trade.CreatedAt ? t.Signed : 0m),
+                g.Sum(t => t.Signed)))
             .ToListAsync(cancellationToken);
         var receipt = new MoltenGoldReceiptDocument(trade.Id, trade.Side, trade.IsPaper, trade.CreatedAt,
             new InvoicePrintParty(trade.Customer.FullName, trade.Customer.PhoneNumber, trade.Customer.Address, trade.Customer.NationalId),
             trade.Weight, trade.Fineness, trade.RateBasis, trade.Rate, trade.GramRate, trade.CommissionPercent,
-            trade.AssayNumber, state.Total, Math.Max(state.Remaining, 0), trade.RemainingWeight, trade.RemainingGoldWeight, events, previous.Where(b => b.Amount != 0).OrderBy(b => b.Unit).ToArray());
+            trade.AssayNumber, state.Total, Math.Max(state.Remaining, 0), trade.RemainingWeight, trade.RemainingGoldWeight, events, balances.Where(b => b.Previous != 0 || b.AfterDocument != 0 || b.Final != 0)
+                .OrderBy(b => b.UnitType == UnitType.TMN ? 0 : b.UnitType == UnitType.Gold18K ? 1 : 2)
+                .ThenBy(b => b.Unit).ToArray());
         await transaction.CommitAsync(cancellationToken);
         return receipt;
     }

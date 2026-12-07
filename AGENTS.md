@@ -1292,3 +1292,5 @@ See docs/ai/DEMO.md for the enterprise demo registration, exact store and hostna
 
 ## Independent molten gold receipt (#293)
 - The authenticated server-rendered receipt route uses tenant-filtered trade state and existing ledger calculations, not a fabricated invoice. Keep print read-only, no shared QR, no access to cancelled or other-store trades. Reuse invoice popup, print controls and Persian formatting, with independent A4 print CSS. The displayed balances are trade-specific, never labelled as overall customer balances; normalized gold and original weight remain separate.
+
+- Molten gold receipt balances (#293): calculate previous (pre-agreement, excluding linked entries), after document (previous plus all linked entries), and final (all posted customer entries at print time) from the same signed ledger snapshot per price unit. Include reversals as signed entries. Format 0 decimals for TMN/IRR, 3 for gold weight and 2 for other currencies by UnitType; never round stored balances.

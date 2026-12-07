@@ -32,14 +32,27 @@
 .receipt-summary dl div:nth-child(n+3) { border-color: var(--gold); background: var(--soft-surface); }
 .receipt-summary dd { font-size: 15px; font-weight: 500; }
 .receipt-summary dd small { display: block; font-size: 10px; color: var(--muted); }
-.receipt-previous { break-inside: avoid; }
-.receipt-previous h2 small { font-size: .8em; color: var(--muted); font-weight: 400; margin-inline-start: 6px; }
-.receipt-previous dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
-.receipt-previous dl div, .receipt-prior-empty { border: 1px solid var(--rule); border-radius: 7px; padding: 8px 12px; }
-.receipt-previous dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; }
-.receipt-previous dd strong { font-size: 15px; font-weight: 500; }
-.receipt-previous dd span { color: var(--muted); font-size: .85em; }
-.receipt-prior-empty { color: var(--success); }
+.receipt-account-balances { break-inside: avoid; }
+.receipt-account-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.receipt-account-panel { border: 1px solid var(--rule); border-radius: 7px; padding: 9px 11px; min-width: 0; background: var(--panel-surface); }
+.receipt-account-panel h3 { font-size: 13px; font-weight: 600; margin: 0; color: var(--ink); }
+.receipt-account-caption { display: block; color: var(--muted); font-size: 10px; margin-bottom: 6px; }
+.receipt-account-panel.is-final { border-color: var(--gold); border-inline-start: 3px solid var(--gold); background: var(--soft-surface); }
+.receipt-account-line { border-top: 1px solid var(--rule); padding-block: 5px; }
+.receipt-account-line dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.receipt-account-line dd strong { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.receipt-account-line dd span { color: var(--muted); font-size: .85em; }
+.receipt-account-line bdi { unicode-bidi: isolate; overflow-wrap: anywhere; }
+.receipt-prior-empty { color: var(--success); padding-block: 7px; }
+@media screen and (max-width: 600px) {
+    .receipt-account-grid { grid-template-columns: 1fr; }
+    .receipt-account-line { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+}
+@media print {
+    .receipt-account-panel { padding: 2mm; }
+    .receipt-account-line dd strong { font-size: 10pt; }
+    html:not([data-invoice-print-mode="color"]) .receipt-account-panel { background: transparent; border-color: #aaa; }
+}
 .receipt-note { margin-top: 13px; color: var(--muted); font-size: 11px; border-inline-start: 2px solid var(--gold); padding: 4px 9px; }
 .receipt-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
 .receipt-signatures div { min-height: 76px; padding: 8px; border: 1px solid var(--rule); border-radius: 7px; text-align: center; color: var(--muted); font-size: 11px; }
