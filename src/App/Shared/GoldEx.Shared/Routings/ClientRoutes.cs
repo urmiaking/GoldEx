@@ -140,6 +140,7 @@ public static class ClientRoutes
         public const string List = $"{InvoicesPrefix}/list";
         public const string SetInvoice = $"{InvoicesPrefix}/set/{{id?}}";
         public const string MoltenGoldDesk = $"{InvoicesPrefix}/molten-gold";
+        public const string MoltenGoldReceipt = $"{MoltenGoldDesk}/receipt/{{id:guid}}";
         public const string Create = $"{InvoicesPrefix}/create";
         public const string LegacyViewer = $"{InvoicesPrefix}/viewer/{{number:long}}/{{invoiceType}}";
         public const string PrintPreview = $"{InvoicesPrefix}/print/{{id:guid}}";

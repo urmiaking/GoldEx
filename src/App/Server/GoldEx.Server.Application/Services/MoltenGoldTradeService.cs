@@ -5,6 +5,7 @@ using GoldEx.Sdk.Common.DependencyInjections;
 using GoldEx.Sdk.Common.Exceptions;
 using GoldEx.Sdk.Server.Application.Exceptions;
 using GoldEx.Server.Application.Services.Abstractions;
+using GoldEx.Server.Application.Reporting;
 using GoldEx.Server.Domain.CustomerAggregate;
 using GoldEx.Server.Domain.FinancialAccountAggregate;
 using GoldEx.Server.Domain.InvoiceAggregate;
@@ -52,7 +53,7 @@ internal class MoltenGoldTradeService(
     IServerLedgerAccountService customerLedgers,
     ITransactionRepository journal,
     ISettingService settings,
-    IStoreContext storeContext) : IMoltenGoldTradeService
+    IStoreContext storeContext) : IMoltenGoldTradeService, IMoltenGoldReceiptService
 {
     public async Task<MoltenGoldDeskSettings> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
@@ -144,6 +145,31 @@ internal class MoltenGoldTradeService(
             offset += batch.Count;
         }
         return result;
+    }
+
+    public async Task<MoltenGoldReceiptDocument?> GetReceiptAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        RequireStore();
+        // A single consistent read: do not combine a pre-settlement trade with post-settlement events.
+        await using var transaction = await trades.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var trade = await trades.Query.AsNoTracking().Include(x => x.Customer)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsCancelled, cancellationToken);
+        if (trade is null)
+            return null;
+
+        var state = await LoadStateAsync(trade, cancellationToken);
+        var events = state.Events.Select(x =>
+        {
+            var invoice = x.InvoiceId.HasValue ? state.Invoices.GetValueOrDefault(x.InvoiceId.Value) : null;
+            return new MoltenGoldTradeEventResponse(x.Kind, x.CreatedAt, x.Amount, x.Weight,
+                x.InvoiceId?.Value, invoice?.InvoiceNumber, invoice?.TotalUnpaidAmount ?? 0, x.Reference);
+        }).ToList();
+        var receipt = new MoltenGoldReceiptDocument(trade.Id, trade.Side, trade.IsPaper, trade.CreatedAt,
+            new InvoicePrintParty(trade.Customer.FullName, trade.Customer.PhoneNumber, trade.Customer.Address, trade.Customer.NationalId),
+            trade.Weight, trade.Fineness, trade.RateBasis, trade.Rate, trade.GramRate, trade.CommissionPercent,
+            trade.AssayNumber, state.Total, Math.Max(state.Remaining, 0), trade.RemainingWeight, trade.RemainingGoldWeight, events);
+        await transaction.CommitAsync(cancellationToken);
+        return receipt;
     }
 
     public async Task CreateAsync(CreateMoltenGoldTrade request, CancellationToken cancellationToken = default)
