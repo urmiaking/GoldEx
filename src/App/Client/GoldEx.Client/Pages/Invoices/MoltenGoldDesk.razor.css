@@ -42,7 +42,7 @@
     align-items: start;
 }
 .desk-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.desk-grid ::deep .desk-panel {
+.desk-grid .desk-panel {
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -412,12 +412,6 @@
 .desk-row-actions .is-print:hover { border-color: var(--mud-palette-info); color: var(--mud-palette-info); background: color-mix(in srgb, var(--mud-palette-info) 10%, var(--mud-palette-surface)); }
 .desk-row-actions .is-danger:hover { border-color: var(--mud-palette-error); color: var(--mud-palette-error); background: color-mix(in srgb, var(--mud-palette-error) 10%, var(--mud-palette-surface)); }
 .desk-row-actions .desk-open-btn:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
-@media (max-width: 600px) {
-    .desk-table .desk-actions-heading, .desk-table .desk-actions-cell { position: sticky; inset-inline-end: 0; z-index: 1; background: var(--mud-palette-surface); border-inline-start: 1px solid var(--mud-palette-lines-default); padding-inline: 6px; }
-    .desk-table .desk-actions-heading { background: var(--mud-palette-background-gray); }
-    .desk-row-actions { flex-direction: column; min-width: 36px; gap: 4px; }
-    .desk-row-actions .desk-open-btn { width: 34px; height: 34px; }
-}
 
 .desk-empty {
     display: grid;
@@ -449,8 +443,11 @@
 /* Responsive Breakpoints */
 @media (max-width: 1199px) {
     .desk-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .desk-mobile-switch { display: grid; }
-    .desk-hide-on-mobile { display: none !important; }
+    .desk-mobile-switch { display: grid; margin-block-end: 16px; }
+    /* Native scoped sections, so CSS isolation cannot leak the inactive form into the ledger. */
+    .desk-side { display: contents; }
+    .desk-grid .desk-hide-on-mobile { display: none !important; }
+    .desk-grid .desk-tab-panel:not(.desk-hide-on-mobile) { animation: desk-arrive .18s ease-out both; }
 }
 @media (max-width: 600px) {
     .desk-heading { flex-direction: column; align-items: stretch; }
@@ -458,11 +455,11 @@
     .desk-immediate { grid-template-columns: 1fr; }
 }
 @media (max-width: 420px) {
-    .desk-grid ::deep .desk-panel { padding: 12px; }
+    .desk-grid .desk-panel { padding: 12px; }
     .desk-segments ::deep .mud-button { font-size: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .desk-heading, .desk-grid ::deep .desk-panel, .desk-enter { animation: none; }
+    .desk-heading, .desk-grid .desk-panel, .desk-grid .desk-tab-panel:not(.desk-hide-on-mobile), .desk-enter { animation: none; }
     .desk-segments ::deep .mud-button { transition: none; }
 }
 
@@ -539,4 +536,51 @@
 @media(prefers-reduced-motion:reduce) {
     .desk-expand, .desk-expand.is-open { transition: none; transform: none; }
     .desk-options-toggle ::deep .gex-shell-icon { transition: none; }
+}
+
+/* Mobile ledger cards use the same breakpoint as the invoice directory.
+   Both layouts consume the same filtered page; neither introduces a separate request. */
+.desk-mobile-list { display: none; }
+@media (max-width: 959.98px) {
+    .desk-table-wrapper { display: none; }
+    .desk-mobile-list { display: grid; gap: 10px; min-width: 0; }
+    .desk-grid .desk-ledger { display: flex; flex-direction: column; gap: 16px; padding: 0; background: transparent; border: 0; border-radius: 0; }
+    .desk-ledger-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .desk-search-bar { min-width: 0; width: 100%; }
+    .desk-filters { margin: 0; }
+    .desk-mobile-list { margin: 0; }
+    .desk-trade-card {
+        min-width: 0; overflow: hidden; border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 12px; background: var(--mud-palette-surface);
+        box-shadow: 0 3px 12px rgba(10,30,40,.045);
+    }
+    .desk-trade-card.is-buy { border-inline-start: 3px solid color-mix(in srgb,var(--mud-palette-success) 55%,var(--mud-palette-lines-default)); }
+    .desk-trade-card.is-sell { border-inline-start: 3px solid color-mix(in srgb,var(--mud-palette-error) 55%,var(--mud-palette-lines-default)); }
+    .desk-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 12px; border-bottom: 1px solid var(--mud-palette-lines-default); }
+    .desk-card-identity { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+    .desk-card-identity .desk-name { font-size: .88rem; }
+    .desk-card-tags { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex-shrink: 0; }
+    .desk-card-tags :is(.desk-side-pill,.desk-paper-pill) { padding: 4px 7px; font-size: .72rem; border-radius: 6px; }
+    .desk-card-metrics { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 10px; padding: 11px 12px; margin: 0; }
+    .desk-card-metrics > div { display: grid; gap: 5px; min-width: 0; align-content: start; }
+    .desk-card-metrics dt, .desk-card-balance-list dt { font-size: .73rem; color: var(--mud-palette-text-secondary); }
+    .desk-card-metrics dd { display: grid; gap: 2px; margin: 0; min-width: 0; }
+    .desk-card-metrics strong { font-size: .86rem; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .desk-card-metrics strong small { font-size: .71rem; font-weight: 400; }
+    .desk-card-balance { margin: 0 12px 11px; padding: 8px 10px; border-radius: 8px; background: var(--mud-palette-background-gray); }
+    .desk-card-balance-list { display: grid; gap: 5px; margin: 0; }
+    .desk-card-balance-list > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 9px; min-width: 0; }
+    .desk-card-balance-list dd { margin: 0; font-size: .79rem; font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .desk-card-balance-list .is-money { color: var(--mud-palette-error); }
+    .desk-card-balance-list .is-gold { color: var(--mud-palette-warning); }
+    .desk-card-balance .desk-settled-text { min-height: 22px; }
+    .desk-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--mud-palette-lines-default); }
+    .desk-card-details { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 3px 0; border: 0; background: transparent; color: var(--mud-palette-primary); font: inherit; font-size: .78rem; font-weight: 500; cursor: pointer; }
+    .desk-card-details ::deep .gex-shell-icon { width: 16px; height: 16px; }
+    .desk-card-details:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+    .desk-card-footer .desk-row-actions { min-width: 0; gap: 6px; }
+    .desk-card-footer .desk-open-btn { width: 40px; height: 40px; border-radius: var(--gex-icon-control-radius, 8px); }
+    .desk-card-footer .desk-open-btn ::deep .gex-shell-icon { width: 18px; height: 18px; }
+    .desk-mobile-loading ::deep .mud-skeleton { border-radius: 5px; max-width: 100%; }
+    .desk-mobile-loading .desk-card-metrics { min-height: 67px; }
 }

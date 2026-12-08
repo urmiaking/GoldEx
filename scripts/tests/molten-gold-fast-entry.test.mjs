@@ -59,3 +59,34 @@ test("selected immediate payments remain visible when collapsed", () => {
     assert.match(viewModel, /if \(_immediatePayment is not null\)/);
     assert.match(viewModel, /if \(_immediateDelivery is not null\)/);
 });
+
+ test("mobile ledger renders cards and card-shaped loading on the invoice directory breakpoint", () => {
+    const css = readFileSync(base + "MoltenGoldDesk.razor.css", "utf8");
+    assert.match(css, /@media\s*\(max-width:\s*959\.98px\)\s*\{\s*\.desk-table-wrapper\s*\{\s*display:\s*none/);
+    assert.match(markup, /desk-mobile-list desk-mobile-loading/);
+    const mobile = markup.slice(markup.indexOf('class="desk-mobile-list desk-enter"'));
+    assert.match(mobile, /@foreach \(var trade in FilteredRows\)/);
+    for (const field of ["CustomerName", "Date", "Weight", "Fineness", "Total", "RemainingAmount", "RemainingWeight"]) {
+        assert.ok(mobile.includes("trade." + field), field);
+    }
+    assert.match(mobile, /trade\.RemainingAmount <= 0 && trade\.RemainingWeight <= 0/);
+    assert.match(mobile, /OpenTradeAsync\(trade\)/);
+    assert.match(mobile, /MoltenGoldReceipt\.FormatRoute/);
+    assert.match(mobile, /data-invoice-print-popup/);
+    assert.match(mobile, /@if \(CanCancel\(trade\)\)/);
+    assert.match(mobile, /OpenOperationAsync\(trade, MoltenGoldOperation.Cancel\)/);
+    assert.match(markup, /ChangePageAsync\(30\)/);
+    assert.match(css, /\.desk-mobile-list \{ display: none; \}/);
+});
+
+ test("mobile tabs hide native inactive panels and keep ledger spacing independent of MudPaper", () => {
+    const css = readFileSync(base + "MoltenGoldDesk.razor.css", "utf8");
+    assert.match(markup, /<section id="desk-entry-panel" class="@\(\$"desk-panel desk-entry desk-tab-panel \{\(_mobileTab == 0 \? "" : "desk-hide-on-mobile"\)\}"\)"/);
+    assert.match(markup, /<section id="desk-ledger-panel" class="@\(\$"desk-panel desk-ledger desk-tab-panel \{\(_mobileTab == 1 \? "" : "desk-hide-on-mobile"\)\}"\)"/);
+    assert.match(markup, /desk-account-panel desk-enter \{\(_mobileTab == 0 \? "" : "desk-hide-on-mobile"\)/);
+    assert.match(markup, /aria-pressed="@\(_mobileTab == 1\)" aria-controls="desk-ledger-panel"/);
+    assert.match(css, /\.desk-grid \.desk-hide-on-mobile \{ display: none !important; \}/);
+    assert.match(css, /\.desk-side \{ display: contents; \}/);
+    assert.match(css, /\.desk-grid \.desk-ledger \{ display: flex; flex-direction: column; gap: 16px/);
+    assert.match(css, /\.desk-ledger-header \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: 12px/);
+});
