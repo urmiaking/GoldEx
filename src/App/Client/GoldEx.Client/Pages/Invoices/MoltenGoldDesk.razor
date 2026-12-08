@@ -254,6 +254,25 @@
                                 </tbody>
                             </table>
                         </div>
+                        <div class="desk-mobile-list desk-mobile-loading" aria-busy="true" aria-label="در حال دریافت معاملات">
+                            @for (var i = 0; i < 4; i++)
+                            {
+                                <article class="desk-trade-card" aria-hidden="true">
+                                    <header class="desk-card-head">
+                                        <div class="desk-card-identity"><MudSkeleton Width="120px" Height="15px" Animation="Animation.Wave" /><MudSkeleton Width="100px" Height="11px" Animation="Animation.Wave" /></div>
+                                        <MudSkeleton Width="54px" Height="23px" Animation="Animation.Wave" />
+                                    </header>
+                                    <div class="desk-card-metrics">
+                                        @for (var j = 0; j < 2; j++)
+                                        {
+                                            <div><MudSkeleton Width="52%" Height="11px" Animation="Animation.Wave" /><MudSkeleton Width="86%" Height="15px" Animation="Animation.Wave" /></div>
+                                        }
+                                    </div>
+                                    <div class="desk-card-balance"><MudSkeleton Width="75%" Height="14px" Animation="Animation.Wave" /></div>
+                                    <footer class="desk-card-footer"><MudSkeleton Width="85px" Height="16px" Animation="Animation.Wave" /><MudSkeleton Width="82px" Height="36px" Animation="Animation.Wave" /></footer>
+                                </article>
+                            }
+                        </div>
                     }
                     else if (_settings is null)
                     {
@@ -359,6 +378,66 @@
                                     }
                                 </tbody>
                             </table>
+                        </div>
+                        <div class="desk-mobile-list desk-enter" @key="(_filter, _skip, _searchText, true)">
+                            @foreach (var trade in FilteredRows)
+                            {
+                                <article @key="trade.Id" class="desk-trade-card @(trade.Side == InvoiceType.Purchase ? "is-buy" : "is-sell")">
+                                    <header class="desk-card-head">
+                                        <div class="desk-card-identity">
+                                            <strong class="desk-name">@trade.CustomerName</strong>
+                                            <time class="desk-date-text">@DateText(trade.Date)</time>
+                                        </div>
+                                        <div class="desk-card-tags">
+                                            <span class="desk-side-pill @(trade.Side == InvoiceType.Purchase ? "is-buy" : "is-sell")">@(trade.Side == InvoiceType.Purchase ? "خرید" : "فروش")</span>
+                                            @if (trade.IsPaper)
+                                            {
+                                                <span class="desk-paper-pill">کاغذی</span>
+                                            }
+                                        </div>
+                                    </header>
+                                    <dl class="desk-card-metrics">
+                                        <div>
+                                            <dt>وزن معامله</dt>
+                                            <dd><strong><bdi>@trade.Weight.ToString("#,##0.000")</bdi> <small>گرم</small></strong><small class="desk-fineness">عیار @trade.Fineness.ToString("0.###")</small></dd>
+                                        </div>
+                                        <div>
+                                            <dt>مبلغ معامله</dt>
+                                            <dd><strong><bdi>@trade.Total.ToString("#,##0")</bdi> <small>تومان</small></strong></dd>
+                                        </div>
+                                    </dl>
+                                    <div class="desk-card-balance">
+                                        @if (trade.RemainingAmount <= 0 && trade.RemainingWeight <= 0)
+                                        {
+                                            <span class="desk-settled-text"><ShellIcon Name="check" /> تسویه کامل</span>
+                                        }
+                                        else
+                                        {
+                                            <dl class="desk-card-balance-list">
+                                                @if (trade.RemainingAmount > 0)
+                                                {
+                                                    <div><dt>مانده وجه</dt><dd class="is-money"><bdi>@trade.RemainingAmount.ToString("#,##0")</bdi> تومان</dd></div>
+                                                }
+                                                @if (trade.RemainingWeight > 0)
+                                                {
+                                                    <div><dt>مانده طلا</dt><dd class="is-gold"><bdi>@trade.RemainingWeight.ToString("#,##0.000")</bdi> گرم</dd></div>
+                                                }
+                                            </dl>
+                                        }
+                                    </div>
+                                    <footer class="desk-card-footer">
+                                        <button type="button" class="desk-card-details" @onclick="@(() => OpenTradeAsync(trade))"><ShellIcon Name="forward" /> مشاهده جزئیات</button>
+                                        <div class="desk-row-actions">
+                                            <a class="desk-open-btn is-print" title="چاپ رسید" aria-label="چاپ رسید معامله" href="@ClientRoutes.Invoices.MoltenGoldReceipt.FormatRoute(new { id = trade.Id })"
+                                               target="_blank" rel="noopener" data-invoice-print-popup data-enhance-nav="false"><ShellIcon Name="print" /></a>
+                                            @if (CanCancel(trade))
+                                            {
+                                                <button type="button" class="desk-open-btn is-danger" title="ابطال معامله" aria-label="ابطال معامله" @onclick="@(() => OpenOperationAsync(trade, MoltenGoldOperation.Cancel))"><MudIcon Icon="@Icons.Material.Outlined.Cancel" Size="Size.Small" /></button>
+                                            }
+                                        </div>
+                                    </footer>
+                                </article>
+                            }
                         </div>
                     }
                     <div class="desk-pagination">

@@ -1302,3 +1302,5 @@ See docs/ai/DEMO.md for the enterprise demo registration, exact store and hostna
 
 ### GoldEx Mini Pro access
 - Free: gold calculator, price board, currency conversion. Pro: trade-in, coin bubble, assay, DCA, reverse calculator, invoices and history. Pro is authorized by the existing Karats or Administrators role, not merely login. Use MiniProAccess for both routes and local stores; preserve stored invoices on logout. Show locked destinations and minimal login with an official website link; do not treat a client-side role as a tamper-proof offline license or automate trial grants.
+
+- Molten gold desk (#298): below 960px render native mobile trade cards and matching card skeletons using the same FilteredRows/page and existing receipt/detail/cancel actions; keep the desktop table and shared filters/pagination unchanged. Mobile cards display gram amounts to 3 decimals and Toman with grouping and no decimals; never alter ledger values.
