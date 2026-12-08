@@ -1,17 +1,22 @@
+using Microsoft.AspNetCore.Components.Authorization;
+using GoldEx.Calculator.Shared;
 using Blazored.LocalStorage;
 using GoldEx.Client.Components.Constants;
 using GoldEx.Client.Components.Calculator.ViewModels;
 
 namespace GoldEx.Calculator.Client.Services;
 
-public sealed class QuickInvoiceBasketStore(ILocalStorageService localStorage)
+public sealed class QuickInvoiceBasketStore(ILocalStorageService localStorage, AuthenticationStateProvider auth)
 {
     private const int MaxItems = 50;
 
     public event EventHandler? Changed;
 
+    private async Task<bool> HasProAsync() => MiniProAccess.HasAccess((await auth.GetAuthenticationStateAsync()).User);
+
     public async Task<List<QuickInvoicePayload>> GetItemsAsync()
     {
+        if (!await HasProAsync()) return [];
         try
         {
             return await localStorage.GetItemAsync<List<QuickInvoicePayload>>(LocalStorageKeys.QuickInvoiceBasket)
@@ -28,6 +33,7 @@ public sealed class QuickInvoiceBasketStore(ILocalStorageService localStorage)
 
     public async Task AddAsync(QuickInvoicePayload item)
     {
+        if (!await HasProAsync()) return;
         var items = await GetItemsAsync();
 
         if (items.Count >= MaxItems)
@@ -49,6 +55,7 @@ public sealed class QuickInvoiceBasketStore(ILocalStorageService localStorage)
 
     public async Task RemoveAtAsync(int index)
     {
+        if (!await HasProAsync()) return;
         var items = await GetItemsAsync();
 
         if (index < 0 || index >= items.Count)
@@ -70,6 +77,7 @@ public sealed class QuickInvoiceBasketStore(ILocalStorageService localStorage)
 
     public async Task ClearAsync()
     {
+        if (!await HasProAsync()) return;
         try
         {
             await localStorage.RemoveItemAsync(LocalStorageKeys.QuickInvoiceBasket);

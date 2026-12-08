@@ -1,17 +1,22 @@
+using Microsoft.AspNetCore.Components.Authorization;
+using GoldEx.Calculator.Shared;
 using Blazored.LocalStorage;
 using GoldEx.Calculator.Client.ViewModels;
 
 namespace GoldEx.Calculator.Client.Services;
 
-public class CalculationHistoryStore(ILocalStorageService localStorage)
+public class CalculationHistoryStore(ILocalStorageService localStorage, AuthenticationStateProvider auth)
 {
     private const string StorageKey = "GoldEx_Calc_History";
     private const int MaxItems = 15;
 
     public event EventHandler? Changed;
 
+    private async Task<bool> HasProAsync() => MiniProAccess.HasAccess((await auth.GetAuthenticationStateAsync()).User);
+
     public async Task<List<CalculationHistoryItem>> GetAllAsync()
     {
+        if (!await HasProAsync()) return [];
         try
         {
             return await localStorage.GetItemAsync<List<CalculationHistoryItem>>(StorageKey) ?? [];
@@ -24,6 +29,7 @@ public class CalculationHistoryStore(ILocalStorageService localStorage)
 
     public async Task AddAsync(CalculationHistoryItem item)
     {
+        if (!await HasProAsync()) return;
         try
         {
             var list = await GetAllAsync();
@@ -45,6 +51,7 @@ public class CalculationHistoryStore(ILocalStorageService localStorage)
 
     public async Task ClearAsync()
     {
+        if (!await HasProAsync()) return;
         try
         {
             await localStorage.RemoveItemAsync(StorageKey);

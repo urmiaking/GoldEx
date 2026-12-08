@@ -16,12 +16,12 @@
                 }
                 @if (!_isLoggedIn)
                 {
-                    <a class="mini-action" href="@AccountRoutes.Login"><ShellIcon Name="user" /><span>ورود به حساب</span></a>
+                    <a class="mini-action" href="@MiniProAccess.LoginUrl(Navigation.ToBaseRelativePath(Navigation.Uri))" data-enhance-nav="false"><ShellIcon Name="user" /><span>ورود / فعال‌سازی Pro</span></a>
                 }
             </div>
         }
     </Actions>
     <ChildContent>
-        <SimpleCalculator Elevation="0" EnableQuickInvoice="true" OnAddToInvoice="HandleAddToInvoiceAsync" />
+        <SimpleCalculator Elevation="0" EnableQuickInvoice="_isLoggedIn" OnAddToInvoice="HandleAddToInvoiceAsync" />
     </ChildContent>
 </CalculatorWorkspace>

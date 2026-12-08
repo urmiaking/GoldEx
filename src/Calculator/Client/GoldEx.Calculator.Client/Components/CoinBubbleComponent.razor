@@ -10,9 +10,9 @@
             <button type="button" class="mini-action mini-section-action" @onclick="LoadLiveRatesAsync"><ShellIcon Name="refresh" /><span>به‌روزرسانی نرخ‌ها</span></button>
         </header>
         <div class="mini-fields">
-            <MudNumericField T="decimal"
-                @bind-Value="_model.OuncePriceUsd"
-                Label="انس جهانی طلا (دلار)"
+            <MudNumericField T="decimal?"
+                @bind-Value="_model.OuncePriceUsdInput"
+                Label="اونس جهانی طلا"
                 Immediate="true"
                 Format="#,##0.##"
                 HideSpinButtons="true"
@@ -21,9 +21,9 @@
                 Adornment="Adornment.End"
                 AdornmentText="دلار"
                 dir="ltr" />
-            <MudNumericField T="decimal"
-                @bind-Value="_model.UsdRateToman"
-                Label="نرخ دلار آزاد (تومان)"
+            <MudNumericField T="decimal?"
+                @bind-Value="_model.UsdRateTomanInput"
+                Label="نرخ دلار آزاد"
                 Format="#,##0.##"
                 Immediate="true"
                 HideSpinButtons="true"
@@ -40,15 +40,16 @@
             var intrinsic = coin.CalculateIntrinsicValue(_model.OuncePriceUsd, _model.UsdRateToman);
             var bubbleAmount = coin.GetBubbleAmount(_model.OuncePriceUsd, _model.UsdRateToman);
             var bubblePct = coin.GetBubblePercent(_model.OuncePriceUsd, _model.UsdRateToman);
+            var ready = intrinsic > 0 && coin.MarketPrice > 0;
             <article class="mini-surface mini-coin" @key="coin">
                 <header class="mini-section-header">
                     <span class="mini-section-icon"><ShellIcon Name="coin" /></span>
                     <h2>@coin.Title</h2>
-                    <span class="mini-pill @(bubblePct > 0 ? "mini-negative" : "mini-positive")">حباب <bdi>@bubblePct.ToString("+0.0;-0.0;0.0")%</bdi></span>
+                    <span class="mini-pill @(bubblePct > 0 ? "mini-negative" : "mini-positive")">حباب <bdi>@(ready ? bubblePct.ToString("+0.0;-0.0;0.0") + "%" : "—")</bdi></span>
                 </header>
-                <p class="mini-result-note">وزن <bdi>@coin.WeightGrams.ToString("0.###")</bdi> گرم · عیار <bdi>@coin.Fineness</bdi></p>
-                <MudNumericField T="decimal"
-                    @bind-Value="coin.MarketPrice"
+
+                <MudNumericField T="decimal?"
+                    @bind-Value="coin.MarketPriceInput"
                     Label="قیمت بازار سکه"
                     Format="#,##0.##"
                     Immediate="true"
@@ -60,10 +61,10 @@
                     dir="ltr"
                     Class="mb-3" />
                 <dl class="mini-metrics">
-                    <div><dt>ارزش ذاتی سکه</dt><dd><bdi>@intrinsic.ToString("N0")</bdi> تومان</dd></div>
-                    <div class="mini-metric-total"><dt>مبلغ حباب</dt><dd class="@(bubbleAmount > 0 ? "mini-negative" : "mini-positive")"><bdi>@bubbleAmount.ToString("+#,##0;-#,##0;0")</bdi> تومان</dd></div>
+                    <div><dt>ارزش ذاتی سکه</dt><dd><bdi>@(intrinsic > 0 ? intrinsic.ToString("N0") : "—")</bdi> تومان</dd></div>
+                    <div class="mini-metric-total"><dt>مبلغ حباب</dt><dd class="@(bubbleAmount > 0 ? "mini-negative" : "mini-positive")"><bdi>@(ready ? bubbleAmount.ToString("+#,##0;-#,##0;0") : "—")</bdi> تومان</dd></div>
                 </dl>
-                <button type="button" class="mini-action" @onclick="() => SaveCoinToHistoryAsync(coin, intrinsic, bubbleAmount, bubblePct)"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
+                <button type="button" class="mini-action" disabled="@(!ready)" @onclick="() => SaveCoinToHistoryAsync(coin, intrinsic, bubbleAmount, bubblePct)"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
             </article>
         }
     </div>

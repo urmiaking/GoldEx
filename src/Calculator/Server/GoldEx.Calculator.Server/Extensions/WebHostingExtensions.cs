@@ -89,6 +89,8 @@ public static class WebHostingExtensions
         });
 
         app.UseRouting();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseAntiforgery();
         app.UseSession();
         app.MapStaticAssets();

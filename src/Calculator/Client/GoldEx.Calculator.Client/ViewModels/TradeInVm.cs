@@ -6,23 +6,27 @@ namespace GoldEx.Calculator.Client.ViewModels;
 public sealed class TradeInVm
 {
     // طلای کهنه دریافتی از مشتری
-    public decimal UsedWeight { get; set; } = 1m;
+    public decimal UsedWeight { get; set; }
+    public decimal? UsedWeightInput { get => UsedWeight == 0m ? null : UsedWeight; set => UsedWeight = value ?? 0m; }
     public decimal UsedFineness { get; set; } = 750m;
     public decimal UsedFinenessDeduction { get; set; } = 15m;
     public decimal UsedGramPrice { get; set; }
+    public decimal? UsedGramPriceInput { get => UsedGramPrice == 0m ? null : UsedGramPrice; set => UsedGramPrice = value ?? 0m; }
 
-    public string? UsedItemName { get; set; } = "طلای کهنه تعویضی";
+    public string? UsedItemName { get; set; }
 
     // طلای نو خریداری شده
-    public decimal NewWeight { get; set; } = 1m;
+    public decimal NewWeight { get; set; }
+    public decimal? NewWeightInput { get => NewWeight == 0m ? null : NewWeight; set => NewWeight = value ?? 0m; }
     public decimal NewFineness { get; set; } = 750m;
     public decimal NewGramPrice { get; set; }
+    public decimal? NewGramPriceInput { get => NewGramPrice == 0m ? null : NewGramPrice; set => NewGramPrice = value ?? 0m; }
     public WageType? NewWageType { get; set; } = WageType.Percent;
-    public decimal? NewWage { get; set; } = 12m;
+    public decimal? NewWage { get; set; }
     public decimal NewProfitPercent { get; set; } = 7m;
     public decimal NewTaxPercent { get; set; } = 10m;
     public decimal? NewExtraCosts { get; set; }
-    public string? NewItemName { get; set; } = "طلای نو (تعویض)";
+    public string? NewItemName { get; set; }
 
     // محاسبات تحلیلی
     public decimal UsedEquivalent750Weight =>

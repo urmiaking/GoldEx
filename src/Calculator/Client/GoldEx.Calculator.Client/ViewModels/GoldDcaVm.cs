@@ -5,25 +5,30 @@ public sealed class DcaPurchaseItem
     public string Id { get; init; } = Guid.NewGuid().ToString("N")[..6];
     public string Title { get; set; } = "پله خرید";
     public DateTime Date { get; set; } = DateTime.Today;
-    public decimal WeightGrams { get; set; } = 5m;
-    public decimal BuyGramPrice { get; set; } = 4500000m;
+    public decimal WeightGrams { get; set; }
+    public decimal? WeightGramsInput { get => WeightGrams == 0m ? null : WeightGrams; set => WeightGrams = value ?? 0m; }
+    public decimal BuyGramPrice { get; set; }
+    public decimal? BuyGramPriceInput { get => BuyGramPrice == 0m ? null : BuyGramPrice; set => BuyGramPrice = value ?? 0m; }
 
-    public decimal TotalCost => WeightGrams * BuyGramPrice;
+    public bool IsComplete => WeightGrams > 0m && BuyGramPrice > 0m;
+    public decimal TotalCost => IsComplete ? WeightGrams * BuyGramPrice : 0m;
 }
 
 public sealed class GoldDcaVm
 {
-    public decimal LiveGramPrice { get; set; } = 5200000m;
-    public decimal SalesFeePercent { get; set; } = 1.5m; // درصد تخمینی کسر کارمزد/سود موقع فروش
+    public decimal LiveGramPrice { get; set; }
+    public decimal? LiveGramPriceInput { get => LiveGramPrice == 0m ? null : LiveGramPrice; set => LiveGramPrice = value ?? 0m; }
+    public decimal SalesFeePercent { get; set; }
+    public decimal? SalesFeePercentInput { get => SalesFeePercent == 0m ? null : SalesFeePercent; set => SalesFeePercent = value ?? 0m; } // درصد تخمینی کسر کارمزد/سود موقع فروش
 
     public List<DcaPurchaseItem> Purchases { get; set; } =
     [
-        new() { Title = "پله اول (فروردین)", WeightGrams = 10m, BuyGramPrice = 4200000m },
-        new() { Title = "پله دوم (خرداد)", WeightGrams = 15m, BuyGramPrice = 4650000m },
-        new() { Title = "پله سوم (مرداد)", WeightGrams = 8.5m, BuyGramPrice = 4900000m }
+        new()
     ];
 
-    public decimal TotalWeight => Purchases.Sum(x => x.WeightGrams);
+    public bool IsReady => Purchases.All(x => x.IsComplete);
+    public bool MarketReady => IsReady && LiveGramPrice > 0m;
+    public decimal TotalWeight => Purchases.Where(x => x.IsComplete).Sum(x => x.WeightGrams);
 
     public decimal TotalInvested => Purchases.Sum(x => x.TotalCost);
 

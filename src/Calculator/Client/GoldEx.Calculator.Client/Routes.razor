@@ -1,11 +1,11 @@
-﻿@using MainLayout = GoldEx.Calculator.Client.Layout.MainLayout
+@using MainLayout = GoldEx.Calculator.Client.Layout.MainLayout
 @using NavigationContext = Microsoft.AspNetCore.Components.Routing.NavigationContext
 
 <Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="[typeof(BaseLayout).Assembly]" OnNavigateAsync="OnNavigateAsync">
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
             <NotAuthorized>
-                <RedirectToLogin />
+                <MiniProGate />
             </NotAuthorized>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />

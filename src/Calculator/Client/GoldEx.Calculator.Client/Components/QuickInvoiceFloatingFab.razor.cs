@@ -46,9 +46,9 @@ public partial class QuickInvoiceFloatingFab : IAsyncDisposable
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 
-        if (authState.User.Identity?.IsAuthenticated is false)
+        if (!GoldEx.Calculator.Shared.MiniProAccess.HasAccess(authState.User))
         {
-            Snackbar.Add("لطفاً جهت صدور فاکتور وارد حساب کاربری خود شوید", Severity.Info);
+            Snackbar.Add("برای صدور فاکتور نسخه حرفه‌ای را فعال کنید", Severity.Info);
             await Task.Delay(1500);
             Navigation.NavigateTo(ClientRoutes.Accounts.Login, forceLoad: true);
             return;

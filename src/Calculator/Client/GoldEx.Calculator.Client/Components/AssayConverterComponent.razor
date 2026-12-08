@@ -11,9 +11,9 @@
                     <h2 id="mini-single-assay-title">مشخصات قطعه</h2>
                 </header>
                 <div class="mini-fields mini-fields--three">
-                    <MudNumericField T="decimal"
-                        @bind-Value="_model.InputWeight"
-                        Label="وزن واقعی قطعه (گرم)"
+                    <MudNumericField T="decimal?"
+                        @bind-Value="_model.InputWeightInput"
+                        Label="وزن"
                         Format="0.###"
                         Immediate="true"
                         HideSpinButtons="true"
@@ -22,37 +22,37 @@
                         Adornment="Adornment.End"
                         AdornmentText="گرم"
                         dir="ltr" />
-                    <MudNumericField T="decimal"
-                        @bind-Value="_model.InputFineness"
-                        Label="عیار واقعی قطعه"
+                    <MudNumericField T="decimal?"
+                        @bind-Value="_model.InputFinenessInput"
+                        Label="عیار"
                         Format="0.###"
                         Immediate="true"
                         HideSpinButtons="true"
                         Variant="Variant.Outlined"
                         Margin="Margin.Dense"
-                        HelperText="مثال: ۷۳۵، ۷۴۰، ۷۰۵ یا ۸۷۵"
+
                         dir="ltr" />
                     <MudNumericField T="decimal"
                         @bind-Value="_model.TargetFineness"
-                        Label="عیار هدف (مبنا)"
+                        Label="عیار مبنا"
                         Format="0.###"
                         Immediate="true"
                         HideSpinButtons="true"
                         Variant="Variant.Outlined"
                         Margin="Margin.Dense"
-                        HelperText="پیش‌فرض ۷۵۰ (۱۸ عیار)"
+
                         dir="ltr" />
                 </div>
                 <div class="mini-result mini-result--action">
                     <div>
                         <p class="mini-result-note">وزن معادل در عیار <bdi>@_model.TargetFineness.ToString("0.###")</bdi></p>
-                        <p class="mini-result-value"><bdi>@_model.ConvertedWeight.ToString("0.###")</bdi> <small>گرم</small></p>
+                        <p class="mini-result-value"><bdi>@(_model.SingleReady ? _model.ConvertedWeight.ToString("0.###") : "—")</bdi> <small>گرم</small></p>
                     </div>
-                    <button type="button" class="mini-action" @onclick="SaveSingleToHistoryAsync"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
+                    <button type="button" class="mini-action" disabled="@(!_model.SingleReady)" @onclick="SaveSingleToHistoryAsync"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
                 </div>
                 <dl class="mini-metrics">
-                    <div><dt>معادل عیار ۷۵۰</dt><dd><bdi>@_model.Equivalent750Weight.ToString("0.###")</bdi> گرم</dd></div>
-                    <div><dt>طلای خالص</dt><dd><bdi>@_model.PureGoldWeight.ToString("0.###")</bdi> گرم</dd></div>
+                    <div><dt>معادل عیار ۷۵۰</dt><dd><bdi>@(_model.SingleReady ? _model.Equivalent750Weight.ToString("0.###") : "—")</bdi> گرم</dd></div>
+                    <div><dt>طلای خالص</dt><dd><bdi>@(_model.SingleReady ? _model.PureGoldWeight.ToString("0.###") : "—")</bdi> گرم</dd></div>
                 </dl>
             </section>
         </MudTabPanel>
@@ -71,20 +71,16 @@
                         <div class="mini-entry" @key="item">
                             <header class="mini-entry-header">
                                 <h3>قطعه @(index + 1)</h3>
-                                <span class="mini-result-note">معادل ۷۵۰ · <bdi>@item.Equivalent750Weight.ToString("0.###")</bdi> گرم</span>
+                                <span class="mini-result-note">معادل ۷۵۰ · <bdi>@(item.IsComplete ? item.Equivalent750Weight.ToString("0.###") : "—")</bdi> گرم</span>
                                 @if (_model.BatchItems.Count > 1)
                                 {
                                     <button type="button" class="mini-action mini-danger-action" aria-label="@($"حذف قطعه {index + 1}")" @onclick="() => RemoveBatchItem(index)"><ShellIcon Name="trash" /></button>
                                 }
                             </header>
-                            <div class="mini-fields mini-fields--three">
-                                <MudTextField @bind-Value="item.Title"
-                                    Label="عنوان قطعه"
-                                    Variant="Variant.Outlined"
-                                    Margin="Margin.Dense" />
-                                <MudNumericField T="decimal"
-                                    @bind-Value="item.Weight"
-                                    Label="وزن (گرم)"
+                            <div class="mini-fields">
+                                <MudNumericField T="decimal?"
+                                    @bind-Value="item.WeightInput"
+                                    Label="وزن"
                                     Format="0.###"
                                     Immediate="true"
                                     HideSpinButtons="true"
@@ -93,8 +89,8 @@
                                     Adornment="Adornment.End"
                                     AdornmentText="گرم"
                                     dir="ltr" />
-                                <MudNumericField T="decimal"
-                                    @bind-Value="item.Fineness"
+                                <MudNumericField T="decimal?"
+                                    @bind-Value="item.FinenessInput"
                                     Label="عیار"
                                     Format="0.###"
                                     Immediate="true"
@@ -109,14 +105,14 @@
                 <div class="mini-result mini-result--action">
                     <div>
                         <p class="mini-result-note">عیار میانگین مخلوط</p>
-                        <p class="mini-result-value"><bdi>@_model.BatchAverageFineness.ToString("0.#")</bdi></p>
+                        <p class="mini-result-value"><bdi>@(_model.BatchReady ? _model.BatchAverageFineness.ToString("0.#") : "—")</bdi></p>
                     </div>
-                    <button type="button" class="mini-action" @onclick="SaveBatchToHistoryAsync"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
+                    <button type="button" class="mini-action" disabled="@(!_model.BatchReady)" @onclick="SaveBatchToHistoryAsync"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
                 </div>
                 <dl class="mini-metrics">
-                    <div><dt>وزن کل قطعات</dt><dd><bdi>@_model.BatchTotalWeight.ToString("0.###")</bdi> گرم</dd></div>
-                    <div><dt>وزن طلای خالص</dt><dd><bdi>@_model.BatchTotalPureGold.ToString("0.###")</bdi> گرم</dd></div>
-                    <div><dt>وزن معادل عیار ۷۵۰</dt><dd><bdi>@_model.BatchTotal750Weight.ToString("0.###")</bdi> گرم</dd></div>
+                    <div><dt>وزن کل قطعات</dt><dd><bdi>@(_model.BatchReady ? _model.BatchTotalWeight.ToString("0.###") : "—")</bdi> گرم</dd></div>
+                    <div><dt>وزن طلای خالص</dt><dd><bdi>@(_model.BatchReady ? _model.BatchTotalPureGold.ToString("0.###") : "—")</bdi> گرم</dd></div>
+                    <div><dt>وزن معادل عیار ۷۵۰</dt><dd><bdi>@(_model.BatchReady ? _model.BatchTotal750Weight.ToString("0.###") : "—")</bdi> گرم</dd></div>
                 </dl>
             </section>
         </MudTabPanel>

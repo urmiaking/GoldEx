@@ -23,7 +23,7 @@ public partial class Simple
 
     protected override async Task OnInitializedAsync()
     {
-        _isLoggedIn = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
+        _isLoggedIn = GoldEx.Calculator.Shared.MiniProAccess.HasAccess((await AuthenticationStateProvider.GetAuthenticationStateAsync()).User);
 
         await base.OnInitializedAsync();
     }
@@ -78,6 +78,7 @@ public partial class Simple
 
     private async Task HandleAddToInvoiceAsync(QuickInvoicePayload payload)
     {
+        if (!GoldEx.Calculator.Shared.MiniProAccess.HasAccess((await AuthenticationStateProvider.GetAuthenticationStateAsync()).User)) return;
         await BasketStore.AddAsync(payload);
         _basketCount = await BasketStore.GetCountAsync();
 

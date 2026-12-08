@@ -1296,3 +1296,9 @@ See docs/ai/DEMO.md for the enterprise demo registration, exact store and hostna
 - Molten gold receipt balances (#293): calculate previous (pre-agreement, excluding linked entries), after document (previous plus all linked entries), and final (all posted customer entries at print time) from the same signed ledger snapshot per price unit. Include reversals as signed entries. Format 0 decimals for TMN/IRR, 3 for gold weight and 2 for other currencies by UnitType; never round stored balances.
 
 - Molten gold receipts (#295) reuse invoice-print.v2.css, the invoice theme/color picker and letterhead, with portrait A5 overrides. Public receipt links use a distinct persisted Data Protection purpose, bind store and trade IDs, resolve the active store before tenant-filtered receipt reads, reject cancelled/missing/demo documents, and use the same uncached live account snapshot as private print. Public receipt route stays under the existing shared invoice prefix; no raw GUID lookup. Anyone possessing the QR can read that receipt and its current customer balances.
+
+### GoldEx Mini tool inputs
+- Start assay batch and DCA with one blank row; additions are blank. Keep genuine live rates and explicit calculation conventions, never use fictional price/weight samples as actual inputs. Show units once (adornment), omit redundant item-title fields, and keep standard coin specs internal. Incomplete data must not be presented or saved as a completed calculation.
+
+### GoldEx Mini Pro access
+- Free: gold calculator, price board, currency conversion. Pro: trade-in, coin bubble, assay, DCA, reverse calculator, invoices and history. Pro is authorized by the existing Karats or Administrators role, not merely login. Use MiniProAccess for both routes and local stores; preserve stored invoices on logout. Show locked destinations and minimal login with an official website link; do not treat a client-side role as a tamper-proof offline license or automate trial grants.

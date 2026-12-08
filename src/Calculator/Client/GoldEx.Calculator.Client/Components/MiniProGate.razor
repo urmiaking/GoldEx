@@ -1,0 +1,13 @@
+@inject NavigationManager Navigation
+
+<section class="mini-surface mini-pro-gate" aria-labelledby="mini-pro-title">
+    <span class="mini-pro-gate-icon"><MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Large" /></span>
+    <h1 id="mini-pro-title">ویژه نسخه حرفه‌ای</h1>
+    <p class="mini-result-note">برای استفاده از ابزارهای تخصصی گلدکس مینی، نسخه حرفه‌ای را فعال کنید.</p>
+    <AuthorizeView>
+        <NotAuthorized>
+            <a class="mini-action mini-action--primary" href="@MiniProAccess.LoginUrl(Navigation.ToBaseRelativePath(Navigation.Uri))" data-enhance-nav="false">ورود به حساب</a>
+        </NotAuthorized>
+    </AuthorizeView>
+    <a class="mini-action" href="@MiniProAccess.PurchaseUrl" target="_blank" rel="noopener noreferrer">دریافت لایسنس <ShellIcon Name="external-link" /></a>
+</section>

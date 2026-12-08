@@ -11,13 +11,9 @@
                 <h2 id="mini-used-title">طلای کهنهٔ دریافتی</h2>
             </header>
             <div class="mini-fields">
-                <MudTextField @bind-Value="_model.UsedItemName"
-                    Label="عنوان طلای کهنه"
-                    Variant="Variant.Outlined"
-                    Margin="Margin.Dense" />
-                <MudNumericField T="decimal"
-                    @bind-Value="_model.UsedGramPrice"
-                    Label="نرخ هر گرم طلای ۱۸"
+                <MudNumericField T="decimal?"
+                    @bind-Value="_model.UsedGramPriceInput"
+                    Label="نرخ طلای ۱۸ عیار"
                     Format="#,##0.##"
                     Immediate="true"
                     HideSpinButtons="true"
@@ -26,9 +22,9 @@
                     Adornment="Adornment.End"
                     AdornmentText="@_currencyTitle"
                     dir="ltr" />
-                <MudNumericField T="decimal"
-                    @bind-Value="_model.UsedWeight"
-                    Label="وزن طلای کهنه (گرم)"
+                <MudNumericField T="decimal?"
+                    @bind-Value="_model.UsedWeightInput"
+                    Label="وزن"
                     Format="0.###"
                     Immediate="true"
                     HideSpinButtons="true"
@@ -39,7 +35,7 @@
                     dir="ltr" />
                 <MudNumericField T="decimal"
                     @bind-Value="_model.UsedFineness"
-                    Label="عیار طلا"
+                    Label="عیار"
                     Immediate="true"
                     Format="0.###"
                     HideSpinButtons="true"
@@ -68,13 +64,9 @@
                 <h2 id="mini-new-title">طلای نو فروخته‌شده</h2>
             </header>
             <div class="mini-fields">
-                <MudTextField @bind-Value="_model.NewItemName"
-                    Label="عنوان طلای نو"
-                    Variant="Variant.Outlined"
-                    Margin="Margin.Dense" />
-                <MudNumericField T="decimal"
-                    @bind-Value="_model.NewGramPrice"
-                    Label="نرخ هر گرم طلای ۱۸"
+                <MudNumericField T="decimal?"
+                    @bind-Value="_model.NewGramPriceInput"
+                    Label="نرخ طلای ۱۸ عیار"
                     Format="#,##0.##"
                     Immediate="true"
                     HideSpinButtons="true"
@@ -83,9 +75,9 @@
                     Adornment="Adornment.End"
                     AdornmentText="@_currencyTitle"
                     dir="ltr" />
-                <MudNumericField T="decimal"
-                    @bind-Value="_model.NewWeight"
-                    Label="وزن طلای نو (گرم)"
+                <MudNumericField T="decimal?"
+                    @bind-Value="_model.NewWeightInput"
+                    Label="وزن"
                     Format="0.###"
                     Immediate="true"
                     HideSpinButtons="true"
@@ -96,7 +88,7 @@
                     dir="ltr" />
                 <MudNumericField T="decimal"
                     @bind-Value="_model.NewFineness"
-                    Label="عیار طلا"
+                    Label="عیار"
                     Format="0.###"
                     Immediate="true"
                     HideSpinButtons="true"
@@ -109,12 +101,14 @@
                                Variant="Variant.Outlined"
                                Margin="Margin.Dense"
                                Dense="true">
-                        <MudSelectItem Value="@((WageType?)WageType.Percent)">درصدی (%)</MudSelectItem>
-                        <MudSelectItem Value="@((WageType?)WageType.Fixed)">مبلغ ثابت (تومان)</MudSelectItem>
+                        <MudSelectItem Value="@((WageType?)WageType.Percent)">درصدی</MudSelectItem>
+                        <MudSelectItem Value="@((WageType?)WageType.Fixed)">مبلغ ثابت</MudSelectItem>
                     </MudSelect>
                 <MudNumericField T="decimal?"
                     @bind-Value="_model.NewWage"
                     Label="اجرت ساخت"
+                    Adornment="Adornment.End"
+                    AdornmentText="@(_model.NewWageType == WageType.Percent ? "%" : _currencyTitle)"
                     Format="0.###"
                     Immediate="true"
                     HideSpinButtons="true"
@@ -123,7 +117,7 @@
                     dir="ltr" />
                 <MudNumericField T="decimal"
                     @bind-Value="_model.NewProfitPercent"
-                    Label="درصد سود طلافروش"
+                    Label="سود طلافروش"
                     Format="0.###"
                     Immediate="true"
                     HideSpinButtons="true"
@@ -134,7 +128,7 @@
                     dir="ltr" />
                 <MudNumericField T="decimal"
                     @bind-Value="_model.NewTaxPercent"
-                    Label="درصد مالیات ارزش افزوده"
+                    Label="مالیات"
                     Format="0.###"
                     Immediate="true"
                     HideSpinButtons="true"
@@ -156,7 +150,7 @@
             <p class="mini-result-value"><bdi>@Math.Abs(_model.NetDifference).ToString("N0")</bdi> <small>@_currencyTitle</small></p>
             <p class="mini-result-note">اختلاف وزن <bdi>@(_model.NetWeightDifference.ToString("+0.###;-0.###;0"))</bdi> گرم</p>
         </div>
-        <button type="button" class="mini-action mini-action--primary" @onclick="AddTradeInToBasketAsync">
+        <button type="button" class="mini-action mini-action--primary" disabled="@(_model.NewTotalValue <= 0 && _model.UsedTotalValue <= 0)" @onclick="AddTradeInToBasketAsync">
             <ShellIcon Name="plus" /><span>افزودن به فاکتور</span>
         </button>
     </section>

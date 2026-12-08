@@ -16,6 +16,7 @@ public sealed class CoinItemModel
     public decimal WeightGrams { get; init; }
     public decimal Fineness { get; init; } = 900m;
     public decimal MarketPrice { get; set; }
+    public decimal? MarketPriceInput { get => MarketPrice == 0m ? null : MarketPrice; set => MarketPrice = value ?? 0m; }
     public decimal MintFee { get; init; } = 7000m; // حق ضرب مصوب بانک مرکزی (تومان)
 
     public decimal CalculateIntrinsicValue(decimal ounceUsd, decimal usdRate)
@@ -46,7 +47,9 @@ public sealed class CoinItemModel
 public sealed class CoinBubbleVm
 {
     public decimal OuncePriceUsd { get; set; }
+    public decimal? OuncePriceUsdInput { get => OuncePriceUsd == 0m ? null : OuncePriceUsd; set => OuncePriceUsd = value ?? 0m; }
     public decimal UsdRateToman { get; set; }
+    public decimal? UsdRateTomanInput { get => UsdRateToman == 0m ? null : UsdRateToman; set => UsdRateToman = value ?? 0m; }
 
     public List<CoinItemModel> Coins { get; set; } =
     [
