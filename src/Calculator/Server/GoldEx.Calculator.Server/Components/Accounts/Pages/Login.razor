@@ -12,7 +12,7 @@
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
 <h1>ورود به گلدکس مینی</h1>
-<p class="mini-result-note">برای دسترسی به فاکتورها وارد حساب خود شوید.</p>
+<p class="mini-result-note">برای استفاده از امکانات حرفه‌ای وارد حساب خود شوید.</p>
 
 <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
     <DataAnnotationsValidator />
@@ -52,6 +52,7 @@
     </MudGrid>
 </EditForm>
 
+<p class="mini-license-link">حساب حرفه‌ای ندارید؟ <a href="@GoldEx.Calculator.Shared.MiniProAccess.PurchaseUrl" target="_blank" rel="noopener noreferrer">دریافت لایسنس</a></p>
 <a class="mini-action mini-back-link" href="@ClientRoutes.Home.Index">بازگشت به محاسبه‌گر</a>
 
 @code {
@@ -99,7 +100,7 @@
             }
         }
 
-        var result = await SignInManager.PasswordSignInAsync(Input.Username, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+        var result = await SignInManager.PasswordSignInAsync(Input.Username, Input.Password, Input.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
@@ -114,9 +115,7 @@
             }
 
             var roles = await SignInManager.UserManager.GetRolesAsync(user);
-            var allowedRoles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { BuiltinRoles.Karats, BuiltinRoles.Administrators };
-            var onlyAllowedRoles = roles.Count > 0 && roles.All(r => allowedRoles.Contains(r));
-            if (!onlyAllowedRoles)
+            if (!GoldEx.Calculator.Shared.MiniProAccess.HasEligibleRole(roles))
             {
                 failedAttempts++;
                 HttpContext.Session.SetInt32("FailedLoginCount", failedAttempts);
@@ -128,7 +127,11 @@
             // reset failed attempts
             HttpContext.Session.SetInt32("FailedLoginCount", 0);
             Logger.LogInformation($"User '{Input.Username}' logged in at {DateTime.Now}");
-            RedirectManager.RedirectTo(ReturnUrl);
+            var target = ReturnUrl ?? "";
+            if (target.StartsWith("//") || target.StartsWith("\\") || target.Contains('\\') ||
+                Uri.TryCreate(target, UriKind.Absolute, out _))
+                target = "";
+            RedirectManager.RedirectTo(target);
         }
         else
         {

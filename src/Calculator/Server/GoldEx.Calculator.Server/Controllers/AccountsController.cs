@@ -1,4 +1,4 @@
-﻿using GoldEx.Calculator.Server.Models;
+using GoldEx.Calculator.Server.Models;
 using GoldEx.Sdk.Server.Api;
 using GoldEx.Sdk.Server.Domain.Entities.Identity;
 using GoldEx.Shared.Routings;
@@ -29,8 +29,15 @@ public class AccountsController(SignInManager<AppUser> signInManager) : ApiContr
             model.RememberMe,
             lockoutOnFailure: true);
 
-        return result.Succeeded
-            ? Results.Ok()
-            : Results.Forbid();
+        if (!result.Succeeded) return Results.Forbid();
+
+        var user = await signInManager.UserManager.FindByNameAsync(model.Username);
+        if (user is null || !GoldEx.Calculator.Shared.MiniProAccess.HasEligibleRole(await signInManager.UserManager.GetRolesAsync(user)))
+        {
+            await signInManager.SignOutAsync();
+            return Results.Forbid();
+        }
+
+        return Results.Ok();
     }
 }

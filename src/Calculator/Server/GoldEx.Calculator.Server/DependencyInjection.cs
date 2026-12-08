@@ -145,6 +145,8 @@ public static class DependencyInjection
                 config.ExpireTimeSpan = TimeSpan.FromDays(90);
                 config.SlidingExpiration = true;
                 config.Cookie.Name = "KaratAuthCookie";
+                config.LoginPath = "/Account/Login";
+                config.AccessDeniedPath = "/Account/Login";
 
                 var defaultEvents = config.Events;
 

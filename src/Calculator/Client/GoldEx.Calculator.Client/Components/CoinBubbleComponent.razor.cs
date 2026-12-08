@@ -50,11 +50,8 @@ public partial class CoinBubbleComponent : IAsyncDisposable
 
             if (goldOunce != null && TryParseDecimal(goldOunce.Value, out var ounceVal) && ounceVal > 0)
             {
-                _model.OuncePriceUsd = NormalizeOuncePrice(ounceVal);
-            }
-            else if (_model.OuncePriceUsd == 0)
-            {
-                _model.OuncePriceUsd = 2735m;
+                var normalized = NormalizeOuncePrice(ounceVal);
+                if (normalized > 0) _model.OuncePriceUsd = normalized;
             }
 
             // ۲. دریافت نرخ دلار آزاد (تومان)
@@ -65,10 +62,6 @@ public partial class CoinBubbleComponent : IAsyncDisposable
             if (usd != null && TryParseDecimal(usd.Value, out var usdVal) && usdVal > 0)
             {
                 _model.UsdRateToman = NormalizeUsdRate(usdVal);
-            }
-            else if (_model.UsdRateToman == 0)
-            {
-                _model.UsdRateToman = 94500m;
             }
 
             // ۳. دریافت داینامیک قیمت انواع سکه از دیتای زنده API (قیمت‌ها در GetListAsync از قبل بر حسب تومان هستند)
@@ -82,7 +75,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
                 Title = "تمام سکه امامی (طرح جدید)",
                 WeightGrams = 8.133m,
                 Fineness = 900m,
-                MarketPrice = emamiPrice > 0 ? emamiPrice : 54200000m
+                MarketPrice = emamiPrice
             });
 
             // سکه بهار آزادی (طرح قدیم)
@@ -93,7 +86,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
                 Title = "تمام سکه بهار آزادی (طرح قدیم)",
                 WeightGrams = 8.133m,
                 Fineness = 900m,
-                MarketPrice = baharPrice > 0 ? baharPrice : 51300000m
+                MarketPrice = baharPrice
             });
 
             // نیم سکه بهار آزادی
@@ -104,7 +97,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
                 Title = "نیم سکه بهار آزادی",
                 WeightGrams = 4.066m,
                 Fineness = 900m,
-                MarketPrice = nimPrice > 0 ? nimPrice : 28100000m
+                MarketPrice = nimPrice
             });
 
             // ربع سکه بهار آزادی
@@ -115,7 +108,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
                 Title = "ربع سکه بهار آزادی",
                 WeightGrams = 2.033m,
                 Fineness = 900m,
-                MarketPrice = robPrice > 0 ? robPrice : 18200000m
+                MarketPrice = robPrice
             });
 
             // سکه یک گرمی بانک مرکزی
@@ -126,10 +119,14 @@ public partial class CoinBubbleComponent : IAsyncDisposable
                 Title = "سکه یک گرمی (بانک مرکزی)",
                 WeightGrams = 1.000m,
                 Fineness = 900m,
-                MarketPrice = geramiPrice > 0 ? geramiPrice : 8500000m
+                MarketPrice = geramiPrice
             });
 
-            _model.Coins = matchedCoins;
+            foreach (var coin in _model.Coins)
+            {
+                var match = matchedCoins.FirstOrDefault(x => x.Type == coin.Type);
+                if (match?.MarketPrice > 0) coin.MarketPrice = match.MarketPrice;
+            }
             StateHasChanged();
         }
         catch
@@ -171,7 +168,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
         if (rawVal <= 0) return 0;
         if (rawVal > 100_000)
         {
-            return 2735m;
+            return 0m;
         }
         return rawVal;
     }
@@ -189,6 +186,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
 
     private async Task SaveCoinToHistoryAsync(CoinItemModel coin, decimal intrinsic, decimal bubbleAmount, decimal bubblePct)
     {
+        if (intrinsic <= 0 || coin.MarketPrice <= 0) return;
         await HistoryStore.AddAsync(new CalculationHistoryItem
         {
             Title = $"حباب {coin.Title}",

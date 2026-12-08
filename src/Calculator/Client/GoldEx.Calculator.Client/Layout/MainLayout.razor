@@ -33,11 +33,11 @@
                 }
             </div>
         </main>
-        <QuickInvoiceFloatingFab />
+        <AuthorizeView Roles="@MiniProAccess.Roles"><QuickInvoiceFloatingFab /></AuthorizeView>
     </div>
     <CalculatorMobileNav />
     <PalettePicker />
-    <CalculationHistoryDrawer @ref="_history" />
+    <AuthorizeView Roles="@MiniProAccess.Roles"><CalculationHistoryDrawer @ref="_history" /></AuthorizeView>
 </div>
 
 @code {
@@ -49,7 +49,12 @@
     protected override void OnInitialized() => Navigation.LocationChanged += LocationChanged;
 
     private Task CloseDrawerAsync() => _navigation?.CloseAsync() ?? Task.CompletedTask;
-    private Task OpenHistoryAsync() => _history?.OpenAsync() ?? Task.CompletedTask;
+    private Task OpenHistoryAsync()
+    {
+        if (_history is not null) return _history.OpenAsync();
+        Navigation.NavigateTo(MiniProAccess.LoginUrl(Navigation.ToBaseRelativePath(Navigation.Uri)), forceLoad: true);
+        return Task.CompletedTask;
+    }
 
     private void LocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(async () =>
     {

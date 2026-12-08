@@ -2,7 +2,7 @@
 @using AccountRoutes = GoldEx.Shared.Routings.ClientRoutes.Accounts
 
 <div class="gex-sidebar-identity">
-    <AuthorizeView>
+    <AuthorizeView Roles="@MiniProAccess.Roles">
         <Authorized>
             <div class="gex-identity-link">
                 <span class="gex-avatar"><ShellIcon Name="user" /></span>
@@ -14,9 +14,9 @@
             </a>
         </Authorized>
         <NotAuthorized>
-            <a href="@AccountRoutes.Login" class="gex-identity-link" aria-label="ورود به حساب">
+            <a href="@MiniProAccess.LoginUrl(ReturnUrl ?? string.Empty)" data-enhance-nav="false" class="gex-identity-link" aria-label="ورود به حساب">
                 <span class="gex-avatar"><ShellIcon Name="user" /></span>
-                <span class="gex-identity-copy"><strong>ورود به حساب</strong></span>
+                <span class="gex-identity-copy"><strong>ورود / فعال‌سازی Pro</strong></span>
             </a>
         </NotAuthorized>
     </AuthorizeView>

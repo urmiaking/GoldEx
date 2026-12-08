@@ -10,9 +10,9 @@
             <button type="button" class="mini-action mini-section-action" @onclick="AddPurchaseItem"><ShellIcon Name="plus" /><span>افزودن خرید</span></button>
         </header>
         <div class="mini-fields">
-            <MudNumericField T="decimal"
-                @bind-Value="_model.LiveGramPrice"
-                Label="نرخ روز هر گرم طلای ۱۸"
+            <MudNumericField T="decimal?"
+                @bind-Value="_model.LiveGramPriceInput"
+                Label="نرخ روز طلای ۱۸ عیار"
                 Format="#,##0.##"
                 Immediate="true"
                 HideSpinButtons="true"
@@ -21,9 +21,9 @@
                 Adornment="Adornment.End"
                 AdornmentText="تومان"
                 dir="ltr" />
-            <MudNumericField T="decimal"
-                @bind-Value="_model.SalesFeePercent"
-                Label="کارمزد فروش (%)"
+            <MudNumericField T="decimal?"
+                @bind-Value="_model.SalesFeePercentInput"
+                Label="کارمزد فروش"
                 Format="0.###"
                 Immediate="true"
                 HideSpinButtons="true"
@@ -41,20 +41,16 @@
                 <div class="mini-entry" @key="item">
                     <header class="mini-entry-header">
                         <h3>خرید @(index + 1)</h3>
-                        <span class="mini-result-note">پرداخت <bdi>@item.TotalCost.ToString("N0")</bdi> تومان</span>
+                        <span class="mini-result-note">پرداخت <bdi>@(item.IsComplete ? item.TotalCost.ToString("N0") : "—")</bdi> تومان</span>
                         @if (_model.Purchases.Count > 1)
                         {
                             <button type="button" class="mini-action mini-danger-action" aria-label="@($"حذف خرید {index + 1}")" @onclick="() => RemovePurchaseItem(index)"><ShellIcon Name="trash" /></button>
                         }
                     </header>
-                    <div class="mini-fields mini-fields--three">
-                        <MudTextField @bind-Value="item.Title"
-                            Label="عنوان پله"
-                            Variant="Variant.Outlined"
-                            Margin="Margin.Dense" />
-                        <MudNumericField T="decimal"
-                            @bind-Value="item.WeightGrams"
-                            Label="وزن (گرم)"
+                    <div class="mini-fields">
+                        <MudNumericField T="decimal?"
+                            @bind-Value="item.WeightGramsInput"
+                            Label="وزن"
                             Format="0.###"
                             Immediate="true"
                             HideSpinButtons="true"
@@ -63,8 +59,8 @@
                             Adornment="Adornment.End"
                             AdornmentText="گرم"
                             dir="ltr" />
-                        <MudNumericField T="decimal"
-                            @bind-Value="item.BuyGramPrice"
+                        <MudNumericField T="decimal?"
+                            @bind-Value="item.BuyGramPriceInput"
                             Label="قیمت هر گرم"
                             Format="#,##0.##"
                             Immediate="true"
@@ -86,15 +82,15 @@
         </header>
         <div class="mini-result">
             <p class="mini-result-note">میانگین نرخ خرید هر گرم</p>
-            <p class="mini-result-value"><bdi>@_model.WeightedAverageBuyPrice.ToString("N0")</bdi> <small>تومان</small></p>
+            <p class="mini-result-value"><bdi>@(_model.IsReady ? _model.WeightedAverageBuyPrice.ToString("N0") : "—")</bdi> <small>تومان</small></p>
         </div>
         <dl class="mini-metrics">
-            <div><dt>وزن کل</dt><dd><bdi>@_model.TotalWeight.ToString("0.###")</bdi> گرم</dd></div>
-            <div><dt>مبلغ کل خرید</dt><dd><bdi>@_model.TotalInvested.ToString("N0")</bdi> تومان</dd></div>
-            <div><dt>ارزش روز دارایی</dt><dd><bdi>@_model.CurrentMarketValue.ToString("N0")</bdi> تومان</dd></div>
-            <div><dt>نرخ سربه‌سر با کارمزد</dt><dd><bdi>@_model.BreakEvenGramPrice.ToString("N0")</bdi> تومان</dd></div>
-            <div class="mini-metric-total"><dt>سود یا زیان تخمینی</dt><dd class="@(_model.IsProfitable ? "mini-positive" : "mini-negative")"><bdi>@_model.NetProfitLossAmount.ToString("+#,##0;-#,##0;0")</bdi> تومان <bdi>(@_model.NetProfitLossPercent.ToString("+0.##;-0.##;0")%)</bdi></dd></div>
+            <div><dt>وزن کل</dt><dd><bdi>@(_model.IsReady ? _model.TotalWeight.ToString("0.###") : "—")</bdi> گرم</dd></div>
+            <div><dt>مبلغ کل خرید</dt><dd><bdi>@(_model.IsReady ? _model.TotalInvested.ToString("N0") : "—")</bdi> تومان</dd></div>
+            <div><dt>ارزش روز دارایی</dt><dd><bdi>@(_model.MarketReady ? _model.CurrentMarketValue.ToString("N0") : "—")</bdi> تومان</dd></div>
+            <div><dt>نرخ سربه‌سر با کارمزد</dt><dd><bdi>@(_model.IsReady ? _model.BreakEvenGramPrice.ToString("N0") : "—")</bdi> تومان</dd></div>
+            <div class="mini-metric-total"><dt>سود یا زیان تخمینی</dt><dd class="@(_model.IsProfitable ? "mini-positive" : "mini-negative")"><bdi>@(_model.MarketReady ? _model.NetProfitLossAmount.ToString("+#,##0;-#,##0;0") : "—")</bdi> تومان <bdi>(@(_model.MarketReady ? _model.NetProfitLossPercent.ToString("+0.##;-0.##;0") : "—")%)</bdi></dd></div>
         </dl>
-        <button type="button" class="mini-action" @onclick="SaveToHistoryAsync"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
+        <button type="button" class="mini-action" disabled="@(!_model.MarketReady)" @onclick="SaveToHistoryAsync"><ShellIcon Name="history" /><span>ذخیره در تاریخچه</span></button>
     </section>
 </div>

@@ -53,12 +53,7 @@ public partial class GoldDcaComponent : IAsyncDisposable
 
     private void AddPurchaseItem()
     {
-        _model.Purchases.Add(new DcaPurchaseItem
-        {
-            Title = $"پله {_model.Purchases.Count + 1}",
-            WeightGrams = 5m,
-            BuyGramPrice = _model.LiveGramPrice > 0 ? _model.LiveGramPrice : 5000000m
-        });
+        _model.Purchases.Add(new DcaPurchaseItem());
     }
 
     private void RemovePurchaseItem(int index)
@@ -71,6 +66,7 @@ public partial class GoldDcaComponent : IAsyncDisposable
 
     private async Task SaveToHistoryAsync()
     {
+        if (!_model.MarketReady) return;
         await HistoryStore.AddAsync(new CalculationHistoryItem
         {
             Title = $"پورتفوی طلا ({_model.TotalWeight:F2} گرم)",

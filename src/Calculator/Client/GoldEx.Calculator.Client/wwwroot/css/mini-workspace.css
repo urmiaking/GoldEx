@@ -378,3 +378,19 @@ button.mini-rate:hover { background: rgba(var(--mud-palette-primary-rgb), .08); 
         transform: none !important;
     }
 }
+
+/* Mini professional access */
+.mini-pro-lock { display: inline-flex; flex: 0 0 auto; align-items: center; color: var(--mud-palette-text-secondary); }
+.mini-pro-lock .mud-icon-root { width: 13px; height: 13px; }
+.gex-navigation-menu .mini-pro-lock { margin-inline-start: auto; }
+.mini-mobile-tool-icon { display: inline-flex; position: relative; align-items: center; justify-content: center; }
+.mini-mobile-tool-icon .mini-pro-lock { position: absolute; inset-inline-end: -8px; inset-block-start: -3px; background: var(--mud-palette-surface); border-radius: 50%; }
+.mini-mobile-tool-icon .mini-pro-lock .mud-icon-root { width: 11px; height: 11px; }
+.mini-topbar .gex-icon-button { position: relative; }
+.mini-topbar .mini-pro-lock { position: absolute; inset-inline-end: 2px; inset-block-start: 2px; }
+.mini-pro-gate { margin: 24px auto; max-width: 440px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 28px 20px; }
+.mini-pro-gate h1 { font-size: 20px; font-weight: 600; margin: 0; }
+.mini-pro-gate .mini-action { width: 100%; justify-content: center; }
+.mini-pro-gate-icon { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: rgba(var(--mud-palette-primary-rgb), .09); color: var(--mud-palette-primary); }
+.mini-license-link { margin-block: 16px 0; text-align: center; color: var(--mud-palette-text-secondary); font-size: 13px; }
+.mini-license-link a { color: var(--mud-palette-primary); text-decoration: none; }

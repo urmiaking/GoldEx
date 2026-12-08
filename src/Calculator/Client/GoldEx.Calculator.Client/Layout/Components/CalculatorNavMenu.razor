@@ -3,11 +3,10 @@
     {
         <CalculatorToolLink href="@tool.Href" Match="NavLinkMatch.All" @onclick="OnNavigate">
             <ShellIcon Name="@tool.Icon" /><span>@tool.Label</span>
+                        @if (tool.IsPro) { <MiniProLock /> }
         </CalculatorToolLink>
     }
-    <AuthorizeView>
-        <NavLink href="@MiniNavigation.Invoices.Href" Match="NavLinkMatch.All" @onclick="OnNavigate"><ShellIcon Name="file" /><span>فاکتورها</span></NavLink>
-    </AuthorizeView>
+    <NavLink href="@MiniNavigation.Invoices.Href" Match="NavLinkMatch.All" @onclick="OnNavigate"><ShellIcon Name="file" /><span>فاکتورها</span><MiniProLock /></NavLink>
     <NavLink href="@MiniNavigation.About.Href" Match="NavLinkMatch.All" @onclick="OnNavigate"><ShellIcon Name="info" /><span>درباره ما</span></NavLink>
 </nav>
 

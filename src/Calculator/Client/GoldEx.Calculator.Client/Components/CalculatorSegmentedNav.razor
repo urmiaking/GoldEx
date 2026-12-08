@@ -10,6 +10,7 @@
                 {
                     <CalculatorToolLink href="@tool.Href" Match="NavLinkMatch.All" class="gex-calculator-tab" ActiveClass="active is-active">
                         <ShellIcon Name="@tool.Icon" /><span>@tool.Label</span>
+                        @if (tool.IsPro) { <MiniProLock /> }
                     </CalculatorToolLink>
                 }
             </nav>

@@ -16,12 +16,7 @@ public partial class AssayConverterComponent
 
     private void AddBatchItem()
     {
-        _model.BatchItems.Add(new AssayBatchItem
-        {
-            Title = $"قطعه {_model.BatchItems.Count + 1}",
-            Weight = 10m,
-            Fineness = 750m
-        });
+        _model.BatchItems.Add(new AssayBatchItem());
     }
 
     private void RemoveBatchItem(int index)
@@ -34,6 +29,7 @@ public partial class AssayConverterComponent
 
     private async Task SaveSingleToHistoryAsync()
     {
+        if (!_model.SingleReady) return;
         await HistoryStore.AddAsync(new CalculationHistoryItem
         {
             Title = $"تبدیل عیار {_model.InputFineness} به {_model.TargetFineness}",
@@ -57,6 +53,7 @@ public partial class AssayConverterComponent
 
     private async Task SaveBatchToHistoryAsync()
     {
+        if (!_model.BatchReady) return;
         await HistoryStore.AddAsync(new CalculationHistoryItem
         {
             Title = $"انگ آبشده ({_model.BatchItems.Count} قطعه)",
