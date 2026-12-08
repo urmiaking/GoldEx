@@ -42,7 +42,7 @@
     align-items: start;
 }
 .desk-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.desk-grid ::deep .desk-panel {
+.desk-grid .desk-panel {
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -443,8 +443,11 @@
 /* Responsive Breakpoints */
 @media (max-width: 1199px) {
     .desk-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .desk-mobile-switch { display: grid; }
-    .desk-hide-on-mobile { display: none !important; }
+    .desk-mobile-switch { display: grid; margin-block-end: 16px; }
+    /* Native scoped sections, so CSS isolation cannot leak the inactive form into the ledger. */
+    .desk-side { display: contents; }
+    .desk-grid .desk-hide-on-mobile { display: none !important; }
+    .desk-grid .desk-tab-panel:not(.desk-hide-on-mobile) { animation: desk-arrive .18s ease-out both; }
 }
 @media (max-width: 600px) {
     .desk-heading { flex-direction: column; align-items: stretch; }
@@ -452,11 +455,11 @@
     .desk-immediate { grid-template-columns: 1fr; }
 }
 @media (max-width: 420px) {
-    .desk-grid ::deep .desk-panel { padding: 12px; }
+    .desk-grid .desk-panel { padding: 12px; }
     .desk-segments ::deep .mud-button { font-size: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .desk-heading, .desk-grid ::deep .desk-panel, .desk-enter { animation: none; }
+    .desk-heading, .desk-grid .desk-panel, .desk-grid .desk-tab-panel:not(.desk-hide-on-mobile), .desk-enter { animation: none; }
     .desk-segments ::deep .mud-button { transition: none; }
 }
 
@@ -541,8 +544,11 @@
 @media (max-width: 959.98px) {
     .desk-table-wrapper { display: none; }
     .desk-mobile-list { display: grid; gap: 10px; min-width: 0; }
-    .desk-grid ::deep .desk-ledger { padding: 0; background: transparent; border: 0; border-radius: 0; }
-    .desk-search-bar { min-width: 0; flex-basis: 100%; }
+    .desk-grid .desk-ledger { display: flex; flex-direction: column; gap: 16px; padding: 0; background: transparent; border: 0; border-radius: 0; }
+    .desk-ledger-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .desk-search-bar { min-width: 0; width: 100%; }
+    .desk-filters { margin: 0; }
+    .desk-mobile-list { margin: 0; }
     .desk-trade-card {
         min-width: 0; overflow: hidden; border: 1px solid var(--mud-palette-lines-default);
         border-radius: 12px; background: var(--mud-palette-surface);

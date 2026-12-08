@@ -78,3 +78,15 @@ test("selected immediate payments remain visible when collapsed", () => {
     assert.match(markup, /ChangePageAsync\(30\)/);
     assert.match(css, /\.desk-mobile-list \{ display: none; \}/);
 });
+
+ test("mobile tabs hide native inactive panels and keep ledger spacing independent of MudPaper", () => {
+    const css = readFileSync(base + "MoltenGoldDesk.razor.css", "utf8");
+    assert.match(markup, /<section id="desk-entry-panel" class="@\(\$"desk-panel desk-entry desk-tab-panel \{\(_mobileTab == 0 \? "" : "desk-hide-on-mobile"\)\}"\)"/);
+    assert.match(markup, /<section id="desk-ledger-panel" class="@\(\$"desk-panel desk-ledger desk-tab-panel \{\(_mobileTab == 1 \? "" : "desk-hide-on-mobile"\)\}"\)"/);
+    assert.match(markup, /desk-account-panel desk-enter \{\(_mobileTab == 0 \? "" : "desk-hide-on-mobile"\)/);
+    assert.match(markup, /aria-pressed="@\(_mobileTab == 1\)" aria-controls="desk-ledger-panel"/);
+    assert.match(css, /\.desk-grid \.desk-hide-on-mobile \{ display: none !important; \}/);
+    assert.match(css, /\.desk-side \{ display: contents; \}/);
+    assert.match(css, /\.desk-grid \.desk-ledger \{ display: flex; flex-direction: column; gap: 16px/);
+    assert.match(css, /\.desk-ledger-header \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: 12px/);
+});

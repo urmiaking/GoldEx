@@ -25,21 +25,21 @@
     {
         <MudAlert Severity="Severity.Warning" Class="desk-load-error">برای استفاده از دفتر آب‌شده، واحدهای تومان و گرم طلای ۱۸ عیار را فعال کنید.</MudAlert>
     }
-        <div class="desk-mobile-switch">
+        <div class="desk-mobile-switch" role="group" aria-label="نمای دفتر آب‌شده">
             <MudButton Variant="@(_mobileTab == 0 ? Variant.Filled : Variant.Text)" Color="Color.Primary"
-                       OnClick="@(() => _mobileTab = 0)">
+                       aria-pressed="@(_mobileTab == 0)" aria-controls="desk-entry-panel" OnClick="@(() => _mobileTab = 0)">
                 <ShellIcon Name="edit" />
                 <span>ثبت معامله</span>
             </MudButton>
             <MudButton Variant="@(_mobileTab == 1 ? Variant.Filled : Variant.Text)" Color="Color.Primary"
-                       OnClick="@(() => _mobileTab = 1)">
+                       aria-pressed="@(_mobileTab == 1)" aria-controls="desk-ledger-panel" OnClick="@(() => _mobileTab = 1)">
                 <ShellIcon Name="list" />
                 <span>گردش دفتر (@(FilteredRows.Count))</span>
             </MudButton>
         </div>
 
         <div class="desk-grid">
-            <MudPaper Class="@($"desk-panel desk-entry {(_mobileTab == 0 ? "" : "desk-hide-on-mobile")}")" Elevation="0">
+            <section id="desk-entry-panel" class="@($"desk-panel desk-entry desk-tab-panel {(_mobileTab == 0 ? "" : "desk-hide-on-mobile")}")">
                 <div class="desk-entry-heading">
                     <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="desk-section-title">ثبت معامله جدید</MudText>
                     <div class="desk-rate-updated" aria-live="polite">
@@ -158,12 +158,12 @@
                            Disabled="@EntryDisabled" OnClick="CreateAsync" Class="desk-create-btn">
                     ثبت معامله
                 </MudButton>
-            </MudPaper>
+            </section>
 
-            <div class="@($"desk-side {(_mobileTab == 1 ? "" : "desk-hide-on-mobile")}")">
+            <div class="desk-side">
                 @if (_customer?.Id is Guid customerId)
                 {
-                    <MudPaper Class="desk-panel desk-enter" Elevation="0" @key="_customer.Id">
+                    <section class="@($"desk-panel desk-account-panel desk-enter {(_mobileTab == 0 ? "" : "desk-hide-on-mobile")}")" @key="_customer.Id">
                         <div class="desk-entry-heading">
                             <MudText Typo="Typo.subtitle2" Class="desk-section-title">وضعیت حساب @_customer.FullName</MudText>
                         </div>
@@ -203,9 +203,9 @@
                                 </div>
                             }
                         </div>
-                    </MudPaper>
+                    </section>
                 }
-                <MudPaper Class="desk-panel desk-ledger" Elevation="0">
+                <section id="desk-ledger-panel" class="@($"desk-panel desk-ledger desk-tab-panel {(_mobileTab == 1 ? "" : "desk-hide-on-mobile")}")">
                     <div class="desk-ledger-header">
                         <div class="desk-ledger-title-group">
                             <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="desk-section-title">گردش دفتر معاملات</MudText>
@@ -445,7 +445,7 @@
                         <span class="desk-page-info">صفحه @(_skip / 30 + 1) @(FilteredRows.Count > 0 ? $"({FilteredRows.Count} معامله)" : "")</span>
                         <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(_loading || _rows?.Count != 30)" OnClick="@(() => ChangePageAsync(30))">صفحه بعدی</MudButton>
                     </div>
-                </MudPaper>
+                </section>
             </div>
         </div>
 </MudContainer>
