@@ -44,7 +44,7 @@
 }
 
 .history-segments {
-    --segment-inset: 4px;
+    --segment-inset: 3px;
     --segment-width: calc((100% - 2 * var(--segment-inset)) / var(--segments));
     position: relative;
     isolation: isolate;
@@ -70,14 +70,14 @@
     pointer-events: none;
 }
 
-.history-periods { --segments: 4; inline-size: 18rem; max-inline-size: 100%; }
-.history-modes { --segments: 2; inline-size: 6.25rem; }
+.history-periods { --segments: 4; inline-size: 13rem; max-inline-size: 100%; }
+.history-modes { --segments: 2; inline-size: 5.25rem; }
 
 .history-segments button {
     display: grid;
     place-items: center;
     padding: 0 3px;
-    min-height: 44px;
+    min-height: 34px;
     border: 0;
     border-radius: 8px;
     color: var(--history-muted);
@@ -153,7 +153,7 @@
 
 @media (max-width: 520px) {
     .history { gap: 14px; }
-    .history-periods { flex: 1 1 11.6rem; min-width: min(100%, 11.6rem); }
+    .history-periods { flex: 0 1 12rem; min-width: min(100%, 11rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
