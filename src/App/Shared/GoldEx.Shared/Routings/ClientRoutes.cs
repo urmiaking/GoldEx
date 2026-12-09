@@ -92,6 +92,9 @@ public static class ClientRoutes
     {
         private const string PriceBoardPrefix = "/price-board";
         public const string Index = $"{PriceBoardPrefix}";
+        public const string History = $"{PriceBoardPrefix}/history/{{priceId:guid}}";
+
+        public static string GetHistory(Guid priceId) => $"{PriceBoardPrefix}/history/{priceId:D}";
     }
 
 

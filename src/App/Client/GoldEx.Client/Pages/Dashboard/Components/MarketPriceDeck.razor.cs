@@ -27,16 +27,6 @@ public partial class MarketPriceDeck
             ? _items
             : _items.Where(x => x.Type.GetDisplayName() == _selectedCategory);
 
-    private IEnumerable<GetPriceResponse> LoopItems
-    {
-        get
-        {
-            var list = FilteredItems.ToList();
-            if (!list.Any()) return list;
-            return list.Concat(list).Concat(list);
-        }
-    }
-
     protected override async Task OnInitializedAsync()
     {
         PriceStateService.OnPricesUpdated += OnPricesUpdated;

@@ -1,12 +1,23 @@
-@using GoldEx.Shared.Enums
 @inherits GoldExComponentBase
 
-@*
-    File: PriceCard.razor
-    Purpose: A reusable component to display a single price card with smooth real-time flash indicators.
-*@
+<AuthorizeView>
+    <Authorized>
+        @if (Id is { } priceId)
+        {
+            <a class="price-card-link" href="@ClientRoutes.PriceBoard.GetHistory(priceId)" aria-label="@($"تاریخچهٔ قیمت {Title}")">
+                @CardContent
+            </a>
+        }
+        else
+        {
+            @CardContent
+        }
+    </Authorized>
+    <NotAuthorized>@CardContent</NotAuthorized>
+</AuthorizeView>
 
-<MudCard Elevation="2" Outlined="true" Class="@($"rounded-lg price-card-base {_flashClass}")">
+@code {
+    private RenderFragment CardContent => @<MudCard Elevation="2" Outlined="true" Class="@($"rounded-lg price-card-base {_flashClass}")">
     <MudCardContent Class="price-card-content">
         <MudStack Spacing="2">
             <!-- Top Row: Percentage Change and Title/Icon -->
@@ -44,4 +55,5 @@
             </div>
         </MudStack>
     </MudCardContent>
-</MudCard>
+</MudCard>;
+}

@@ -1,0 +1,11 @@
+.price-card-link {
+    display: block;
+    border-radius: var(--mud-default-borderradius);
+    color: inherit;
+    text-decoration: none;
+}
+
+.price-card-link:focus-visible, .price-card-link:hover {
+    outline: 1px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}

@@ -54,6 +54,12 @@ public static class DependencyInjection
             return new TjguPriceFetcher(httpClient, Utilities.GetJsonOptions());
         });
         services.AddScoped<IPriceFetcher, TjguPriceFetcher>(sp => sp.GetRequiredService<TjguPriceFetcher>());
+        services.AddHttpClient<TgjuMarketHistorySource>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(8);
+            client.MaxResponseContentBufferSize = 8 * 1024 * 1024;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("GoldEx/1.0");
+        });
 
         services.DiscoverServices();
 

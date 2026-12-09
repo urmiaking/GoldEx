@@ -203,6 +203,12 @@ When working with stores and multi-tenancy assets:
 6. **FluentValidation Delegated Validations**: Validations for store creation, updates, and deletion must be handled via FluentValidation validators (`CreateStoreRequestValidator`, `UpdateStoreRequestValidator`, and `DeleteStoreValidator`) in the Application layer, rather than inline inside the service methods.
 7. **Path Resolution**: Use `WebHostEnvironmentExtensions` extension methods to resolve path names for logos and other web host assets instead of manual path combinations.
 
+### Market Price History
+
+- Signed-in users open `MarketPriceHistoryPage` at `/price-board/history/{priceId}` by selecting the price card itself. The page and history endpoint require authentication. Guest price cards render the live quote. The chart uses Tehran market time, Shamsi labels and an in-plot tooltip for mouse hover, touch hold and keyboard arrows. The page uses standard MudBlazor typography, filled candles and a chevron button back to the board. It retains the rendered period during refresh and animates the incoming chart, respecting reduced motion.
+- `MarketPriceBars` stores TGJU OHLC globally with a composite key of catalog, intraday flag and Tehran timestamp. It stores raw rials for domestic instruments and raw USD for international ounces. The read service converts to the configured toman display when appropriate. The existing owned `Price.PriceHistory` continues to hold the current quote.
+- Refresh runs on chart access, with a shared cooldown per catalog and resolution. Backfill reads the last 400 daily rows from TGJU. Intraday uses the timestamped current series embedded in TGJU's chart page and stores five-minute OHLC bars. The comparison series in the TGJU chart aligns the preceding session to the current session's timeline, so use only the current series. Persistence uses a transaction and a context dedicated to global archive rows. TGJU outages fall back to stored data. Catalog mappings identify the exact TGJU indicator, including `gold_futures` for cash melted gold.
+
 ---
 
 ## Licensing Architecture (Hybrid Model)

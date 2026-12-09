@@ -49,12 +49,17 @@
     @* Horizontal Smooth Auto-Scrolling Ticker Track *@
     <div class="market-deck-scroll-wrapper">
         <div class="market-deck-track">
-            @foreach (var item in LoopItems)
+            @{ var visibleItems = FilteredItems.ToArray(); }
+            @for (var i = 0; i < visibleItems.Length * 3; i++)
             {
+                var item = visibleItems[i % visibleItems.Length];
                 var changePercent = ExtractPercentChange(item.Change);
                 var isUp = changePercent >= 0;
 
-                <div class="market-ticker-card @(isUp ? "trend-up" : "trend-down") @GetFlashClass(item.Id)">
+                var copy = i >= visibleItems.Length;
+                <a class="market-ticker-card @(isUp ? "trend-up" : "trend-down") @GetFlashClass(item.Id)"
+                   href="@ClientRoutes.PriceBoard.GetHistory(item.Id)" aria-label="@($"تاریخچهٔ قیمت {item.Title}")"
+                   tabindex="@(copy ? -1 : 0)" aria-hidden="@(copy ? "true" : null)">
                     <div class="d-flex align-center justify-space-between gap-2 mb-2">
                         <div class="d-flex align-center gap-2">
                             <div class="market-card-icon">
@@ -77,7 +82,7 @@
                             <span class="market-card-unit">@item.Unit</span>
                         </div>
                     </div>
-                </div>
+                </a>
             }
         </div>
     </div>

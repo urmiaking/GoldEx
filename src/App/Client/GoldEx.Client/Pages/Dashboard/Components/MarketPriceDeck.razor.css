@@ -1,0 +1,31 @@
+.market-ticker-card {
+    color: inherit;
+    text-decoration: none;
+}
+
+.market-ticker-card:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: -3px;
+}
+
+.market-deck-scroll-wrapper:has(.market-ticker-card:focus-visible) {
+    overflow-x: auto;
+}
+
+.market-deck-scroll-wrapper:has(.market-ticker-card:focus-visible) .market-deck-track {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .market-deck-scroll-wrapper {
+        overflow-x: auto;
+    }
+
+    .market-deck-scroll-wrapper .market-deck-track {
+        animation: none;
+    }
+
+    .market-ticker-card[aria-hidden="true"] {
+        display: none;
+    }
+}

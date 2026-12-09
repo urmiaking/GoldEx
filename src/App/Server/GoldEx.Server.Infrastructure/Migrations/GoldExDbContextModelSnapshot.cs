@@ -1699,6 +1699,38 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.ToTable("PersonalAccessTokens", (string)null);
                 });
 
+            modelBuilder.Entity("GoldEx.Server.Domain.PriceAggregate.MarketPriceBar", b =>
+                {
+                    b.Property<int>("Catalog")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Intraday")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Close")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("High")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("Low")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.Property<decimal>("Open")
+                        .HasPrecision(28, 8)
+                        .HasColumnType("decimal(28,8)");
+
+                    b.HasKey("Catalog", "Intraday", "At");
+
+                    b.ToTable("MarketPriceBars", (string)null);
+                });
+
             modelBuilder.Entity("GoldEx.Server.Domain.PriceAggregate.Price", b =>
                 {
                     b.Property<Guid>("Id")

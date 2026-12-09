@@ -1,0 +1,172 @@
+@attribute [Route(ClientRoutes.PriceBoard.History)]
+@attribute [Authorize]
+@using GoldEx.Shared.DTOs.Prices
+@using GoldEx.Shared.Enums
+@using GoldEx.Shared.Services.Abstractions
+@inherits GoldExComponentBase
+
+<PageTitle>@(_data?.Title is { } title ? $"تاریخچهٔ قیمت {title}" : "تاریخچهٔ قیمت")</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-4">
+    <header class="history-page-header" dir="rtl">
+        <MudIconButton Icon="@Icons.Material.Outlined.ChevronRight" Variant="Variant.Outlined"
+                       aria-label="بازگشت به تابلو قیمت‌ها" OnClick="BackToPriceBoard" />
+        <MudText Typo="Typo.h6" HtmlTag="h1">@(_data?.Title ?? "تاریخچهٔ قیمت")</MudText>
+    </header>
+
+<section class="history" dir="rtl">
+    <div class="history-toolbar">
+        <div class="history-segments history-periods" role="group" aria-label="بازهٔ زمانی"
+             style="@($"--active-index:{(int)_period}")">
+            @foreach (var (period, label) in Periods)
+            {
+                <button type="button" class="mud-typography mud-typography-body2"
+                        aria-pressed="@(period == _period ? "true" : "false")"
+                        @onclick="() => SelectAsync(period)">@label</button>
+            }
+        </div>
+        @if (_data?.Points.Count > 1)
+        {
+            <div class="history-segments history-modes" role="group" aria-label="نوع نمودار"
+                 style="@($"--active-index:{(_candles ? 1 : 0)}")">
+                <button type="button" aria-label="نمودار خطی" title="نمودار خطی"
+                        aria-pressed="@(!_candles ? "true" : "false")" @onclick="() => _candles = false">
+                    <MudIcon Icon="@Icons.Material.Outlined.ShowChart" Size="Size.Small" />
+                </button>
+                <button type="button" aria-label="نمودار شمعی" title="نمودار شمعی"
+                        aria-pressed="@(_candles ? "true" : "false")" @onclick="() => _candles = true">
+                    <MudIcon Icon="@Icons.Material.Outlined.CandlestickChart" Size="Size.Small" />
+                </button>
+            </div>
+        }
+    </div>
+
+    @if (_data?.Points is { Count: > 0 } points)
+    {
+        var last = points[^1];
+        var date = DateOnly.FromDateTime(last.At);
+        <div class="history-quote">
+            <MudText Typo="Typo.h5"><bdi>@DashboardDisplay.Number(last.Close)</bdi></MudText>
+            <MudText Typo="Typo.body2">@_data.Unit</MudText>
+            <MudText Typo="Typo.caption">@DashboardDisplay.Date(date)</MudText>
+        </div>
+        @if (_data.ProviderUnavailable || (_displayedPeriod == MarketPricePeriod.Today && date != _data.MarketDate))
+        {
+            <p class="history-notice mud-typography mud-typography-caption" role="status">
+                @(_data.ProviderUnavailable ? "دریافت دادهٔ تازه از TGJU ممکن نشد. دادهٔ ذخیره‌شده نمایش داده می‌شود."
+                    : "تاریخچهٔ امروز در دسترس نیست. آخرین جلسهٔ معاملاتی نمایش داده می‌شود.")
+            </p>
+        }
+        <div class="history-chart-stage" aria-busy="@_loading.ToString().ToLowerInvariant()">
+            <div @key="(_data, _candles)" class="history-chart-frame @(_loading ? "is-updating" : "")" inert="@_loading">
+                <MarketPriceChart Points="points" Intraday="@(_displayedPeriod == MarketPricePeriod.Today)"
+                                  Unit="@_data.Unit" Candles="@(_candles && points.Count > 1)" />
+            </div>
+            @if (_loading)
+            {
+                <div class="history-progress" role="status" aria-label="در حال دریافت تاریخچهٔ قیمت">
+                    <MudProgressCircular Color="Color.Primary" Size="Size.Small" Indeterminate="true" />
+                </div>
+            }
+        </div>
+    }
+    else if (_loading)
+    {
+        <div class="history-state" role="status" aria-label="در حال دریافت تاریخچهٔ قیمت">
+            <MudProgressCircular Color="Color.Primary" Size="Size.Small" Indeterminate="true" />
+        </div>
+    }
+    else
+    {
+        <div class="history-state mud-typography mud-typography-body2" role="status">
+            <MudIcon Icon="@Icons.Material.Outlined.ShowChart" />
+            @if (_failed || _data?.ProviderUnavailable == true)
+            {
+                <span>تاریخچهٔ قیمت دریافت نشد.</span>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="LoadAsync">تلاش دوباره</MudButton>
+            }
+            else if (_data?.SourceUrl is null)
+            {
+                <span>آرشیو TGJU برای این مظنه در دسترس نیست.</span>
+            }
+            else
+            {
+                <span>برای این بازه قیمتی ثبت نشده است.</span>
+                @if (_period == MarketPricePeriod.Today)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                               OnClick="() => SelectAsync(MarketPricePeriod.Week)">نمایش هفتهٔ اخیر</MudButton>
+                }
+            }
+        </div>
+    }
+
+    @if (_data?.SourceUrl is { } url)
+    {
+        <footer class="history-source">
+            <a class="mud-typography mud-typography-caption" href="@url" target="_blank" rel="noopener noreferrer">
+                TGJU <MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Size="Size.Small" />
+            </a>
+        </footer>
+    }
+</section>
+</MudContainer>
+
+@code {
+    [Parameter, EditorRequired] public Guid PriceId { get; set; }
+
+    private static readonly (MarketPricePeriod, string)[] Periods =
+    [
+        (MarketPricePeriod.Today, "امروز"), (MarketPricePeriod.Week, "هفته"), (MarketPricePeriod.Month, "ماه"), (MarketPricePeriod.Year, "سال")
+    ];
+
+    private MarketPricePeriod _period;
+    private MarketPricePeriod _displayedPeriod;
+    private MarketPriceHistoryResponse? _data;
+    private bool _candles;
+    private bool _loading = true;
+    private bool _failed;
+    private int _request;
+    private Guid? _loadedPriceId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedPriceId == PriceId)
+            return;
+
+        _loadedPriceId = PriceId;
+        _period = MarketPricePeriod.Today;
+        _data = null;
+        await LoadAsync();
+    }
+
+    private Task SelectAsync(MarketPricePeriod period)
+    {
+        if (_period == period)
+            return Task.CompletedTask;
+
+        _period = period;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var request = ++_request;
+        var period = _period;
+        _loading = true;
+        _failed = false;
+        var data = await SendRequestAsync<IMarketPriceHistoryService, MarketPriceHistoryResponse?>(
+            (service, ct) => service.GetHistoryAsync(PriceId, period, ct),
+            createScope: true, cancelPrevious: true);
+
+        if (request != _request || IsDisposed)
+            return;
+
+        _data = data;
+        _displayedPeriod = period;
+        _failed = data is null;
+        _loading = false;
+    }
+
+    private void BackToPriceBoard() => Navigation.NavigateTo(ClientRoutes.PriceBoard.Index);
+}

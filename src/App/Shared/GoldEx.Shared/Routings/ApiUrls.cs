@@ -66,6 +66,9 @@ public class ApiUrls
         public static string GetByCatalog(PriceCatalog priceCatalog) =>
             BuildUrl(ApiRoutes.Price.Base, ApiRoutes.Price.GetByCatalog).FormatRoute(new { priceCatalog });
 
+        public static string GetHistory(Guid priceId, MarketPricePeriod period) =>
+            BuildUrl(ApiRoutes.Price.Base, ApiRoutes.Price.GetHistory).FormatRoute(new { priceId, period });
+
         public static string GetSettings() => BuildUrl(ApiRoutes.Price.Base, ApiRoutes.Price.GetSettings);
 
         public static string GetTitles(MarketType[] marketTypes) => BuildUrl(ApiRoutes.Price.Base, ApiRoutes.Price.GetTitles)

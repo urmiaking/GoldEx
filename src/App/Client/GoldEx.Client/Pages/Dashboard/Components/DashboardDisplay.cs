@@ -16,5 +16,5 @@ internal static class DashboardDisplay
         return Digits(includeYear ? $"{Calendar.GetYear(day)}/{monthDay}" : monthDay);
     }
 
-    private static string Digits(string text) => string.Concat(text.Select(c => c is >= '0' and <= '9' ? (char)('۰' + c - '0') : c));
+    public static string Digits(string text) => string.Concat(text.Select(c => c is >= '0' and <= '9' ? (char)('۰' + c - '0') : c));
 }

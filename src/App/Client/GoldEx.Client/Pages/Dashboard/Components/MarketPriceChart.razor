@@ -1,0 +1,95 @@
+@using GoldEx.Shared.DTOs.Prices
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="price-chart" dir="ltr">
+    <div class="price-chart-axes">
+        <div class="price-chart-values mud-typography mud-typography-caption" aria-hidden="true">
+            @foreach (var tick in _ticks)
+            {
+                <span>@DashboardDisplay.Number(tick)</span>
+            }
+        </div>
+        <div class="price-chart-plot" @ref="_plot" tabindex="0" role="group" aria-label="نمودار تاریخچهٔ قیمت"
+             aria-describedby="@_instructions">
+            <svg viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="@_gradient" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox">
+                        <stop offset="0%" stop-color="currentColor" stop-opacity=".22" />
+                        <stop offset="100%" stop-color="currentColor" stop-opacity=".015" />
+                    </linearGradient>
+                </defs>
+                @foreach (var tick in _ticks)
+                {
+                    <line class="price-grid-line" x1="0" x2="800" y1="@F(Y(tick))" y2="@F(Y(tick))" />
+                }
+
+                @if (Candles)
+                {
+                    @foreach (var point in _points)
+                    {
+                        var x = X(point);
+                        var bodyTop = Y(Math.Max(point.Open, point.Close));
+                        var bodyBottom = Y(Math.Min(point.Open, point.Close));
+                        <g class="@(point.Close >= point.Open ? "candle-up" : "candle-down")">
+                            <line class="candle-wick" x1="@F(x)" x2="@F(x)" y1="@F(Y(point.High))" y2="@F(Y(point.Low))" />
+                            <rect class="candle-body" x="@F(x - _candleWidth / 2)" y="@F(bodyTop)"
+                                  width="@F(_candleWidth)" height="@F(Math.Max(1, bodyBottom - bodyTop))" />
+                        </g>
+                    }
+                }
+                else if (_points.Length > 1)
+                {
+                    <path d="@_areaPath" fill="@($"url(#{_gradient})")" />
+                    <polyline class="price-series" points="@_line" />
+                }
+
+            </svg>
+            @if (_points.Length == 1)
+            {
+                <span class="price-chart-dot" aria-hidden="true"
+                      style="@($"left:50%;top:{F(Y(_points[0].Close) / 2.2m)}%")"></span>
+            }
+            <div class="price-chart-inspection" data-inspection hidden aria-hidden="true">
+                <span class="price-crosshair"></span>
+                <span class="price-chart-dot"></span>
+                <div class="price-chart-tooltip mud-typography mud-typography-caption" dir="rtl">
+                    <div class="tooltip-date">
+                        <bdi data-point-date></bdi>
+                        @if (_resolution is { } resolution)
+                        {
+                            <span>@resolution</span>
+                        }
+                    </div>
+                    @if (Candles)
+                    {
+                        <dl class="tooltip-ohlc">
+                            <div><dt>بازگشایی</dt><dd><bdi data-point-open></bdi></dd></div>
+                            <div><dt>بیشترین</dt><dd><bdi data-point-high></bdi></dd></div>
+                            <div><dt>کمترین</dt><dd><bdi data-point-low></bdi></dd></div>
+                            <div><dt>پایانی</dt><dd><bdi data-point-close></bdi></dd></div>
+                        </dl>
+                    }
+                    else
+                    {
+                        <div class="tooltip-quote"><bdi class="mud-typography mud-typography-body2" data-point-close></bdi> <span>@Unit</span></div>
+                    }
+                </div>
+            </div>
+            <span class="price-chart-sr" id="@_instructions">با کلیدهای جهت چپ و راست نقاط نمودار را مرور کنید.</span>
+            <span class="price-chart-sr" data-inspection-announcement aria-live="polite"></span>
+        </div>
+        <div class="price-chart-dates mud-typography mud-typography-caption" aria-hidden="true">
+            <span>@AxisLabel(_points[0].At)</span>
+            @if (_points.Length > 2)
+            {
+                <span>@AxisLabel(_points[0].At.AddTicks((_points[^1].At - _points[0].At).Ticks / 2))</span>
+            }
+            @if (_points.Length > 1)
+            {
+                <span>@AxisLabel(_points[^1].At)</span>
+            }
+        </div>
+    </div>
+
+</div>

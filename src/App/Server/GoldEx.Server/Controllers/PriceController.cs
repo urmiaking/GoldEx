@@ -14,6 +14,19 @@ namespace GoldEx.Server.Controllers;
 [Route(ApiRoutes.Price.Base)]
 public class PriceController(IPriceService priceService) : ApiControllerBase
 {
+    [Authorize]
+    [HttpGet(ApiRoutes.Price.GetHistory)]
+    [DemoRead]
+    public async Task<ActionResult<MarketPriceHistoryResponse>> GetHistoryAsync(Guid priceId, MarketPricePeriod period,
+        [FromServices] IMarketPriceHistoryService historyService, CancellationToken cancellationToken = default)
+    {
+        if (!Enum.IsDefined(period))
+            return BadRequest();
+
+        var result = await historyService.GetHistoryAsync(priceId, period, cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
+
     [AllowAnonymous]
     [HttpGet(ApiRoutes.Price.Get)]
     [DemoRead]
