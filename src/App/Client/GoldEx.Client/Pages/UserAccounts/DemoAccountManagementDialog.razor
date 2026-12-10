@@ -1,0 +1,176 @@
+@using GoldEx.Shared.DTOs.UserAccounts
+@using GoldEx.Shared.Services.Abstractions
+@inherits GoldExComponentBase
+@inject ResponsiveDialogService ResponsiveDialogs
+
+<EditorDialogFrame>
+    <DialogContent>
+        <div class="demo-details">
+            <div class="demo-identity">
+                <div>
+                    <MudText Typo="Typo.subtitle1">حساب آزمایشی</MudText>
+                    <div class="demo-mobile" dir="ltr">@(_row.Mobile ?? "—")</div>
+                    <div class="demo-user" dir="ltr">@_row.Username</div>
+                </div>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@StateColor(_row.State)">@StateText(_row.State)</MudChip>
+            </div>
+            <div class="demo-detail-grid">
+                <div><span>فروشگاه</span><strong>@(_row.StoreName ?? "ندارد")</strong></div>
+                <div><span>آخرین فعالیت</span><strong>@DateText(_row.LastActivityAt)</strong></div>
+                <div><span>مهلت استفاده</span><strong>@DateText(_row.ExpiresAt)</strong></div>
+                <div><span>پاک‌سازی خودکار</span><strong>@(_row.StoreId is null ? "—" : DateText(_row.ExpiresAt?.AddDays(23)))</strong></div>
+            </div>
+            @if (_row.StoreSlug is not null)
+            {
+                <MudText Typo="Typo.caption">شناسه فروشگاه: <span dir="ltr">@_row.StoreSlug</span></MudText>
+            }
+            <MudStack Row="true" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
+                <MudSelect T="DemoFollowUp" Value="@_row.FollowUp" ValueChanged="@(async value => await Manage(new(DemoAdminOperation.FollowUp, FollowUp: value)))" Label="پیگیری فروش" Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="@_processing" Class="demo-followup">
+                    @foreach (var value in Enum.GetValues<DemoFollowUp>())
+                    {
+                        <MudSelectItem T="DemoFollowUp" Value="@value">@FollowUpText(value)</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (_row.HasAccount && _row.StoreId is not null)
+                {
+                    <MudButton StartIcon="@Icons.Material.Filled.Update" Variant="Variant.Outlined" Disabled="@_processing" OnClick="@(() => Manage(new(DemoAdminOperation.Extend)))">تمدید ۷ روز</MudButton>
+                    @if (_row.State == DemoAccountState.Blocked)
+                    {
+                        <MudButton StartIcon="@Icons.Material.Filled.LockOpen" Variant="Variant.Outlined" Color="Color.Success" Disabled="@_processing" OnClick="@(() => Manage(new(DemoAdminOperation.Unblock)))">رفع مسدودی</MudButton>
+                    }
+                    else
+                    {
+                        <MudButton StartIcon="@Icons.Material.Filled.Lock" Variant="Variant.Outlined" Disabled="@_processing" OnClick="@(() => Manage(new(DemoAdminOperation.Block)))">مسدودسازی</MudButton>
+                    }
+                    <MudButton StartIcon="@Icons.Material.Filled.Store" Variant="Variant.Filled" Color="Color.Primary" Disabled="@_processing" OnClick="@(() => _showConvert = !_showConvert)">تبدیل به فروشگاه واقعی</MudButton>
+                }
+            </MudStack>
+            @if (_showConvert && _row.StoreId is not null && _row.HasAccount)
+            {
+                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">ابتدا حساب عادی مالک را در مدیریت کاربران بسازید. اطلاعات فروشگاه حفظ می‌شود و حساب موقت حذف می‌شود؛ لایسنس جداگانه تنظیم خواهد شد.</MudAlert>
+                <div class="demo-convert-grid">
+                    <MudTextField @bind-Value="_owner" Label="نام کاربری مالک" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_storeName" Label="نام فروشگاه" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudTextField @bind-Value="_slug" Label="شناسه لاتین فروشگاه" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </div>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_processing || string.IsNullOrWhiteSpace(_owner) || string.IsNullOrWhiteSpace(_storeName) || string.IsNullOrWhiteSpace(_slug))"
+                    OnClick="@(() => Manage(new(DemoAdminOperation.Convert, OwnerUsername: _owner, StoreName: _storeName, StoreSlug: _slug)))">تأیید تبدیل</MudButton>
+            }
+            @if (_row.State != DemoAccountState.Converted)
+            {
+                <div class="demo-danger">
+                    <MudText Typo="Typo.subtitle2">حذف دائمی</MudText>
+                    <MudText Typo="Typo.caption">این عملیات قابل بازگشت نیست.</MudText>
+                    <MudStack Row="true" Wrap="Wrap.Wrap">
+                        @if (_row.HasAccount)
+                        {
+                            <MudButton StartIcon="@Icons.Material.Filled.PersonRemove" Variant="Variant.Outlined" Color="Color.Error" Disabled="@_processing" OnClick="@(() => Manage(new(DemoAdminOperation.DeleteAccount)))">حذف حساب</MudButton>
+                        }
+                        @if (_row.StoreId is not null)
+                        {
+                            <MudButton StartIcon="@Icons.Material.Filled.Delete" Variant="Variant.Outlined" Color="Color.Error" Disabled="@_processing" OnClick="@(() => Manage(new(DemoAdminOperation.DeleteStore)))">حذف فروشگاه و حساب</MudButton>
+                        }
+                        <MudButton StartIcon="@Icons.Material.Filled.DeleteForever" Variant="Variant.Filled" Color="Color.Error" Disabled="@_processing" OnClick="@(() => Manage(new(DemoAdminOperation.DeleteAll)))">حذف کامل سابقه</MudButton>
+                    </MudStack>
+                </div>
+            }
+
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Outlined" Disabled="@_processing" OnClick="() => Session.Close()">بستن</MudButton>
+    </DialogActions>
+</EditorDialogFrame>
+
+@code {
+    [Parameter, EditorRequired] public DemoAccountResponse Row { get; set; } = default!;
+    [CascadingParameter] private ResponsiveDialogSession Session { get; set; } = default!;
+    private DemoAccountResponse _row = default!;
+    private bool _showConvert, _processing;
+    private string? _owner, _storeName, _slug;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _row = Row;
+        _storeName = Row.StoreName;
+        await base.OnInitializedAsync();
+    }
+
+    private async Task Manage(DemoAdminRequest request)
+    {
+        if (_processing) return;
+        var message = request.Operation switch
+        {
+            DemoAdminOperation.DeleteAccount => "حساب ورود برای همیشه حذف می‌شود؛ فروشگاه و سابقه تماس تا زمان پاک‌سازی باقی می‌مانند.",
+            DemoAdminOperation.DeleteStore => "فروشگاه، همه اطلاعات آن و حساب ورود برای همیشه حذف می‌شوند؛ سابقه تماس باقی می‌ماند.",
+            DemoAdminOperation.DeleteAll => "حساب، فروشگاه، همه اطلاعات و سابقه تماس برای همیشه حذف می‌شوند.",
+            DemoAdminOperation.Convert => "حساب موقت حذف و فروشگاه به حساب عادی مالک منتقل می‌شود.",
+            DemoAdminOperation.Block => "دسترسی حساب آزمایشی قطع می‌شود.",
+            _ => null
+        };
+
+        if (message is not null)
+        {
+            var confirmation = ResponsiveDialogs.Show<ResponsiveConfirmation>("تأیید عملیات", new() { [nameof(ResponsiveConfirmation.Message)] = message });
+            var result = await confirmation.Result;
+            if (result.Canceled || result.Data is not true) return;
+        }
+        if (Session.IsClosed || _processing) return;
+        _processing = true;
+        Session.SetBusy(true);
+        try
+        {
+            await SendRequestAsync<IDemoAccountAdminService>(
+                action: (service, token) => service.ManageAsync(_row.Id, request, token),
+                afterSend: async () =>
+                {
+                    AddSuccessToast("عملیات با موفقیت انجام شد.");
+                    var rows = await SendRequestAsync<IDemoAccountAdminService, List<DemoAccountResponse>>(
+                        action: (service, token) => service.GetListAsync(token));
+                    var updated = rows?.FirstOrDefault(x => x.Id == _row.Id);
+                    if (updated is null) { Session.Close(); return; }
+                    _row = updated;
+                    _showConvert = false;
+                });
+        }
+        finally
+        {
+            _processing = false;
+            Session.SetBusy(false);
+        }
+    }
+
+    private static string FollowUpText(DemoFollowUp value) => value switch
+    {
+        DemoFollowUp.Contacted => "تماس گرفته شده",
+        DemoFollowUp.Interested => "علاقه‌مند",
+        DemoFollowUp.Purchased => "خریداری کرده",
+        _ => "جدید"
+    };
+
+    private static string DateText(DateTimeOffset? value)
+    {
+        if (value is not { } timestamp) return "—";
+        var iran = timestamp.ToOffset(TimeSpan.FromMinutes(210));
+        var calendar = new System.Globalization.PersianCalendar();
+        return $"{calendar.GetYear(iran.DateTime):0000}/{calendar.GetMonth(iran.DateTime):00}/{calendar.GetDayOfMonth(iran.DateTime):00} - {iran:HH:mm}";
+    }
+
+    private static string StateText(DemoAccountState state) => state switch
+    {
+        DemoAccountState.Active => "فعال",
+        DemoAccountState.Expired => "منقضی",
+        DemoAccountState.Blocked => "مسدود",
+        DemoAccountState.Converted => "تبدیل شده",
+        _ => "حساب حذف‌شده"
+    };
+
+    private static Color StateColor(DemoAccountState state) => state switch
+    {
+        DemoAccountState.Active or DemoAccountState.Converted => Color.Success,
+        DemoAccountState.Expired => Color.Warning,
+        DemoAccountState.Blocked => Color.Error,
+        _ => Color.Default
+    };
+
+}
