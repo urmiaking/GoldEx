@@ -13,7 +13,7 @@ using Microsoft.Extensions.Configuration;
 namespace GoldEx.Server.Application.Services;
 
 public sealed record DemoCredentials(string UserName, string Password, DateTimeOffset ExpiresAt);
-public sealed record DemoSession(Guid StoreId, string Slug, DateTimeOffset ExpiresAt);
+public sealed record DemoSession(Guid StoreId, string Slug, DateTimeOffset ExpiresAt, bool IsTrial = false);
 public sealed record DemoAccountStatus(bool IsRestricted, DemoSession? Session);
 
 /// <summary>Demo accounts are real, isolated Identity users. Unverified contact numbers are never login identifiers.</summary>
@@ -49,22 +49,26 @@ public sealed class DemoAccessService(
 
         var expiry = DemoAccess.GetExpiry(principal);
         if (!Enabled || !IsHost(host) || roles.Count != 1 || !roles.Contains(DemoAccess.Role)
-            || expiry is null || expiry <= DateTimeOffset.UtcNow
+            || claims.Count(c => c.Type == DemoAccess.StoreClaim) != 1 || claims.Count(c => c.Type == DemoAccess.ExpiryClaim) != 1 || expiry is null || expiry <= DateTimeOffset.UtcNow
             || user.LockoutEnd > DateTimeOffset.UtcNow
             || !Guid.TryParse(principal.FindFirst(DemoAccess.StoreClaim)?.Value, out var storeId))
             return new(true, null);
 
-        var store = await GetStoreAsync(ct);
-        if (store is null || store.Id.Value != storeId)
-            return new(true, null);
+        var template = await GetStoreAsync(ct);
+        if (template is null) return new(true, null);
+        var store = await db.Set<Store>().AsNoTracking().SingleOrDefaultAsync(s => s.Id == new StoreId(storeId) && s.IsActive, ct);
+        if (store is null) return new(true, null);
+        var isTrial = DemoTrialStoreService.OwnsStore(store, user.Id)
+            && await db.Set<DemoRegistrationRecord>().AnyAsync(r => r.Id == user.Id && r.StoreId == storeId && r.ConvertedAt == null, ct);
+        if (!isTrial && store.Id != template.Id) return new(true, null);
 
         // Fail closed if somebody accidentally assigns a demo account to a real store.
         var memberships = await db.Set<StoreUser>().AsNoTracking()
             .Where(m => m.UserId == user.Id).Select(m => m.StoreId).ToListAsync(ct);
-        if (memberships.Count != 1 || memberships[0] != store.Id)
+        if (memberships.Count != 1 || memberships[0] != store.Id || (isTrial && await db.Set<StoreUser>().AnyAsync(m => m.StoreId == store.Id && m.UserId != user.Id, ct)))
             return new(true, null);
 
-        return new(true, new DemoSession(storeId, store.Slug, expiry.Value));
+        return new(true, new DemoSession(storeId, store.Slug, expiry.Value, isTrial));
     }
 
     public async Task<DemoSession?> ValidatePrincipalAsync(ClaimsPrincipal principal, string host, CancellationToken ct)
@@ -76,9 +80,14 @@ public sealed class DemoAccessService(
         if (user is null)
             return null;
         var status = await GetStatusAsync(user, host, ct);
-        if (status.Session is not { } session ||
-            principal.FindFirst(DemoAccess.StoreClaim)?.Value != session.StoreId.ToString())
-            return null;
+        if (status.Session is not { } session) return null;
+        if (principal.FindFirst(DemoAccess.StoreClaim)?.Value != session.StoreId.ToString())
+        {
+            // A still-valid legacy ticket may follow its own migrated account, never another workspace.
+            var template = await GetStoreAsync(ct);
+            if (!session.IsTrial || template is null || principal.FindFirst(DemoAccess.StoreClaim)?.Value != template.Id.Value.ToString())
+                return null;
+        }
         return session;
     }
 
@@ -102,8 +111,7 @@ public sealed class DemoAccessService(
         var mobile = NormalizeMobile(input);
         if (!Enabled || !IsHost(host) || !captchaService.Verify(captchaId, answer, session, "register") || mobile is null)
             return null;
-        var store = await GetStoreAsync(ct);
-        if (store is null)
+        if (await GetStoreAsync(ct) is null)
             return null;
 
         var username = "demo_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(10)).ToLowerInvariant();
@@ -112,6 +120,7 @@ public sealed class DemoAccessService(
         var user = new AppUser("کاربر آزمایشی", username);
         // Do not populate AppUser.PhoneNumber: the public phone login would then trust an unverified number.
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var store = await new DemoTrialStoreService(db).CreateAsync(user.Id, ct);
         Ensure(await users.CreateAsync(user, password));
         Ensure(await users.AddToRoleAsync(user, DemoAccess.Role));
         Ensure(await users.AddClaimsAsync(user, [
@@ -124,6 +133,43 @@ public sealed class DemoAccessService(
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return new(username, password, expiry);
+    }
+
+    // Called by the background lifecycle with no user HTTP context. Migrates only active legacy accounts.
+    public async Task<bool> MigrateLegacyAsync(Guid userId, CancellationToken ct)
+    {
+        await using var gate = await DemoTrialLock.AcquireAsync(db, userId, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var template = await GetStoreAsync(ct);
+        if (template is null) return false;
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null || user.UserName?.StartsWith("demo_") != true) return false;
+        var roles = await users.GetRolesAsync(user);
+        var claims = await users.GetClaimsAsync(user);
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(claims));
+        var expiry = DemoAccess.GetExpiry(principal);
+        if (roles.Count != 1 || !roles.Contains(DemoAccess.Role) || claims.Count(c => c.Type == DemoAccess.StoreClaim) != 1 || claims.Count(c => c.Type == DemoAccess.ExpiryClaim) != 1 || expiry is null || expiry <= DateTimeOffset.UtcNow
+            || user.LockoutEnd > DateTimeOffset.UtcNow
+            || claims.Count(c => c.Type == DemoAccess.StoreClaim) != 1
+            || claims.Count(c => c.Type == DemoAccess.ExpiryClaim) != 1
+            || principal.FindFirst(DemoAccess.StoreClaim)?.Value != template.Id.Value.ToString()) return false;
+        var memberships = await db.Set<StoreUser>().Where(x => x.UserId == userId).ToListAsync(ct);
+        if (memberships.Count != 1 || memberships[0].StoreId != template.Id) return false;
+        var record = await db.Set<DemoRegistrationRecord>().FindAsync([userId], ct);
+        if (record is not null && record.StoreId != template.Id.Value) return false;
+        var store = await new DemoTrialStoreService(db).CreateAsync(userId, ct);
+        var newExpiry = DateTimeOffset.UtcNow.AddDays(DurationDays);
+        db.Remove(memberships[0]);
+        db.Set<StoreUser>().Add(StoreUser.Create(store.Id, userId, true));
+        if (record is null)
+            db.Set<DemoRegistrationRecord>().Add(new DemoRegistrationRecord(userId, store.Id.Value, user.UserName!,
+                NormalizeMobile(principal.FindFirst(DemoAccess.PhoneClaim)?.Value), newExpiry));
+        else record.AssignTrial(store.Id.Value, newExpiry);
+        Ensure(await users.ReplaceClaimAsync(user, principal.FindFirst(DemoAccess.StoreClaim)!, new Claim(DemoAccess.StoreClaim, store.Id.Value.ToString())));
+        Ensure(await users.ReplaceClaimAsync(user, principal.FindFirst(DemoAccess.ExpiryClaim)!, new Claim(DemoAccess.ExpiryClaim, newExpiry.ToUnixTimeSeconds().ToString())));
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return true;
     }
 
     private static void Ensure(IdentityResult result)

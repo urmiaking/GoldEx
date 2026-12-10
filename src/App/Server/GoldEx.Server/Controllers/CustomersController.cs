@@ -81,7 +81,8 @@ public class CustomersController(ICustomerService service) : ApiControllerBase
     }
 
     [HttpPost(ApiRoutes.Customers.Create)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CreateAsync(CustomerRequestDto request, CancellationToken cancellationToken)
     {
         var id = await service.CreateAsync(request, cancellationToken);
@@ -89,7 +90,8 @@ public class CustomersController(ICustomerService service) : ApiControllerBase
     }
 
     [HttpPut(ApiRoutes.Customers.Update)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> UpdateAsync(Guid id, CustomerRequestDto request, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, request, cancellationToken);
@@ -97,7 +99,8 @@ public class CustomersController(ICustomerService service) : ApiControllerBase
     }
 
     [HttpDelete(ApiRoutes.Customers.Delete)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await service.DeleteAsync(id, cancellationToken);

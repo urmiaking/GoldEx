@@ -84,7 +84,8 @@ public class InventoryStocksController(IInventoryStockService service) : ApiCont
     }
 
     [HttpDelete(ApiRoutes.InventoryStocks.DeleteProduct)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> DeleteProductAsync(Guid productId, CancellationToken cancellationToken = default)
     {
         await service.DeleteProductAsync(productId, cancellationToken);

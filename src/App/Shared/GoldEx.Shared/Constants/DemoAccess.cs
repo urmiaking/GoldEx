@@ -9,7 +9,8 @@ public static class DemoAccess
     public const string StoreClaim = "goldex:demo-store";
     public const string ExpiryClaim = "goldex:demo-expiry";
     public const string PhoneClaim = "goldex:demo-contact";
-    public const string ReadOnlyMessage = "در نسخه آزمایشی، ثبت و تغییر اطلاعات امکان‌پذیر نیست.";
+    public const string TrialStoreItem = "GoldEx.ValidatedTrialStore";
+    public const string ReadOnlyMessage = "این عملیات در نسخه آزمایشی در دسترس نیست.";
     public const string ExpiredMessage = "مهلت استفاده از نسخه آزمایشی به پایان رسیده است.";
 
     public static bool IsDemo(ClaimsPrincipal? user) =>

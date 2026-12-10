@@ -8,6 +8,8 @@ using GoldEx.Shared.Constants;
 using GoldEx.Shared.Routings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using GoldEx.Server.Domain.StoreAggregate;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc.Controllers;
 
 namespace GoldEx.Server.Common.Middlewares;
@@ -82,6 +84,12 @@ public sealed class DemoAccessMiddleware(RequestDelegate next)
             return;
         }
 
+        // Serialize permitted business writes with expiry cleanup, migration, conversion and admin actions.
+        // Never hold a lock on long-lived price transports or ordinary reads.
+        await using var gate = IsAllowedWrite(context) &&
+            Guid.TryParse(context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var registrationId)
+            ? await DemoTrialLock.AcquireAsync(context.RequestServices.GetRequiredService<GoldExDbContext>(), registrationId, context.RequestAborted)
+            : null;
         var session = await demo.ValidatePrincipalAsync(context.User, host, context.RequestAborted);
         if (session is null)
         {
@@ -102,13 +110,46 @@ public sealed class DemoAccessMiddleware(RequestDelegate next)
         context.Items[PinnedStoreKey] = true;
         context.Response.Headers.CacheControl = "no-store";
 
-        if (!IsPriceTransport(context) && !IsAllowedRead(context, session.StoreId)
+        if (session.IsTrial)
+        {
+            context.Items[DemoAccess.TrialStoreItem] = session.StoreId;
+            // Renew a still-valid ticket after a legacy workspace migration or admin extension.
+            if (DemoAccess.GetExpiry(context.User)?.ToUnixTimeSeconds() != session.ExpiresAt.ToUnixTimeSeconds() ||
+                context.User.FindFirst(DemoAccess.StoreClaim)?.Value != session.StoreId.ToString())
+            {
+                var ticket = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+                if (ticket.Succeeded && context.User.Identity is ClaimsIdentity identity)
+                {
+                    var refreshed = new ClaimsPrincipal(context.User.Identities.Select(i => new ClaimsIdentity(i)));
+                    var target = (ClaimsIdentity)refreshed.Identity!;
+                    foreach (var claim in target.FindAll(DemoAccess.StoreClaim).Concat(target.FindAll(DemoAccess.ExpiryClaim)).ToList())
+                        target.RemoveClaim(claim);
+                    target.AddClaim(new Claim(DemoAccess.StoreClaim, session.StoreId.ToString()));
+                    target.AddClaim(new Claim(DemoAccess.ExpiryClaim, session.ExpiresAt.ToUnixTimeSeconds().ToString()));
+                    var properties = ticket.Properties ?? new AuthenticationProperties();
+                    properties.ExpiresUtc = session.ExpiresAt;
+                    properties.AllowRefresh = false;
+                    await context.SignInAsync(IdentityConstants.ApplicationScheme, refreshed, properties);
+                    context.User = refreshed;
+                }
+            }
+        }
+        if (!IsPriceTransport(context) && !(session.IsTrial && IsAllowedWrite(context)) && !IsAllowedRead(context, session.StoreId)
             && !await IsPublishedBlogAssetAsync(context))
         {
             await DenyAsync(context);
             return;
         }
 
+        if (session.IsTrial && (path == "/" || path.StartsWithSegments("/api")) &&
+            Guid.TryParse(context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId))
+        {
+            var db = context.RequestServices.GetRequiredService<GoldExDbContext>();
+            var now = DateTimeOffset.UtcNow;
+            await db.Set<DemoRegistrationRecord>().Where(r => r.Id == userId && r.StoreId == session.StoreId &&
+                (r.LastActivityAt == null || r.LastActivityAt < now.AddMinutes(-10)))
+                .ExecuteUpdateAsync(x => x.SetProperty(r => r.LastActivityAt, now), context.RequestAborted);
+        }
         await next(context);
     }
 
@@ -129,6 +170,11 @@ public sealed class DemoAccessMiddleware(RequestDelegate next)
         return (path == "/api/Account/Logout" && HttpMethods.IsGet(context.Request.Method))
             || (path == "/Account/Login" && (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsPost(context.Request.Method)));
     }
+
+    public static bool IsAllowedWrite(HttpContext context)
+        => (HttpMethods.IsPost(context.Request.Method) || HttpMethods.IsPut(context.Request.Method)
+            || HttpMethods.IsDelete(context.Request.Method) || HttpMethods.IsPatch(context.Request.Method))
+            && context.GetEndpoint()?.Metadata.GetMetadata<DemoWriteAttribute>() is not null;
 
     internal static bool IsAllowedRead(HttpContext context, Guid storeId)
     {

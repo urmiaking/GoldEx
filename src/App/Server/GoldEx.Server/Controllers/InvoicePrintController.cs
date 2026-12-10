@@ -74,7 +74,7 @@ public sealed class InvoicePrintController(
             return Results.NotFound();
 
         var slug = await invoices.GetActiveStoreSlugAsync(storeId, cancellationToken);
-        if (slug is null or "demo")
+        if (slug is null or "demo" || slug.StartsWith("trial-", StringComparison.Ordinal))
             return Results.NotFound();
 
         Response.Headers["Referrer-Policy"] = "no-referrer";
@@ -90,7 +90,7 @@ public sealed class InvoicePrintController(
             return Results.NotFound();
 
         var storeSlug = await invoices.GetActiveStoreSlugAsync(share.StoreId, cancellationToken);
-        if (storeSlug is null or "demo")
+        if (storeSlug is null or "demo" || storeSlug.StartsWith("trial-", StringComparison.Ordinal))
             return Results.NotFound();
 
         store.SetStore(share.StoreId, storeSlug);

@@ -26,7 +26,8 @@ public class CheckPaymentsController(ICheckPaymentService service) : ApiControll
     }
 
     [HttpPost(ApiRoutes.CheckPayments.Accept)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> AcceptAsync(
         [FromRoute] Guid id,
         [FromBody] AcceptCheckPaymentRequest request,
@@ -37,7 +38,8 @@ public class CheckPaymentsController(ICheckPaymentService service) : ApiControll
     }
 
     [HttpPost(ApiRoutes.CheckPayments.Return)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> ReturnAsync(
         [FromRoute] Guid id,
         [FromBody] ReturnCheckPaymentRequest request,

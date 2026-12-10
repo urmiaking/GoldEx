@@ -39,7 +39,7 @@ public sealed class MoltenGoldReceiptController(IMoltenGoldReceiptService receip
         if (receipt is null)
             return Results.NotFound();
 
-        var token = DemoAccess.IsDemo(User) || store.StoreSlug == "demo" ? null : CreateShareToken(storeId, id);
+        var token = DemoAccess.IsDemo(User) || (store.StoreSlug == "demo" || store.StoreSlug?.StartsWith("trial-", StringComparison.Ordinal) == true) ? null : CreateShareToken(storeId, id);
         return await RenderAsync(receipt, token, false, cancellationToken);
     }
 
@@ -52,7 +52,7 @@ public sealed class MoltenGoldReceiptController(IMoltenGoldReceiptService receip
             return Results.NotFound();
 
         var slug = await invoices.GetActiveStoreSlugAsync(share.StoreId, cancellationToken);
-        if (slug is null or "demo")
+        if (slug is null or "demo" || slug.StartsWith("trial-", StringComparison.Ordinal))
             return Results.NotFound();
 
         store.SetStore(share.StoreId, slug);

@@ -38,7 +38,8 @@ public class ProductCategoriesController(IProductCategoryService service) : ApiC
     }
 
     [HttpPost(ApiRoutes.ProductCategories.Create)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CreateAsync(CreateProductCategoryRequest request, CancellationToken cancellationToken)
     {
         await service.CreateAsync(request, cancellationToken);
@@ -46,7 +47,8 @@ public class ProductCategoriesController(IProductCategoryService service) : ApiC
     }
 
     [HttpPut(ApiRoutes.ProductCategories.Update)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> UpdateAsync(Guid id, UpdateProductCategoryRequest request, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, request, cancellationToken);

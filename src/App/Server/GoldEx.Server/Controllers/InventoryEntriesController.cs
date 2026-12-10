@@ -23,7 +23,8 @@ public class InventoryEntriesController(IInventoryEntryService service) : ApiCon
     }
 
     [HttpPost(ApiRoutes.InventoryEntries.Create)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CreateAsync([FromBody] CreateInventoryEntryRequest request, CancellationToken cancellationToken = default)
     {
         await service.CreateAsync(request);
@@ -40,7 +41,8 @@ public class InventoryEntriesController(IInventoryEntryService service) : ApiCon
     }
 
     [HttpDelete(ApiRoutes.InventoryEntries.Rollback)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> RollbackAsync([FromRoute] Guid id, CancellationToken cancellationToken = default)
     {
         await service.RollbackAsync(id, cancellationToken);

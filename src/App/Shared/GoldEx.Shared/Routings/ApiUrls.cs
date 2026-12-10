@@ -838,6 +838,8 @@ public class ApiUrls
             BuildUrl(ApiRoutes.UserAccounts.Base, ApiRoutes.UserAccounts.RemovePasskey)
                 .FormatRoute(new { credentialId });
 
+        public static string ManageDemoAccount(Guid id) => GetDemoAccounts() + $"/{id}/manage";
+
         public static string GetDemoAccounts() => BuildUrl(ApiRoutes.UserAccounts.Base, ApiRoutes.UserAccounts.GetDemoAccounts);
 
         public static string GetAccountsList() =>

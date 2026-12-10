@@ -67,7 +67,7 @@ public class CreateStoreRequestValidator : AbstractValidator<StoreRequest>
 
             var activeStoresCount = await _dbContext.Set<Store>()
                 .IgnoreQueryFilters()
-                .CountAsync(x => x.IsActive, cancellationToken);
+                .CountAsync(x => x.IsActive && !x.Slug.StartsWith("trial-"), cancellationToken);
 
             return activeStoresCount < maxStores;
         }
