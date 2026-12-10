@@ -203,6 +203,15 @@ public class UserAccountsController(
         CancellationToken cancellationToken = default)
         => Ok(await demoAccounts.GetListAsync(cancellationToken));
 
+    [HttpPost(ApiRoutes.UserAccounts.GetDemoAccounts + "/{id:guid}/manage")]
+    [Authorize(Roles = BuiltinRoles.Administrators)]
+    public async Task<IActionResult> ManageDemoAccountAsync(Guid id, DemoAdminRequest request,
+        [FromServices] IDemoAccountAdminService demoAccounts, CancellationToken cancellationToken = default)
+    {
+        await demoAccounts.ManageAsync(id, request, cancellationToken);
+        return NoContent();
+    }
+
     [HttpGet(ApiRoutes.UserAccounts.GetAccountsList)]
     [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
     public async Task<IActionResult> GetAccountsListAsync(CancellationToken cancellationToken = default)

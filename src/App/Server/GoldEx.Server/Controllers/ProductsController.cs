@@ -31,7 +31,8 @@ public class ProductsController(IProductService service) : ApiControllerBase
     }
 
     [HttpPut(ApiRoutes.Products.Update)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> UpdateAsync([FromRoute] Guid id, [FromBody] ProductRequestDto request, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, request, cancellationToken);

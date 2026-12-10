@@ -33,74 +33,39 @@ public sealed class DemoAccountCleanupService(
 
     private async Task CleanupAsync(CancellationToken ct)
     {
-        Guid storeId;
         List<Guid> candidates;
-        var now = DateTimeOffset.UtcNow;
         using (var scope = scopes.CreateScope())
         {
             var demo = scope.ServiceProvider.GetRequiredService<DemoAccessService>();
-            var store = await demo.GetStoreAsync(ct);
-            if (store is null) return;
-            storeId = store.Id.Value;
+            if (await demo.GetStoreAsync(ct) is null) return;
+            var db = scope.ServiceProvider.GetRequiredService<GoldExDbContext>();
             var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-            var expiries = await users.Users.AsNoTracking()
-                .Where(u => u.UserName != null && u.UserName.StartsWith("demo_")
-                    && u.UserRoles.Any(r => r.Role.Name == DemoAccess.Role))
-                .SelectMany(u => u.Claims.Where(c => c.ClaimType == DemoAccess.ExpiryClaim),
-                    (u, c) => new { u.Id, c.ClaimValue })
-                .ToListAsync(ct);
-            candidates = expiries.Where(x => IsExpired(x.ClaimValue, now))
-                .Select(x => x.Id).Distinct().ToList();
+            var active = await users.Users.AsNoTracking().Where(u => u.UserName != null &&
+                u.UserName.StartsWith("demo_") && u.UserRoles.Any(r => r.Role.Name == DemoAccess.Role))
+                .Select(u => u.Id).ToListAsync(ct);
+            var archived = await db.Set<DemoRegistrationRecord>().Select(r => r.Id).ToListAsync(ct);
+            candidates = active.Union(archived).ToList();
         }
-
-        var deleted = 0;
         foreach (var id in candidates)
         {
             ct.ThrowIfCancellationRequested();
-            try { if (await DeleteIfExpiredAsync(id, storeId, ct)) deleted++; }
+            try
+            {
+                using (var scope = scopes.CreateScope())
+                {
+                    var demo = scope.ServiceProvider.GetRequiredService<DemoAccessService>();
+                    if (await demo.MigrateLegacyAsync(id, ct)) continue;
+                }
+                using var cleanupScope = scopes.CreateScope();
+                var services = cleanupScope.ServiceProvider;
+                var lifecycle = new DemoTrialLifecycleService(services.GetRequiredService<GoldExDbContext>(),
+                    services.GetRequiredService<UserManager<AppUser>>(),
+                    services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>());
+                await lifecycle.DeleteAsync(id, purgeStore: true, eraseHistory: false, automatic: true, ct);
+            }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception ex) { logger.LogWarning(ex, "Could not clean up demo account {UserId}", id); }
+            catch (Exception ex) { logger.LogWarning(ex, "Could not process demo registration {UserId}", id); }
         }
-        if (deleted > 0)
-            logger.LogInformation("Removed {Count} expired demo accounts", deleted);
-    }
-
-    private async Task<bool> DeleteIfExpiredAsync(Guid id, Guid storeId, CancellationToken ct)
-    {
-        using var scope = scopes.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<GoldExDbContext>();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
-        var demo = scope.ServiceProvider.GetRequiredService<DemoAccessService>();
-
-        // Recheck under a serializable transaction to protect concurrent role, membership and expiry changes.
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var configuredStore = await demo.GetStoreAsync(ct);
-        if (configuredStore is null || configuredStore.Id.Value != storeId) return false;
-        var user = await users.Users.SingleOrDefaultAsync(u => u.Id == id, ct);
-        if (user is null) return false;
-        var roles = await users.GetRolesAsync(user);
-        var claims = await users.GetClaimsAsync(user);
-        var memberships = await db.Set<StoreUser>().Where(m => m.UserId == id).ToListAsync(ct);
-        if (!CanDelete(user.UserName, roles, claims, memberships.Select(m => m.StoreId.Value).ToArray(),
-                storeId, DateTimeOffset.UtcNow))
-            return false;
-
-        // Preserve the registration before deleting credentials. Existing accounts predating
-        // the history table are archived in the same transaction as identity deletion.
-        if (!await db.Set<DemoRegistrationRecord>().AnyAsync(x => x.Id == user.Id, ct))
-        {
-            var principal = new ClaimsPrincipal(new ClaimsIdentity(claims));
-            var mobile = DemoAccessService.NormalizeMobile(principal.FindFirst(DemoAccess.PhoneClaim)?.Value);
-            db.Set<DemoRegistrationRecord>().Add(new DemoRegistrationRecord(user.Id, storeId, user.UserName!, mobile, DemoAccess.GetExpiry(principal)));
-        }
-
-        db.Set<StoreUser>().RemoveRange(memberships);
-        var result = await users.DeleteAsync(user);
-        if (!result.Succeeded)
-            throw new InvalidOperationException("Identity refused demo account deletion.");
-        await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
-        return true;
     }
 
     public static bool CanDelete(string? username, IEnumerable<string> roles, IEnumerable<Claim> claims,

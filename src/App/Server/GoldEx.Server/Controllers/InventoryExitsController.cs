@@ -22,7 +22,8 @@ public class InventoryExitsController(IInventoryExitService service) : Controlle
     }
 
     [HttpPost(ApiRoutes.InventoryExits.Exit)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> ExitAsync([FromBody] CreateInventoryExitRequest request, CancellationToken cancellationToken = default)
     {
         await service.ExitAsync(request, cancellationToken);

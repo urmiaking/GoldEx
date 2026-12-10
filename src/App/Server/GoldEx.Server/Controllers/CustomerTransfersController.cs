@@ -42,7 +42,8 @@ public class CustomerTransfersController(ICustomerTransferVoucherService service
     }
 
     [HttpPost(ApiRoutes.CustomerTransfers.Create)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CreateAsync(CreateCustomerTransferVoucherRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -51,7 +52,8 @@ public class CustomerTransfersController(ICustomerTransferVoucherService service
     }
 
     [HttpPut(ApiRoutes.CustomerTransfers.Update)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> UpdateAsync(Guid id, UpdateCustomerTransferVoucherRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -60,7 +62,8 @@ public class CustomerTransfersController(ICustomerTransferVoucherService service
     }
 
     [HttpDelete(ApiRoutes.CustomerTransfers.Delete)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await service.DeleteAsync(id, cancellationToken);

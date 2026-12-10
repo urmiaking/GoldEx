@@ -56,7 +56,8 @@ public class FinancialAccountsController(IFinancialAccountService service) : Api
     }
 
     [HttpPost(ApiRoutes.FinancialAccounts.Create)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CreateAsync(FinancialAccountRequestDto request, CancellationToken cancellationToken)
     {
         await service.CreateAsync(request, cancellationToken);
@@ -64,7 +65,8 @@ public class FinancialAccountsController(IFinancialAccountService service) : Api
     }
 
     [HttpPut(ApiRoutes.FinancialAccounts.Update)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> UpdateAsync(Guid id, FinancialAccountRequestDto request, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(id, request, cancellationToken);
@@ -72,7 +74,8 @@ public class FinancialAccountsController(IFinancialAccountService service) : Api
     }
 
     [HttpDelete(ApiRoutes.FinancialAccounts.Delete)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await service.DeleteAsync(id, cancellationToken);

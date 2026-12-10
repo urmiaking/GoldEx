@@ -21,6 +21,12 @@ public class LicenseResolutionMiddleware(RequestDelegate next)
         IConfiguration configuration,
         IWebHostEnvironment environment)
     {
+        if (context.Items.TryGetValue(GoldEx.Shared.Constants.DemoAccess.TrialStoreItem, out var trial) && trial is Guid trialId && storeContext.StoreId == trialId)
+        {
+            productLicense.UpdateLicense(trialId, LicensePlan.Regular, DateTime.Today, DateTime.MaxValue);
+            await next(context);
+            return;
+        }
         // A demo license is scoped to the explicitly configured store only.
         if (configuration.GetValue<bool>("Demo:Enabled")
             && Guid.TryParse(configuration["Demo:StoreId"], out var demoStoreId)

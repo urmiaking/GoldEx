@@ -1,4 +1,5 @@
-﻿using GoldEx.Sdk.Common;
+using GoldEx.Server.Common.Authorization;
+using GoldEx.Sdk.Common;
 using GoldEx.Sdk.Server.Api;
 using GoldEx.Shared.DTOs.BarcodeReservations;
 using GoldEx.Shared.Enums;
@@ -10,10 +11,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace GoldEx.Server.Controllers;
 
 [Route(ApiRoutes.BarcodeReservations.Base)]
-[Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+[Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
 public sealed class BarcodeReservationsController(IBarcodeReservationService service) : ApiControllerBase
 {
     [HttpPost(ApiRoutes.BarcodeReservations.IssueNext)]
+    [DemoWrite]
     [ProducesResponseType(typeof(IssueNextBarcodeResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> IssueNextAsync(
         [FromBody] IssueNextBarcodeRequest request,
@@ -24,6 +26,7 @@ public sealed class BarcodeReservationsController(IBarcodeReservationService ser
     }
 
     [HttpPut(ApiRoutes.BarcodeReservations.Release)]
+    [DemoWrite]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> ReleaseAsync(
         [FromRoute] BarcodeType barcodeType,

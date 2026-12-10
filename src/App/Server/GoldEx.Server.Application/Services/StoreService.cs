@@ -141,6 +141,7 @@ internal class StoreService(
 
     public async Task CreateStoreAsync(StoreRequest request, CancellationToken cancellationToken = default)
     {
+        if (request.Slug.StartsWith("trial-", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("این شناسه برای نسخه آزمایشی رزرو شده است.");
         await createValidator.ValidateAndThrowAsync(request, cancellationToken);
 
         await using var transaction = await storeRepository.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
@@ -366,6 +367,9 @@ internal class StoreService(
 
     public async Task UpdateStoreAsync(Guid id, StoreRequest request, CancellationToken cancellationToken = default)
     {
+        if (request.Slug.StartsWith("trial-", StringComparison.OrdinalIgnoreCase) ||
+            await dbContext.Set<Store>().AnyAsync(x => x.Id == new StoreId(id) && x.Slug.StartsWith("trial-"), cancellationToken))
+            throw new InvalidOperationException("فروشگاه آزمایشی از پنل حساب‌های آزمایشی مدیریت می‌شود.");
         await updateValidator.ValidateAndThrowAsync((id, request), cancellationToken);
 
         var store = await storeRepository.Get(new StoreByIdAnyStatusSpecification(new StoreId(id)))
@@ -439,6 +443,8 @@ internal class StoreService(
 
     public async Task DeleteStoreAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        if (await dbContext.Set<Store>().AnyAsync(x => x.Id == new StoreId(id) && x.Slug.StartsWith("trial-"), cancellationToken))
+            throw new InvalidOperationException("فروشگاه آزمایشی را از پنل حساب‌های آزمایشی حذف کنید.");
         await deleteValidator.ValidateAndThrowAsync(id, cancellationToken);
 
         var storeIdValue = new StoreId(id);

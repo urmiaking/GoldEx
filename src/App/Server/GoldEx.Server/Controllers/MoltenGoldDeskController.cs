@@ -33,7 +33,8 @@ public class MoltenGoldDeskController(IMoltenGoldTradeService service) : ApiCont
         => service.SearchSettlementsAsync(id, query, ct);
 
     [HttpPost("{id:guid}/gold-settlement")]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> SettleGoldAsync(Guid id, SettleMoltenGold request, CancellationToken ct)
     {
         await service.SettleGoldAsync(id, request, ct);
@@ -46,7 +47,8 @@ public class MoltenGoldDeskController(IMoltenGoldTradeService service) : ApiCont
         => service.SearchPaymentTradesAsync(id, customerId, ct);
 
     [HttpPost]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CreateAsync(CreateMoltenGoldTrade request, CancellationToken ct)
     {
         await service.CreateAsync(request, ct);
@@ -54,7 +56,8 @@ public class MoltenGoldDeskController(IMoltenGoldTradeService service) : ApiCont
     }
 
     [HttpPost("{id:guid}/delivery")]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> DeliverAsync(Guid id, DeliverMoltenGold request, CancellationToken ct)
     {
         await service.DeliverAsync(id, request, ct);
@@ -62,7 +65,8 @@ public class MoltenGoldDeskController(IMoltenGoldTradeService service) : ApiCont
     }
 
     [HttpPost("{id:guid}/payment")]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> PayAsync(Guid id, PayMoltenGold request, CancellationToken ct)
     {
         await service.PayAsync(id, request, ct);
@@ -70,7 +74,8 @@ public class MoltenGoldDeskController(IMoltenGoldTradeService service) : ApiCont
     }
 
     [HttpPost("{id:guid}/transfer")]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> TransferAsync(Guid id, TransferMoltenGold request, CancellationToken ct)
     {
         await service.TransferAsync(id, request, ct);
@@ -78,7 +83,8 @@ public class MoltenGoldDeskController(IMoltenGoldTradeService service) : ApiCont
     }
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CancelAsync(Guid id, CancellationToken ct)
     {
         await service.CancelAsync(id, ct);

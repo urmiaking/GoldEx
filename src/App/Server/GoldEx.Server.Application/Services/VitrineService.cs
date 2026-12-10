@@ -503,6 +503,7 @@ internal partial class VitrineService(
             return null;
 
         var normalized = storeSlugOrDomain.ToLowerInvariant().Trim();
+        if (normalized.StartsWith("trial-", StringComparison.Ordinal)) return null;
 
         // 1. Try resolving by store slug
         var store = await storeRepository.Get(new StoreBySlugSpecification(normalized))

@@ -51,7 +51,8 @@ public class PaymentVouchersController(IPaymentVoucherService service) : ApiCont
     }
 
     [HttpPost(ApiRoutes.PaymentVouchers.Create)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CreateAsync(PaymentVoucherRequestDto request,
         CancellationToken cancellationToken = default)
     {
@@ -60,7 +61,8 @@ public class PaymentVouchersController(IPaymentVoucherService service) : ApiCont
     }
 
     [HttpPut(ApiRoutes.PaymentVouchers.Update)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> UpdateAsync(Guid id, PaymentVoucherRequestDto request,
         CancellationToken cancellationToken = default)
     {
@@ -69,7 +71,8 @@ public class PaymentVouchersController(IPaymentVoucherService service) : ApiCont
     }
 
     [HttpDelete(ApiRoutes.PaymentVouchers.Delete)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await service.DeleteAsync(id, cancellationToken);

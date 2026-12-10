@@ -80,8 +80,8 @@ public class GoldExDbContext(
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
-        EnsureWritable();
         ApplyStoreIdToAddedEntities();
+        EnsureWritable();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -89,15 +89,23 @@ public class GoldExDbContext(
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        EnsureWritable();
         ApplyStoreIdToAddedEntities();
+        EnsureWritable();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     private void EnsureWritable()
     {
-        if (DemoAccess.IsDemo(httpContextAccessor?.HttpContext?.User) && ChangeTracker.HasChanges())
-            throw new UnauthorizedAccessException(DemoAccess.ReadOnlyMessage);
+        var http = httpContextAccessor?.HttpContext;
+        if (!DemoAccess.IsDemo(http?.User) || !ChangeTracker.HasChanges()) return;
+        if (http!.Items.TryGetValue(DemoAccess.TrialStoreItem, out var validated)
+            && validated is Guid id && id != Guid.Empty && CurrentStoreId.Value == id
+            && storeContext?.StoreSlug?.StartsWith("trial-", StringComparison.Ordinal) == true)
+        {
+            TrialWriteGuard.Validate(this, new StoreId(id));
+            return;
+        }
+        throw new UnauthorizedAccessException(DemoAccess.ReadOnlyMessage);
     }
 
     private void ApplyStoreIdToAddedEntities()

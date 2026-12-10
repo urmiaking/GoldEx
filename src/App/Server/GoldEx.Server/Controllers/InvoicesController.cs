@@ -16,7 +16,8 @@ namespace GoldEx.Server.Controllers;
 public class InvoicesController(IInvoiceService service) : ApiControllerBase
 {
     [HttpPost(ApiRoutes.Invoices.Create)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> CreateAsync(InvoiceRequestDto request, CancellationToken cancellationToken = default)
     {
         var id = await service.CreateAsync(request, cancellationToken);
@@ -24,7 +25,8 @@ public class InvoicesController(IInvoiceService service) : ApiControllerBase
     }
 
     [HttpPut(ApiRoutes.Invoices.Update)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> UpdateAsync(Guid id, InvoiceRequestDto request, CancellationToken cancellationToken = default)
     {
         await service.UpdateAsync(id, request, cancellationToken);
@@ -32,7 +34,8 @@ public class InvoicesController(IInvoiceService service) : ApiControllerBase
     }
 
     [HttpDelete(ApiRoutes.Invoices.Delete)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await service.DeleteAsync(id, cancellationToken);

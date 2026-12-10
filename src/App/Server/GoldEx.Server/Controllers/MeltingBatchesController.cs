@@ -32,7 +32,8 @@ public class MeltingBatchesController(IMeltingBatchService service) : ApiControl
     }
 
     [HttpPost(ApiRoutes.MeltingBatches.Create)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<ActionResult> CreateAsync([FromBody] MeltingBatchRequestDto request, CancellationToken cancellationToken = default)
     {
         var result = await service.CreateAsync(request, cancellationToken);
@@ -40,7 +41,8 @@ public class MeltingBatchesController(IMeltingBatchService service) : ApiControl
     }
 
     [HttpPut(ApiRoutes.MeltingBatches.SendToLab)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [DemoWrite]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
     public async Task<ActionResult> SendToLabAsync(Guid id, [FromBody] SendToLabRequestDto request, CancellationToken cancellationToken = default)
     {
         await service.SendToLabAsync(id, request, cancellationToken);

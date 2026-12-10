@@ -61,7 +61,7 @@
         <div class="demo-features">
             <span>✓ بدون خرید</span>
             <span>✓ @Demo.DurationDays روز دسترسی</span>
-            <span>✓ اطلاعات نمونه</span>
+            <span>✓ فروشگاه اختصاصی</span>
         </div>
         <EditForm Model="Input" method="post" OnValidSubmit="CreateAccountAsync" FormName="demo-register">
             <DataAnnotationsValidator />
@@ -88,9 +88,9 @@
             {
                 <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-3">@Error</MudAlert>
             }
-            <button class="demo-primary" type="submit">دریافت دموی رایگان <span aria-hidden="true">←</span></button>
+            <button class="demo-primary" type="submit">ورود به فروشگاه آزمایشی من <span aria-hidden="true">←</span></button>
         </EditForm>
-        <p class="demo-note">این محیط فقط برای مشاهده و آشنایی با نرم‌افزار است؛ اطلاعات آزمایشی قابل تغییر نیستند. شماره موبایل برای پیگیری درخواست شما ثبت می‌شود.</p>
+        <p class="demo-note">فروشگاه اختصاصی شما بدون اطلاعات نمونه آماده می‌شود. برای تمرین، فقط اطلاعات فرضی وارد کنید. شماره موبایل برای پیگیری درخواست شما ثبت می‌شود.</p>
         <a class="demo-secondary-link" href="/Account/Login">قبلاً حساب آزمایشی گرفته‌اید؟ وارد شوید</a>
     }
 </div>
