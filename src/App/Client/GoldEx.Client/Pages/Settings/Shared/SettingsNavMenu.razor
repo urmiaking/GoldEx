@@ -2,7 +2,9 @@
     <section class="gex-settings-navigation-section" aria-label="عمومی و کالاها">
         <h3>عمومی و کالاها</h3>
         <NavLink href="@ClientRoutes.Settings.Index" Match="NavLinkMatch.All"><ShellIcon Name="display" /><span>اطلاعات پایه</span></NavLink>
+        <StoreModuleGate Module="ai"><ChildContent>
         <NavLink href="@ClientRoutes.Settings.PersonalAccessTokens" Match="NavLinkMatch.All"><ShellIcon Name="spark" /><span>اتصال به هوش مصنوعی (MCP)</span></NavLink>
+        </ChildContent></StoreModuleGate>
         <NavLink href="@ClientRoutes.ProductCategories.Index" Match="NavLinkMatch.All"><ShellIcon Name="grid" /><span>دسته‌بندی اجناس</span></NavLink>
         <NavLink href="@ClientRoutes.Settings.ProductAttributes" Match="NavLinkMatch.All"><ShellIcon Name="list" /><span>ویژگی‌های توصیفی کالاها</span></NavLink>
         <NavLink href="@ClientRoutes.Settings.StoneTypes" Match="NavLinkMatch.All"><ShellIcon Name="gem" /><span>مدیریت سنگ‌ها</span></NavLink>

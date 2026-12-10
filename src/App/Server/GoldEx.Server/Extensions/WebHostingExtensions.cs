@@ -191,6 +191,7 @@ public static class WebHostingExtensions
             app.UseMiddleware<DemoAccessMiddleware>();
             app.UseAuthorization();
             app.UseMiddleware<StoreResolutionMiddleware>();
+            app.UseMiddleware<StoreModuleMiddleware>();
             app.UseMiddleware<LicenseResolutionMiddleware>();
 
             app.Use(async (context, next) =>

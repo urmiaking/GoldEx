@@ -38,6 +38,8 @@ public partial class SmartTrayPage
     private bool _isProcessingBarcode;
     private bool _showCameraScanner;
     private bool _isLoading = true;
+    private bool _moduleEnabled;
+    private bool _moduleChecked;
     private bool _isCreatingTray;
 
     private readonly HashSet<string> _selectedItemBarcodes = [];
@@ -55,6 +57,11 @@ public partial class SmartTrayPage
 
     protected override async Task OnInitializedAsync()
     {
+        await base.OnInitializedAsync();
+        var stores = await SendRequestAsync<IStoreService, List<GoldEx.Shared.DTOs.Stores.UserStoreDto>>((s, ct) => s.GetUserStoresAsync(ct));
+        _moduleEnabled = stores?.FirstOrDefault(s => s.IsCurrent)?.SmartTrayEnabled == true;
+        _moduleChecked = true;
+        if (!_moduleEnabled) { _isLoading = false; return; }
         if (!IsEmbedded && !Id.HasValue)
         {
             Navigation.NavigateTo($"{ClientRoutes.Calculator.Index}?tab=smart-tray", replace: true);
@@ -84,7 +91,7 @@ public partial class SmartTrayPage
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (_moduleEnabled && _dotNetRef == null)
         {
             _dotNetRef = DotNetObjectReference.Create(this);
             try

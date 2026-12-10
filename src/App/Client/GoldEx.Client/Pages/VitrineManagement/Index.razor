@@ -12,6 +12,12 @@
 @inject IJSRuntime JsRuntime
 <PageTitle>مدیریت ویترین</PageTitle>
 
+@if (!_loading && _store?.VitrineEnabled != true)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">ماژول ویترین گالری برای این فروشگاه فعال نیست.</MudAlert>
+}
+else
+{
 <MudContainer MaxWidth="MaxWidth.ExtraLarge">
 <div class="vm-workspace" dir="rtl" aria-busy="@(_loading || _busy ? "true" : "false")">
     <header class="vm-header">
@@ -136,6 +142,7 @@
     }
 </div>
 </MudContainer>
+}
 @code {
     private UserStoreDto? _store;
     private List<VitrineCollectionDto> _collections = [];
@@ -198,7 +205,7 @@
         {
             var stores = await SendRequestAsync<IStoreService, List<UserStoreDto>>((s, ct) => s.GetUserStoresAsync(ct));
             _store = stores?.FirstOrDefault(x => x.IsCurrent);
-            if (_store == null) { _loadFailed = true; return; }
+            if (_store?.VitrineEnabled != true) { _loadFailed = true; return; }
             var collections = await SendRequestAsync<IVitrineService, List<VitrineCollectionDto>>((s, ct) => s.GetCollectionsAsync(null, ct));
             var products = await SendRequestAsync<IVitrineService, IReadOnlyList<VitrineProductSummaryDto>>((s, ct) => s.GetVitrineProductsAsync(_store.Slug, cancellationToken: ct));
             if (collections == null || products == null) { _loadFailed = true; return; }

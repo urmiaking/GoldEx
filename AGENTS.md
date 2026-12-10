@@ -1315,3 +1315,6 @@ See docs/ai/DEMO.md for the enterprise demo registration, exact store and hostna
 ### Isolated enterprise trials
 
 See docs/ai/DEMO.md for the trial registration, tenant ownership and retention contract. Private workspaces use the reserved trial-{userId:N} slug, are provisioned with system definitions only, and must never copy shared demo business data. Keep the Demo role and explicit DemoRead/DemoWrite allowlists. Serialize trial writes and lifecycle mutations by registration via DemoTrialLock, verify tracked tenant ownership through TrialWriteGuard, and never use the ordinary store delete path for trial workspaces. Converted stores are no longer disposable. Test against an isolated SQL database before deploying.
+
+### Optional store modules (#301)
+StoreModuleAccess is the server-side authority for SmartTray, Ai and Vitrine; use per-store flags, never infer entitlements from roles alone. Existing ordinary stores are grandfathered by migration; new stores and demo/trial stores start disabled. Trial conversion preserves disabled flags. Public vitrine resolution and SEO must reject disabled stores. MCP/PAT/OAuth credentials are bound to their issuing store and disabled modules must not authenticate. Scope SmartTray SignalR to the active store group.

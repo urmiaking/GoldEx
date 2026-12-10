@@ -308,6 +308,7 @@
                     </MudItem>
                 }
 
+                <StoreModuleGate Module="vitrine"><ChildContent>
                 @if (Model.ProductType is ProductType.Gold or ProductType.Jewelry)
                 {
                     <MudItem xs="12">
@@ -378,6 +379,7 @@
                         </div>
                     </MudItem>
                 }
+                </ChildContent></StoreModuleGate>
             </MudGrid>
             <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" ContentAlignment="HorizontalAlignment.Start" Class="gex-product-editor-note mt-4">
                 این فرم برای ویرایش اطلاعات کلی جنس‌های ثبت‌شده در موجودی اولیه است. برای اصلاح وزن یا اطلاعات مؤثر بر موجودی، فاکتور مربوطه را ویرایش کنید.

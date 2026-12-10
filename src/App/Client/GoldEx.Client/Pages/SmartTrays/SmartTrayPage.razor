@@ -8,6 +8,16 @@
     <PageTitle>سینی هوشمند پیش‌خوان | گلدکس</PageTitle>
 }
 
+@if (!_moduleChecked)
+{
+    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="120px" />
+}
+else if (!_moduleEnabled)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">ماژول سینی هوشمند برای این فروشگاه فعال نیست.</MudAlert>
+}
+else
+{
 <div class="smart-tray-root @(IsEmbedded ? "smart-tray-tab-wrapper pa-0 pa-sm-2" : "my-4 px-2 px-sm-4")">
     <!-- Header & Tray Selector Toolbar -->
     <div class="smart-tray-page-heading d-flex flex-wrap justify-space-between align-center gap-3 mb-4">
@@ -387,3 +397,5 @@
         </MudPaper>
     }
 </div>
+
+}

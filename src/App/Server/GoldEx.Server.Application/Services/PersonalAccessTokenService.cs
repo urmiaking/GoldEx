@@ -22,7 +22,8 @@ namespace GoldEx.Server.Application.Services;
 internal sealed class PersonalAccessTokenService(
     IPersonalAccessTokenRepository repository,
     IUserContext userContext,
-    IStoreContext storeContext) : IPersonalAccessTokenService
+    IStoreContext storeContext,
+    GoldEx.Server.Infrastructure.GoldExDbContext db) : IPersonalAccessTokenService
 {
     private const string TokenPrefix = "gex_pat_";
 
@@ -53,6 +54,7 @@ internal sealed class PersonalAccessTokenService(
     {
         var userId = userContext.GetUserId() ?? throw new UnauthorizedAccessException();
         var storeId = storeContext.StoreId.HasValue ? new StoreId(storeContext.StoreId.Value) : default;
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId.HasValue ? storeId : null, StoreModule.Ai, cancellationToken);
 
         var rawSecret = GenerateSecureRandomString(32);
         var rawToken = $"{TokenPrefix}{rawSecret}";

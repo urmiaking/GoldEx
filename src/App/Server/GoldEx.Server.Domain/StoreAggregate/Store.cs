@@ -12,6 +12,18 @@ public class Store : EntityBase<StoreId>
     public string? BackgroundImageUrl { get; private set; }
     public string? CustomDomain { get; private set; }
     public bool IsActive { get; private set; }
+    public bool SmartTrayEnabled { get; private set; }
+    public bool AiEnabled { get; private set; }
+    public bool VitrineEnabled { get; private set; }
+
+    public bool IsDemoStore => Slug == "demo" || Slug.StartsWith("trial-", StringComparison.OrdinalIgnoreCase);
+
+    public void SetModules(bool smartTray, bool ai, bool vitrine)
+    {
+        SmartTrayEnabled = !IsDemoStore && smartTray;
+        AiEnabled = !IsDemoStore && ai;
+        VitrineEnabled = !IsDemoStore && vitrine;
+    }
 
     public static Store Create(
         string name,
@@ -72,11 +84,13 @@ public class Store : EntityBase<StoreId>
         LogoUrl = logoUrl;
         BackgroundImageUrl = backgroundImageUrl;
         CustomDomain = NormalizeDomain(customDomain);
+        if (IsDemoStore) SetModules(false, false, false);
     }
 
     public void SetCustomDomain(string? customDomain)
     {
         CustomDomain = NormalizeDomain(customDomain);
+        if (IsDemoStore) SetModules(false, false, false);
     }
 
     public void SetActive(bool isActive)

@@ -1,0 +1,38 @@
+@using GoldEx.Shared.DTOs.Stores
+@using GoldEx.Shared.Services.Abstractions
+@inherits GoldExComponentBase
+
+@if (_enabled)
+{
+    @ChildContent
+}
+else if (_loaded)
+{
+    @Unavailable
+}
+
+@code {
+    [Parameter, EditorRequired] public string Module { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Unavailable { get; set; }
+    private bool _enabled;
+    private bool _loaded;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (User?.Identity?.IsAuthenticated == true && !GoldEx.Shared.Constants.DemoAccess.IsDemo(User))
+        {
+            var stores = await SendRequestAsync<IStoreService, List<UserStoreDto>>((service, token) => service.GetUserStoresAsync(token));
+            var store = stores?.FirstOrDefault(s => s.IsCurrent);
+            _enabled = Module switch
+            {
+                "smart-tray" => store?.SmartTrayEnabled == true,
+                "ai" => store?.AiEnabled == true,
+                "vitrine" => store?.VitrineEnabled == true,
+                _ => false
+            };
+        }
+        _loaded = true;
+    }
+}

@@ -116,6 +116,15 @@
                                Color="Color.Success"
                                Label="فروشگاه فعال باشد" />
                 </MudItem>
+                <MudItem xs="12">
+                    <MudPaper Outlined="true" Elevation="0" Class="pa-3 d-flex flex-column gap-2">
+                        <MudText Typo="Typo.subtitle2">ماژول‌های خریداری‌شده</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">امکانات را مستقل از هم فعال کنید. غیرفعال‌سازی اطلاعات قبلی را حذف نمی‌کند.</MudText>
+                        <MudSwitch @bind-Value="Model.SmartTrayEnabled" Color="Color.Success" Label="سینی هوشمند" Disabled="@(Model.Slug == "demo")" />
+                        <MudSwitch @bind-Value="Model.AiEnabled" Color="Color.Success" Label="هوش مصنوعی (MCP)" Disabled="@(Model.Slug == "demo")" />
+                        <MudSwitch @bind-Value="Model.VitrineEnabled" Color="Color.Success" Label="ویترین گالری" Disabled="@(Model.Slug == "demo")" />
+                    </MudPaper>
+                </MudItem>
             </MudGrid>
         </DialogContent>
         <DialogActions>

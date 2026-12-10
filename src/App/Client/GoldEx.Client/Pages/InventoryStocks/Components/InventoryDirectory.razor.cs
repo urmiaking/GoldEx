@@ -234,6 +234,9 @@ public partial class InventoryDirectory
     {
         await base.OnAfterRenderAsync(firstRender);
         if (!firstRender) return;
+        var stores = await SendRequestAsync<IStoreService, List<UserStoreDto>>((service, token) => service.GetUserStoresAsync(token));
+        _currentStore = stores?.FirstOrDefault(s => s.IsCurrent);
+        if (!IsDisposed) StateHasChanged();
         await LoadCategoriesAsync();
         await LoadBarcodeSettingsAsync();
         try
@@ -420,8 +423,8 @@ public partial class InventoryDirectory
     }
     private bool CanManageProduct(InventoryStockVm item) =>
         item.Product is not null && ItemType is ItemType.Product or ItemType.MoltenGold;
-    private static bool CanShowVitrine(InventoryStockVm item) =>
-        item.Product?.ProductType is ProductType.Gold or ProductType.Jewelry;
+    private bool CanShowVitrine(InventoryStockVm item) =>
+        _currentStore?.VitrineEnabled == true && item.Product?.ProductType is ProductType.Gold or ProductType.Jewelry;
     private void ToggleDetails(InventoryStockVm item) => item.ShowDetails = !item.ShowDetails;
     private string QuantityStatus(InventoryStockVm item) =>
         item.CurrentAmount <= 0 ? "is-empty" : item.SoldAmount > 0 ? "is-partial" : "is-available";

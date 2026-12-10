@@ -21,7 +21,8 @@ namespace GoldEx.Server.Application.Services;
 internal sealed class OAuthService(
     IOAuthClientRepository clientRepository,
     IOAuthAuthorizationCodeRepository authCodeRepository,
-    IOAuthTokenRepository tokenRepository) : IOAuthService
+    IOAuthTokenRepository tokenRepository,
+    GoldEx.Server.Infrastructure.GoldExDbContext db) : IOAuthService
 {
     private const string AccessTokenPrefix = "gex_at_";
     private const string RefreshTokenPrefix = "gex_rt_";
@@ -79,6 +80,7 @@ internal sealed class OAuthService(
         string? codeChallengeMethod,
         CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeId, StoreModule.Ai, cancellationToken);
         var rawCode = AuthCodePrefix + GenerateRandomToken(32);
 
         var authCode = OAuthAuthorizationCode.Create(
@@ -107,6 +109,8 @@ internal sealed class OAuthService(
 
         if (authCode == null || !authCode.IsValid)
             throw new InvalidOperationException("کد احراز هویت نامعتبر، منقضی شده یا قبلاً استفاده شده است.");
+
+        await StoreModuleAccess.RequireAsync(db, authCode.StoreId, StoreModule.Ai, cancellationToken);
 
         // Validate client_id if provided
         if (!string.IsNullOrWhiteSpace(request.ClientId) &&
@@ -175,6 +179,8 @@ internal sealed class OAuthService(
         if (token == null || token.IsRevoked || token.IsRefreshTokenExpired)
             throw new InvalidOperationException("توکن بازنشانی نامعتبر یا منقضی شده است.");
 
+        await StoreModuleAccess.RequireAsync(db, token.StoreId, StoreModule.Ai, cancellationToken);
+
         if (!string.IsNullOrWhiteSpace(clientId) &&
             !string.Equals(token.ClientId, clientId, StringComparison.OrdinalIgnoreCase))
         {
@@ -231,7 +237,7 @@ internal sealed class OAuthService(
             .Get(new OAuthTokenByAccessTokenHashSpecification(tokenHash))
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (token is { IsActive: true })
+        if (token is { IsActive: true } && await StoreModuleAccess.IsEnabledAsync(db, token.StoreId, StoreModule.Ai, cancellationToken))
         {
             token.RecordUsage();
             await tokenRepository.UpdateAsync(token, cancellationToken);

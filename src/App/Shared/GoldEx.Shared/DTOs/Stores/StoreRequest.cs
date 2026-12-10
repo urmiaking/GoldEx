@@ -8,5 +8,8 @@ public record StoreRequest(
     byte[]? BackgroundImageContent,
     string? BackgroundImageExtension,
     bool IsActive,
-    string? CustomDomain = null
+    string? CustomDomain = null,
+    bool? SmartTrayEnabled = null,
+    bool? AiEnabled = null,
+    bool? VitrineEnabled = null
 );

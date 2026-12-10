@@ -43,6 +43,7 @@ public class VitrineSeoController(
             (s.CustomDomain.Trim().ToLowerInvariant().Replace("https://", "").Replace("http://", "").TrimEnd('/').Equals(cleanHost, StringComparison.OrdinalIgnoreCase) ||
              s.CustomDomain.Trim().ToLowerInvariant().Replace("https://", "").Replace("http://", "").TrimEnd('/').Equals(host, StringComparison.OrdinalIgnoreCase)));
 
+        if (customStore != null && (!customStore.VitrineEnabled || customStore.IsDemoStore)) return NotFound();
         if (customStore != null)
         {
             var customUrlset = new XElement(SitemapNs + "urlset",
@@ -103,7 +104,7 @@ public class VitrineSeoController(
         var urlset = new XElement(SitemapNs + "urlset",
             new XAttribute(XNamespace.Xmlns + "image", ImageNs.NamespaceName));
 
-        foreach (var store in activeStores)
+        foreach (var store in activeStores.Where(s => s.VitrineEnabled && !s.IsDemoStore))
         {
             var storeSlug = store.Slug;
 
@@ -174,7 +175,7 @@ public class VitrineSeoController(
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(s => s.IsActive, cancellationToken);
 
-        if (store == null)
+        if (store == null || !store.VitrineEnabled || store.IsDemoStore)
             return NotFound();
 
         var scheme = Request.Scheme;

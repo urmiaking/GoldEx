@@ -2,6 +2,7 @@ using GoldEx.Sdk.Common.DependencyInjections;
 using GoldEx.Server.Application.Services.Abstractions;
 using GoldEx.Server.Hubs;
 using GoldEx.Shared.Contracts.Hubs;
+using GoldEx.Shared.Services.Abstractions;
 using GoldEx.Shared.DTOs.SmartTrays;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
@@ -11,13 +12,15 @@ namespace GoldEx.Server.Services;
 [ScopedService]
 public class SignalRSmartTrayNotificationPublisher(
     IHubContext<SmartTrayHub, ISmartTrayHubClient> hubContext,
-    ILogger<SignalRSmartTrayNotificationPublisher> logger) : ISmartTrayNotificationPublisher
+    ILogger<SignalRSmartTrayNotificationPublisher> logger,
+    IStoreContext store) : ISmartTrayNotificationPublisher
 {
     public async Task TrayUpdatedAsync(SmartTrayDto tray, CancellationToken cancellationToken = default)
     {
         try
         {
-            await hubContext.Clients.All.TrayUpdated(tray);
+            if (store.StoreId is not { } id) return;
+            await hubContext.Clients.Group(SmartTrayHub.StoreGroup(id)).TrayUpdated(tray);
         }
         catch (Exception ex)
         {
@@ -29,7 +32,8 @@ public class SignalRSmartTrayNotificationPublisher(
     {
         try
         {
-            await hubContext.Clients.All.ItemAdded(trayId, item);
+            if (store.StoreId is not { } id) return;
+            await hubContext.Clients.Group(SmartTrayHub.StoreGroup(id)).ItemAdded(trayId, item);
         }
         catch (Exception ex)
         {
@@ -41,7 +45,8 @@ public class SignalRSmartTrayNotificationPublisher(
     {
         try
         {
-            await hubContext.Clients.All.ItemReturned(trayId, item);
+            if (store.StoreId is not { } id) return;
+            await hubContext.Clients.Group(SmartTrayHub.StoreGroup(id)).ItemReturned(trayId, item);
         }
         catch (Exception ex)
         {
@@ -53,7 +58,8 @@ public class SignalRSmartTrayNotificationPublisher(
     {
         try
         {
-            await hubContext.Clients.All.ItemSold(trayId, item);
+            if (store.StoreId is not { } id) return;
+            await hubContext.Clients.Group(SmartTrayHub.StoreGroup(id)).ItemSold(trayId, item);
         }
         catch (Exception ex)
         {
@@ -65,7 +71,8 @@ public class SignalRSmartTrayNotificationPublisher(
     {
         try
         {
-            await hubContext.Clients.All.ItemRemoved(trayId, barcode);
+            if (store.StoreId is not { } id) return;
+            await hubContext.Clients.Group(SmartTrayHub.StoreGroup(id)).ItemRemoved(trayId, barcode);
         }
         catch (Exception ex)
         {
@@ -77,7 +84,8 @@ public class SignalRSmartTrayNotificationPublisher(
     {
         try
         {
-            await hubContext.Clients.All.DiscrepancyReported(trayId, notes);
+            if (store.StoreId is not { } id) return;
+            await hubContext.Clients.Group(SmartTrayHub.StoreGroup(id)).DiscrepancyReported(trayId, notes);
         }
         catch (Exception ex)
         {
@@ -89,7 +97,8 @@ public class SignalRSmartTrayNotificationPublisher(
     {
         try
         {
-            await hubContext.Clients.All.TrayClosed(trayId);
+            if (store.StoreId is not { } id) return;
+            await hubContext.Clients.Group(SmartTrayHub.StoreGroup(id)).TrayClosed(trayId);
         }
         catch (Exception ex)
         {
