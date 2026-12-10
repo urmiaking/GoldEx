@@ -6,6 +6,8 @@ using GoldEx.Server.Domain.InvoiceAggregate;
 using GoldEx.Server.Domain.ProductAggregate;
 using GoldEx.Server.Domain.SmartTrayAggregate;
 using GoldEx.Server.Infrastructure.Repositories.Abstractions;
+using GoldEx.Server.Infrastructure;
+using GoldEx.Server.Domain.StoreAggregate;
 using GoldEx.Shared.DTOs.SmartTrays;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Services.Abstractions;
@@ -19,16 +21,20 @@ public class SmartTrayService(
     IProductService productService,
     ICoinInstanceService coinInstanceService,
     ISmartTrayNotificationPublisher notificationPublisher,
-    ILogger<SmartTrayService> logger) : ISmartTrayService
+    ILogger<SmartTrayService> logger,
+    GoldExDbContext db,
+    IStoreContext storeContext) : ISmartTrayService
 {
     public async Task<List<SmartTrayDto>> GetActiveTraysAsync(CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         var trays = await repository.GetActiveTraysAsync(cancellationToken);
         return trays.Select(MapToDto).ToList();
     }
 
     public async Task<SmartTrayDto> GetTrayByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         var tray = await repository.GetWithItemsAsync(id, cancellationToken);
         if (tray is null)
             throw new NotFoundException($"سینی هوشمند با شناسه {id} یافت نشد.");
@@ -38,6 +44,7 @@ public class SmartTrayService(
 
     public async Task<SmartTrayDto> CreateTrayAsync(CreateSmartTrayRequest request, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         ArgumentNullException.ThrowIfNull(request);
         var trayNumber = request.TrayNumber.HasValue && request.TrayNumber.Value > 0
             ? request.TrayNumber.Value
@@ -63,6 +70,7 @@ public class SmartTrayService(
 
     public async Task<SmartTrayItemDto> AddItemByBarcodeAsync(Guid trayId, string barcode, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         var normalizedBarcode = NormalizeBarcode(barcode);
         if (string.IsNullOrWhiteSpace(normalizedBarcode))
             throw new InvalidOperationException("بارکد وارد شده معتبر نیست.");
@@ -156,6 +164,7 @@ public class SmartTrayService(
 
     public async Task<SmartTrayItemDto> ReturnItemByBarcodeAsync(Guid trayId, string barcode, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         var normalizedBarcode = NormalizeBarcode(barcode);
         var tray = await repository.GetWithItemsAsync(trayId, cancellationToken)
             ?? throw new NotFoundException($"سینی با شناسه {trayId} یافت نشد.");
@@ -174,6 +183,7 @@ public class SmartTrayService(
 
     public async Task RemoveItemAsync(Guid trayId, string barcode, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         var normalizedBarcode = NormalizeBarcode(barcode);
         var tray = await repository.GetWithItemsAsync(trayId, cancellationToken)
             ?? throw new NotFoundException($"سینی با شناسه {trayId} یافت نشد.");
@@ -188,6 +198,7 @@ public class SmartTrayService(
 
     public async Task<SmartTrayItemDto> MarkItemSoldAsync(Guid trayId, string barcode, Guid invoiceId, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         var normalizedBarcode = NormalizeBarcode(barcode);
         var tray = await repository.GetWithItemsAsync(trayId, cancellationToken)
             ?? throw new NotFoundException($"سینی با شناسه {trayId} یافت نشد.");
@@ -206,6 +217,7 @@ public class SmartTrayService(
 
     public async Task CloseTrayAsync(Guid trayId, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         var tray = await repository.GetWithItemsAsync(trayId, cancellationToken)
             ?? throw new NotFoundException($"سینی با شناسه {trayId} یافت نشد.");
 
@@ -219,6 +231,7 @@ public class SmartTrayService(
 
     public async Task ReportDiscrepancyAsync(Guid trayId, ReportSmartTrayDiscrepancyRequest request, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         ArgumentNullException.ThrowIfNull(request);
         var tray = await repository.GetWithItemsAsync(trayId, cancellationToken)
             ?? throw new NotFoundException($"سینی با شناسه {trayId} یافت نشد.");
@@ -233,6 +246,7 @@ public class SmartTrayService(
 
     public async Task CancelTrayAsync(Guid trayId, CancellationToken cancellationToken = default)
     {
+        await StoreModuleAccess.RequireAsync(db, storeContext.StoreId is { } activeStoreId ? new StoreId(activeStoreId) : null, StoreModule.SmartTray, cancellationToken);
         var tray = await repository.GetWithItemsAsync(trayId, cancellationToken)
             ?? throw new NotFoundException($"سینی با شناسه {trayId} یافت نشد.");
 

@@ -31,6 +31,7 @@
         <MudTh>شناسه (Slug)</MudTh>
         <MudTh>تصویر پس‌زمینه</MudTh>
         <MudTh>وضعیت</MudTh>
+        <MudTh>ماژول‌ها</MudTh>
         <MudTh>عملیات</MudTh>
     </HeaderContent>
     <RowTemplate>
@@ -84,6 +85,13 @@
             {
                 <MudChip T="string" Color="Color.Error" Size="Size.Small" Variant="Variant.Filled">غیرفعال</MudChip>
             }
+        </MudTd>
+        <MudTd DataLabel="ماژول‌ها">
+            <div class="d-flex flex-wrap gap-1">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.SmartTrayEnabled ? Color.Success : Color.Default)">سینی هوشمند</MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.AiEnabled ? Color.Success : Color.Default)">هوش مصنوعی</MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(context.VitrineEnabled ? Color.Success : Color.Default)">ویترین</MudChip>
+            </div>
         </MudTd>
         <MudTd DataLabel="عملیات">
             <div class="d-flex gap-2">

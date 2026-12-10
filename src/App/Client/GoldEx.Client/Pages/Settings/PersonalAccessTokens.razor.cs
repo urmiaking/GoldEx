@@ -15,13 +15,18 @@ public partial class PersonalAccessTokens
     private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Small };
     private List<PersonalAccessTokenDto> _tokens = [];
     private bool _processing;
+    private bool _moduleEnabled;
+    private bool _moduleChecked;
 
     [Inject] private IJSRuntime JsRuntime { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadTokensAsync();
         await base.OnInitializedAsync();
+        var stores = await SendRequestAsync<IStoreService, List<GoldEx.Shared.DTOs.Stores.UserStoreDto>>((s, ct) => s.GetUserStoresAsync(ct));
+        _moduleEnabled = stores?.FirstOrDefault(s => s.IsCurrent)?.AiEnabled == true;
+        _moduleChecked = true;
+        if (_moduleEnabled) await LoadTokensAsync();
     }
 
     private async Task LoadTokensAsync()

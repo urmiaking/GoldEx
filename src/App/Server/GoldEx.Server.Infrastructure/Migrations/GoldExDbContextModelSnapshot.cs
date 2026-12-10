@@ -2424,6 +2424,9 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("AiEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<string>("BackgroundImageUrl")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
@@ -2451,6 +2454,12 @@ namespace GoldEx.Server.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("SmartTrayEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("VitrineEnabled")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 

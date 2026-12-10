@@ -272,7 +272,7 @@ else
             case ItemType.Product when context.Product is not null:
                 <MudTd DataLabel="عملیات">
                     <div class="d-flex gap-2">
-                        @if (context.Product?.ProductType is ProductType.Gold or ProductType.Jewelry)
+                        @if (_currentStore?.VitrineEnabled == true && context.Product?.ProductType is ProductType.Gold or ProductType.Jewelry)
                         {
                             <MudTooltip Text="@(context.Product.ShowInVitrine ? "در ویترین فعال است (ویرایش عکس/توضیح)" : "افزودن به ویترین آنلاین")" Color="Color.Info" Arrow="true">
                                 <MudIconButton Size="@Size.Small" Variant="@Variant.Filled" Icon="@Icons.Material.Filled.Storefront"

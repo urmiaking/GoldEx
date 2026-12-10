@@ -15,7 +15,9 @@ public class VitrineCollectionServiceTester
     [Test]
     public async Task ManagedCollections_AreScopedAndReorderPersists()
     {
-        var first = Guid.NewGuid();
+        var firstStore = Store.Create("First", "first");
+        firstStore.SetModules(false, false, true);
+        var first = firstStore.Id.Value;
         var second = Guid.NewGuid();
         var context = new Mock<IStoreContext>();
         context.SetupGet(x => x.StoreId).Returns(first);
@@ -24,6 +26,7 @@ public class VitrineCollectionServiceTester
         await using var db = new GoldExDbContext(options, context.Object);
         var other = VitrineCollection.Create(new StoreId(second), 0);
         other.Update("Other", "same", null, null, true);
+        db.Add(firstStore);
         db.Add(other);
         await db.SaveChangesAsync();
 

@@ -39,7 +39,8 @@ internal class ProductService(
     ILogger<ProductService> logger,
     ProductRequestDtoValidator validator,
     UpdateProductRequestValidator updateValidator,
-    DeleteProductValidator deleteValidator) : IProductService, IServerProductService
+    DeleteProductValidator deleteValidator,
+    GoldEx.Server.Infrastructure.GoldExDbContext db) : IProductService, IServerProductService
 {
     public async Task<List<GetProductResponse>> GetListAsync(string name, ProductType productType,
         CancellationToken cancellationToken = default)
@@ -208,8 +209,10 @@ internal class ProductService(
 
         if (item.ProductType is ProductType.Gold or ProductType.Jewelry)
         {
-            item.SetVitrineOptions(request.ShowInVitrine, request.IsFeatured, request.VitrineDescription);
-            if (request.Images != null)
+            var vitrineEnabled = await StoreModuleAccess.IsEnabledAsync(db, db.CurrentStoreId, StoreModule.Vitrine, cancellationToken);
+            if (vitrineEnabled)
+                item.SetVitrineOptions(request.ShowInVitrine, request.IsFeatured, request.VitrineDescription);
+            if (request.Images != null && vitrineEnabled)
             {
                 item.SetImages(request.Images.Select(img => ProductImage.Create(img.Url, img.IsMain, img.DisplayOrder)));
             }
@@ -316,8 +319,10 @@ internal class ProductService(
 
         if (product.ProductType is ProductType.Gold or ProductType.Jewelry)
         {
-            product.SetVitrineOptions(request.ShowInVitrine, request.IsFeatured, request.VitrineDescription);
-            if (request.Images != null)
+            var vitrineEnabled = await StoreModuleAccess.IsEnabledAsync(db, db.CurrentStoreId, StoreModule.Vitrine, cancellationToken);
+            if (vitrineEnabled)
+                product.SetVitrineOptions(request.ShowInVitrine, request.IsFeatured, request.VitrineDescription);
+            if (request.Images != null && vitrineEnabled)
             {
                 product.SetImages(request.Images.Select(img => ProductImage.Create(img.Url, img.IsMain, img.DisplayOrder)));
             }

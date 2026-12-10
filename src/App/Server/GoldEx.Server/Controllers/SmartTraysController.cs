@@ -14,8 +14,7 @@ namespace GoldEx.Server.Controllers;
 public class SmartTraysController(ISmartTrayService service) : ApiControllerBase
 {
     [HttpGet(ApiRoutes.SmartTrays.GetActive)]
-    [DemoRead]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
     public async Task<IActionResult> GetActiveAsync(CancellationToken cancellationToken = default)
     {
         var trays = await service.GetActiveTraysAsync(cancellationToken);
@@ -23,8 +22,7 @@ public class SmartTraysController(ISmartTrayService service) : ApiControllerBase
     }
 
     [HttpGet(ApiRoutes.SmartTrays.GetById)]
-    [DemoRead]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}, Demo")]
+    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
     public async Task<IActionResult> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var tray = await service.GetTrayByIdAsync(id, cancellationToken);

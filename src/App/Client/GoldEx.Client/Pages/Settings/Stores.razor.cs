@@ -75,6 +75,9 @@ public partial class Stores
                         BackgroundImageUrl = item.BackgroundImageUrl,
                         CustomDomain = item.CustomDomain,
                         IsActive = item.IsActive,
+                        SmartTrayEnabled = item.SmartTrayEnabled,
+                        AiEnabled = item.AiEnabled,
+                        VitrineEnabled = item.VitrineEnabled,
                         Index = filter.Skip ?? 0 + idx + 1
                     }).ToList()
                 };

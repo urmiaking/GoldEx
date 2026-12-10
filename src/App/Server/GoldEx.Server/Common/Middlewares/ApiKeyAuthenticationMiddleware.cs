@@ -2,6 +2,8 @@ using GoldEx.Sdk.Server.Domain.Entities.Identity;
 using GoldEx.Server.Domain.OAuthAggregate;
 using GoldEx.Server.Domain.PersonalAccessTokenAggregate;
 using GoldEx.Server.Infrastructure;
+using GoldEx.Server.Application.Services;
+using GoldEx.Server.Domain.StoreAggregate;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -39,6 +41,8 @@ public class ApiKeyAuthenticationMiddleware(RequestDelegate next)
 
         if (!string.IsNullOrEmpty(rawToken))
         {
+            // An invalid/disabled bearer must not fall back to a browser cookie.
+            context.User = new ClaimsPrincipal(new ClaimsIdentity());
             var bytes = Encoding.UTF8.GetBytes(rawToken);
             var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
@@ -49,9 +53,9 @@ public class ApiKeyAuthenticationMiddleware(RequestDelegate next)
                     .IgnoreQueryFilters()
                     .FirstOrDefaultAsync(x => x.TokenHash == hash && !x.IsRevoked);
 
-                if (pat != null && !pat.IsExpired)
+                if (pat != null && !pat.IsExpired && await StoreModuleAccess.IsEnabledAsync(dbContext, pat.StoreId, StoreModule.Ai, context.RequestAborted))
                 {
-                    await SetUserPrincipalAsync(context, dbContext, pat.UserId, pat.Name, "PersonalAccessToken");
+                    await SetUserPrincipalAsync(context, dbContext, pat.UserId, pat.Name, "PersonalAccessToken", pat.StoreId);
                     pat.RecordUsage();
                     await dbContext.SaveChangesAsync();
                 }
@@ -63,9 +67,9 @@ public class ApiKeyAuthenticationMiddleware(RequestDelegate next)
                     .IgnoreQueryFilters()
                     .FirstOrDefaultAsync(x => x.AccessTokenHash == hash && !x.IsRevoked);
 
-                if (oauthToken != null && !oauthToken.IsAccessTokenExpired)
+                if (oauthToken != null && !oauthToken.IsAccessTokenExpired && await StoreModuleAccess.IsEnabledAsync(dbContext, oauthToken.StoreId, StoreModule.Ai, context.RequestAborted))
                 {
-                    await SetUserPrincipalAsync(context, dbContext, oauthToken.UserId, "OAuthClient:" + oauthToken.ClientId, "OAuth");
+                    await SetUserPrincipalAsync(context, dbContext, oauthToken.UserId, "OAuthClient:" + oauthToken.ClientId, "OAuth", oauthToken.StoreId);
                     oauthToken.RecordUsage();
                     await dbContext.SaveChangesAsync();
                 }
@@ -80,7 +84,8 @@ public class ApiKeyAuthenticationMiddleware(RequestDelegate next)
         GoldExDbContext dbContext,
         Guid userId,
         string name,
-        string tokenType)
+        string tokenType,
+        StoreId storeId)
     {
         var userRoles = await dbContext.Set<AppUserRole>()
             .Where(x => x.UserId == userId)
@@ -91,7 +96,8 @@ public class ApiKeyAuthenticationMiddleware(RequestDelegate next)
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(ClaimTypes.Name, name),
-            new("TokenType", tokenType)
+            new("TokenType", tokenType),
+            new("GoldExTokenStore", storeId.Value.ToString())
         };
 
         foreach (var role in userRoles.Where(r => !string.IsNullOrEmpty(r)))

@@ -21,6 +21,7 @@ public sealed class DemoTrialStoreService(GoldExDbContext db)
     public async Task<Store> CreateAsync(Guid userId, CancellationToken ct)
     {
         var store = Store.Create("گالری طلای من", Slug(userId));
+        store.SetModules(false, false, false);
         db.Set<Store>().Add(store);
         var id = store.Id;
         var source = new StoreId(Guid.Empty);

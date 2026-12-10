@@ -32,7 +32,9 @@
             <h3 id="gex-settings-general">عمومی و کالاها</h3>
             <div class="gex-settings-links">
                 <SettingsSheetLink Href="@ClientRoutes.Settings.Index" Icon="display" Title="اطلاعات پایه" Description="تنظیمات اصلی برنامه" OnNavigate="CloseAsync" />
+                <StoreModuleGate Module="ai"><ChildContent>
                 <SettingsSheetLink Href="@ClientRoutes.Settings.PersonalAccessTokens" Icon="spark" Title="اتصال به هوش مصنوعی (MCP)" Description="کلیدهای دسترسی و اتصال" OnNavigate="CloseAsync" />
+                </ChildContent></StoreModuleGate>
                 <SettingsSheetLink Href="@ClientRoutes.ProductCategories.Index" Icon="grid" Title="دسته‌بندی اجناس" OnNavigate="CloseAsync" />
                 <SettingsSheetLink Href="@ClientRoutes.Settings.ProductAttributes" Icon="list" Title="ویژگی‌های توصیفی کالاها" OnNavigate="CloseAsync" />
                 <SettingsSheetLink Href="@ClientRoutes.Settings.StoneTypes" Icon="gem" Title="مدیریت سنگ‌ها" OnNavigate="CloseAsync" />

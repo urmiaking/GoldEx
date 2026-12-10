@@ -275,6 +275,9 @@ public partial class InventoryStockList
         }
         if (firstRender)
         {
+            var stores = await SendRequestAsync<IStoreService, List<UserStoreDto>>((service, token) => service.GetUserStoresAsync(token));
+            _currentStore = stores?.FirstOrDefault(s => s.IsCurrent);
+            if (!IsDisposed) StateHasChanged();
             await LoadCategoriesAsync();
             await LoadBarcodeSettingsAsync();
 

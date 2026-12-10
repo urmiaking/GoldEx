@@ -120,7 +120,10 @@ public partial class Editor
             bgContent,
             bgExt,
             Model.IsActive,
-            Model.CustomDomain
+            Model.CustomDomain,
+            Model.SmartTrayEnabled,
+            Model.AiEnabled,
+            Model.VitrineEnabled
         );
 
         if (Id == null)

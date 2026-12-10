@@ -89,10 +89,13 @@
         <NavLink href="@ClientRoutes.Invoices.Index"><ShellIcon Name="file" /><span>فاکتورها</span></NavLink>
         <NavLink href="@ClientRoutes.InventoryStocks.Index"><ShellIcon Name="package" /><span>مدیریت انبار</span></NavLink>
         <NavLink href="@ClientRoutes.Customers.Index"><ShellIcon Name="users" /><span>مشتریان</span></NavLink>
+        @if (_currentStore?.VitrineEnabled == true)
+        {
         <AuthorizeView Roles="@($"{BuiltinRoles.Administrators},{BuiltinRoles.Owners}")" Context="vitrineAccess">
             <NavLink href="@ClientRoutes.VitrineManagement.Index"><ShellIcon Name="store" /><span>مدیریت ویترین</span></NavLink>
         </AuthorizeView>
-        @if (_currentStore is not null && !GoldEx.Shared.Constants.DemoAccess.IsDemo(User))
+        }
+        @if (_currentStore?.VitrineEnabled == true && !GoldEx.Shared.Constants.DemoAccess.IsDemo(User))
         {
             <a href="@VitrineUrlHelper.BuildVitrineHomeUrl(_currentStore.CustomDomain, Navigation.BaseUri, _currentStore.Slug)" target="_blank" rel="noopener noreferrer"><ShellIcon Name="store" /><span>ویترین گالری</span><ShellIcon Name="external" /></a>
         }

@@ -24,7 +24,11 @@ internal partial class VitrineService
                 if (store == null) return [];
                 storeId = store.Id;
             }
-            else storeId = dbContext.CurrentStoreId;
+            else
+            {
+                storeId = dbContext.CurrentStoreId;
+                await StoreModuleAccess.RequireAsync(dbContext, storeId, StoreModule.Vitrine, cancellationToken);
+            }
 
             var collections = await dbContext.Set<VitrineCollection>().IgnoreQueryFilters().AsNoTracking()
                 .Where(c => c.StoreId == storeId && (!isPublic || c.IsActive))
@@ -47,6 +51,7 @@ internal partial class VitrineService
         await Semaphore.WaitAsync(cancellationToken);
         try
         {
+            await StoreModuleAccess.RequireAsync(dbContext, dbContext.CurrentStoreId, StoreModule.Vitrine, cancellationToken);
             var title = request.Title?.Trim() ?? "";
             var slug = request.Slug?.Trim().ToLowerInvariant() ?? "";
             var description = request.Description?.Trim();
@@ -79,6 +84,7 @@ internal partial class VitrineService
         await Semaphore.WaitAsync(cancellationToken);
         try
         {
+            await StoreModuleAccess.RequireAsync(dbContext, dbContext.CurrentStoreId, StoreModule.Vitrine, cancellationToken);
             var collection = await dbContext.Set<VitrineCollection>().FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
                 ?? throw new NotFoundException("کالکشن یافت نشد.");
             dbContext.Remove(collection);
@@ -92,6 +98,7 @@ internal partial class VitrineService
         await Semaphore.WaitAsync(cancellationToken);
         try
         {
+            await StoreModuleAccess.RequireAsync(dbContext, dbContext.CurrentStoreId, StoreModule.Vitrine, cancellationToken);
             var rows = await dbContext.Set<VitrineCollection>().ToListAsync(cancellationToken);
             if (ids.Count != rows.Count || ids.Distinct().Count() != rows.Count ||
                 rows.Any(c => !ids.Contains(c.Id)))

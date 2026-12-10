@@ -457,6 +457,7 @@ internal partial class VitrineService(
         await Semaphore.WaitAsync(cancellationToken);
         try
         {
+            await StoreModuleAccess.RequireAsync(dbContext, dbContext.CurrentStoreId, StoreModule.Vitrine, cancellationToken);
             var spec = new ProductsByIdSpecification(new ProductId(productId));
             var product = await productRepository.Get(spec)
                 .FirstOrDefaultAsync(cancellationToken)
@@ -512,7 +513,7 @@ internal partial class VitrineService(
             .FirstOrDefaultAsync(x => x.IsActive, cancellationToken);
 
         if (store != null)
-            return store;
+            return store.VitrineEnabled && !store.IsDemoStore ? store : null;
 
         // 2. Try resolving by store custom domain
         store = await storeRepository.Get(new StoreByCustomDomainSpecification(normalized))
@@ -520,7 +521,7 @@ internal partial class VitrineService(
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(x => x.IsActive, cancellationToken);
 
-        return store;
+        return store is { VitrineEnabled: true, IsDemoStore: false } ? store : null;
     }
 
     private async Task<decimal> GetLive18KGoldPriceAsync(CancellationToken cancellationToken)

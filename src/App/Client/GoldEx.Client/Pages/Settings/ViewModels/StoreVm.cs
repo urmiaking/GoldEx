@@ -27,5 +27,8 @@ public class StoreVm
     public string? CustomDomain { get; set; }
 
     public bool IsActive { get; set; } = true;
+    public bool SmartTrayEnabled { get; set; }
+    public bool AiEnabled { get; set; }
+    public bool VitrineEnabled { get; set; }
     public int Index { get; set; }
 }

@@ -28,6 +28,20 @@ public class StoreResolutionMiddleware(RequestDelegate next)
             var userIdClaim = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (Guid.TryParse(userIdClaim, out var userId))
             {
+                if (context.User.Identity?.AuthenticationType == "Bearer" && context.User.HasClaim(c => c.Type == "GoldExTokenStore"))
+                {
+                    var tokenId = new StoreId(Guid.Parse(context.User.FindFirst("GoldExTokenStore")!.Value));
+                    var tokenStore = await dbContext.Set<Store>().AsNoTracking().FirstOrDefaultAsync(x => x.Id == tokenId && x.IsActive, context.RequestAborted);
+                    if (tokenStore == null || !await dbContext.Set<StoreUser>().AnyAsync(x => x.UserId == userId && x.StoreId == tokenId, context.RequestAborted))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        return;
+                    }
+                    storeContext.SetStore(tokenId.Value, tokenStore.Slug);
+                    await next(context);
+                    return;
+                }
+
                 Guid? resolvedStoreId = null;
                 string? resolvedSlug = null;
 

@@ -27,7 +27,19 @@ public partial class Calculator
 
     private bool _hasRequestedTab;
     private string? _requestedTab;
-    private IEnumerable<WorkspaceTab<int>> VisibleTools => User?.Identity?.IsAuthenticated == true ? Tools : Tools.Take(1);
+    private bool _smartTrayEnabled;
+    private IEnumerable<WorkspaceTab<int>> VisibleTools => User?.Identity?.IsAuthenticated == true ? Tools.Where(t => t.Key != 1 || _smartTrayEnabled) : Tools.Take(1);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        if (HideTabs || User?.Identity?.IsAuthenticated != true) return;
+        var stores = await SendRequestAsync<GoldEx.Shared.Services.Abstractions.IStoreService, List<GoldEx.Shared.DTOs.Stores.UserStoreDto>>(
+            (service, token) => service.GetUserStoresAsync(token));
+        _smartTrayEnabled = stores?.FirstOrDefault(s => s.IsCurrent)?.SmartTrayEnabled == true;
+        if (_smartTrayEnabled && (string.Equals(Tab, "smart-tray", StringComparison.OrdinalIgnoreCase) || string.Equals(Tab, "tray", StringComparison.OrdinalIgnoreCase)))
+            SetHelpContext(1);
+    }
 
     protected override void OnParametersSet()
     {
@@ -37,11 +49,11 @@ public partial class Calculator
         _hasRequestedTab = true;
         var trayRequested = string.Equals(Tab, "smart-tray", StringComparison.OrdinalIgnoreCase) ||
                             string.Equals(Tab, "tray", StringComparison.OrdinalIgnoreCase);
-        SetHelpContext(trayRequested && User?.Identity?.IsAuthenticated == true ? 1 : 0);
+        SetHelpContext(trayRequested && _smartTrayEnabled ? 1 : 0);
     }
     private void SelectTool(int index)
     {
-        if (index < 0 || index >= Tools.Length || (index > 0 && User?.Identity?.IsAuthenticated != true)) return;
+        if (index < 0 || index >= Tools.Length || (index == 1 && !_smartTrayEnabled) || (index > 0 && User?.Identity?.IsAuthenticated != true)) return;
         if (index != _activeTabIndex) SetHelpContext(index);
     }
     private void SetHelpContext(int index)

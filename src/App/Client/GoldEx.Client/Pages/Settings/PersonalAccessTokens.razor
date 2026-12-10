@@ -9,6 +9,16 @@
 
 <PageTitle>اتصال به هوش مصنوعی و کلیدهای API (MCP)</PageTitle>
 
+@if (!_moduleChecked)
+{
+    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="120px" />
+}
+else if (!_moduleEnabled)
+{
+    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">ماژول هوش مصنوعی برای این فروشگاه فعال نیست.</MudAlert>
+}
+else
+{
 <!-- Page Header & Action Bar -->
 <div class="d-flex align-center justify-space-between mb-2">
     <div class="d-flex align-center gap-2">
@@ -316,6 +326,8 @@
         </MudGrid>
     </MudCardContent>
 </MudCard>
+
+}
 
 @code {
     private RenderFragment RenderPromptItem(string promptText) => __builder =>
