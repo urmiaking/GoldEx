@@ -23,6 +23,8 @@ public record GoldProfitSource
     public decimal RawAmount { get; init; }
     public decimal Amount { get; init; }
     public decimal Tax { get; init; }
+    public decimal WageAmount { get; init; }
+    public decimal SellerProfitAmount { get; init; }
     public decimal InvoiceAmount { get; init; }
     public decimal InvoiceDiscount { get; init; }
     public Guid PriceUnitId { get; init; }
@@ -32,6 +34,11 @@ public record GoldProfitSource
     public string BasePriceUnit { get; init; } = "";
     public decimal? ExchangeRate { get; init; }
     public bool IsInstant { get; init; }
+    public bool IsUsedAcquisition { get; init; }
+    public bool IsOpeningAcquisition { get; init; }
+    public bool IsInstantAcquisition { get; init; }
+    public GoldUnitType WeightUnit { get; init; }
+    public bool IsAcquisition => IsUsedAcquisition || IsOpeningAcquisition || IsInstantAcquisition || InvoiceType == InvoiceType.Purchase;
 
     public decimal NetAmount => InvoiceAmount > 0
         ? Amount - Tax - InvoiceDiscount * Amount / InvoiceAmount
@@ -39,7 +46,12 @@ public record GoldProfitSource
 }
 
 public record GoldProfitResult(decimal NetSales, decimal PurchaseCost, decimal GrossProfit,
-    decimal GoldPriceEffect, decimal ExchangeRateEffect, decimal TradingMargin);
+    decimal GoldPriceEffect, decimal ExchangeRateEffect, decimal TradingMargin)
+{
+    public decimal? NetSalesWeight { get; init; }
+    public decimal? PurchaseCostWeight { get; init; }
+    public decimal? ProfitWeight => NetSalesWeight - PurchaseCostWeight;
+}
 
 public static class GoldProfitCalculator
 {
@@ -55,8 +67,8 @@ public static class GoldProfitCalculator
             sale.Tax > sale.Amount || purchase.Tax < 0 || purchase.Tax > purchase.Amount)
             return Incomplete("مبلغ، وزن یا نرخ تاریخی خرید و فروش کامل نیست.", out incompleteReason);
 
-        if (sale.InvoiceType != InvoiceType.Sell || purchase.InvoiceType != InvoiceType.Purchase ||
-            sale.ProductId != purchase.ProductId || purchase.Date > sale.Date || sale.Weight > purchase.Weight)
+        if (sale.InvoiceType != InvoiceType.Sell || !purchase.IsAcquisition ||
+            sale.ProductId != purchase.ProductId || purchase.Date > sale.Date || sale.WeightUnit != purchase.WeightUnit || sale.Weight > purchase.Weight)
             return Incomplete("سند خرید با فروش مطابقت ندارد.", out incompleteReason);
 
         var baseFactor = UnitFactor(purchase.BasePriceUnitId, purchase.BaseUnitType,
@@ -66,24 +78,32 @@ public static class GoldProfitCalculator
         if (baseFactor is null || saleRate is null || purchaseRate is null)
             return Incomplete("واحد یا نرخ تبدیل تاریخی قابل مقایسه نیست؛ تبدیل با قیمت روز انجام نمی‌شود.", out incompleteReason);
 
+        if (!ProductCostBasis.TryAllocate(purchase.Weight, purchase.NetAmount, sale.Weight, 0, out var allocatedCost))
+            return Incomplete("بهای خرید قابل تخصیص نیست.", out incompleteReason);
         var equivalentWeight = sale.RawAmount / sale.GramPrice;
+        // Native amounts and rates are from the same historical document. Do not use the live rate.
+        // A non-gram product has no reliable historical gram conversion snapshot yet.
+        decimal? saleWeightValue = sale.WeightUnit == GoldUnitType.Gram && sale.UnitType != UnitType.Mesghal ? sale.NetAmount / sale.GramPrice : null;
+        decimal? purchaseWeightValue = purchase.WeightUnit == GoldUnitType.Gram && purchase.UnitType != UnitType.Mesghal
+            ? allocatedCost / purchase.GramPrice : null;
         if (IsGold(purchase.UnitType) || IsGold(sale.UnitType))
         {
             // A weight-denominated purchase is valued using its own saved conversion rate,
             // exactly as historical COGS is translated. Never substitute the current gold rate.
             var historicalPurchaseFx = purchaseRate.Value * baseFactor.Value;
             var netSales = sale.NetAmount * saleRate.Value;
-            var purchaseCost = purchase.NetAmount * sale.Weight / purchase.Weight * historicalPurchaseFx;
+            var purchaseCost = allocatedCost * historicalPurchaseFx;
             var goldMovement = equivalentWeight *
                 (sale.GramPrice * saleRate.Value - purchase.GramPrice * historicalPurchaseFx);
             var grossProfit = netSales - purchaseCost;
-            return new(netSales, purchaseCost, grossProfit, goldMovement, 0m, grossProfit - goldMovement);
+            return new(netSales, purchaseCost, grossProfit, goldMovement, 0m, grossProfit - goldMovement)
+            { NetSalesWeight = saleWeightValue, PurchaseCostWeight = purchaseWeightValue };
         }
 
         var currencyFactor = UnitFactor(purchase.PriceUnitId, purchase.UnitType, sale.PriceUnitId, sale.UnitType);
         if (currencyFactor is null)
             return Incomplete("واحد یا نرخ تبدیل تاریخی قابل مقایسه نیست؛ تبدیل با قیمت روز انجام نمی‌شود.", out incompleteReason);
-        var purchaseCostInSaleCurrency = purchase.NetAmount * sale.Weight / purchase.Weight * currencyFactor.Value;
+        var purchaseCostInSaleCurrency = allocatedCost * currencyFactor.Value;
         var purchaseFx = purchaseRate.Value * baseFactor.Value / currencyFactor.Value;
         var saleNet = sale.NetAmount * saleRate.Value;
         var cost = purchaseCostInSaleCurrency * purchaseFx;
@@ -91,7 +111,8 @@ public static class GoldProfitCalculator
         var goldEffect = equivalentWeight * (sale.GramPrice - purchase.GramPrice * currencyFactor.Value) * saleRate.Value;
         var fxEffect = purchaseCostInSaleCurrency * (saleRate.Value - purchaseFx);
         var gross = saleNet - cost;
-        return new(saleNet, cost, gross, goldEffect, fxEffect, gross - goldEffect - fxEffect);
+        return new(saleNet, cost, gross, goldEffect, fxEffect, gross - goldEffect - fxEffect)
+        { NetSalesWeight = saleWeightValue, PurchaseCostWeight = purchaseWeightValue };
     }
 
     private static GoldProfitResult? Incomplete(string reason, out string? incompleteReason)

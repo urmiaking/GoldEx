@@ -1,3 +1,5 @@
+using GoldEx.Shared.Enums;
+
 namespace GoldEx.Shared.DTOs.Reporting;
 
 public record ProfitAnalysisRpResponse(
@@ -5,7 +7,19 @@ public record ProfitAnalysisRpResponse(
     List<ProfitAnalysisRow> Items,
     int TotalCount,
     int CalculatedCount,
-    int IncompleteCount);
+    int IncompleteCount)
+{
+    public List<ProfitAnalysisRow> IncompleteItems { get; init; } = [];
+    public int WeightedCount { get; init; }
+    public decimal NetSalesWeight { get; init; }
+    public decimal PurchaseCostWeight { get; init; }
+    public decimal ProfitWeight => NetSalesWeight - PurchaseCostWeight;
+    public decimal NewGoldProfitWeight { get; init; }
+    public decimal UsedGoldProfitWeight { get; init; }
+    public List<WeightedProfitTrendPoint> WeightedTrend { get; init; } = [];
+}
+
+public record WeightedProfitTrendPoint(DateOnly Date, decimal ProfitWeight, int CalculatedCount, int TotalCount);
 
 public record ProfitAnalysisSummary(
     Guid PriceUnitId,
@@ -37,4 +51,15 @@ public record ProfitAnalysisRow(
     decimal? GoldPriceEffect,
     decimal? ExchangeRateEffect,
     decimal? TradingMargin,
-    string? IncompleteReason);
+    string? IncompleteReason)
+{
+    public InvoiceType? PurchaseInvoiceType { get; init; }
+    public bool IsUsedAcquisition { get; init; }
+    public bool IsOpeningAcquisition { get; init; }
+    public bool IsInstantAcquisition { get; init; }
+    public decimal? WageWeight { get; init; }
+    public decimal? SellerProfitWeight { get; init; }
+    public decimal? NetSalesWeight { get; init; }
+    public decimal? PurchaseCostWeight { get; init; }
+    public decimal? ProfitWeight => NetSalesWeight - PurchaseCostWeight;
+}

@@ -12,6 +12,7 @@ using GoldEx.Server.Infrastructure.Repositories.Abstractions;
 using GoldEx.Server.Infrastructure.Specifications.Customers;
 using GoldEx.Server.Infrastructure.Specifications.InvoicePayments;
 using GoldEx.Server.Infrastructure.Specifications.Invoices;
+using GoldEx.Server.Infrastructure.Specifications.InventoryStocks;
 using GoldEx.Server.Infrastructure.Specifications.PriceUnits;
 using GoldEx.Shared.DTOs.Invoices;
 using GoldEx.Shared.Enums;
@@ -29,6 +30,7 @@ namespace GoldEx.Server.Application.Services;
 internal class InvoiceService(
     IInvoiceRepository invoiceRepository,
     IInvoicePaymentRepository paymentRepository,
+    IInventoryStockRepository inventoryStockRepository,
     IMoltenGoldTradeRepository moltenGoldRepository,
     ICustomerRepository customerRepository,
     IServerProductService productService,
@@ -168,6 +170,18 @@ internal class InvoiceService(
             var hasDeskVoucher = await HasDeskVoucherAsync(invoice, cancellationToken);
             if (hasDeskVoucher && (invoice.CustomerId.Value != request.CustomerId || invoice.PriceUnitId.Value != request.PriceUnitId))
                 throw new ValidationException([new FluentValidation.Results.ValidationFailure("Invoice", "طرف‌حساب و واحد فاکتورِ متصل به حوالهٔ دفتر آب‌شده قابل تغییر نیست.")]);
+
+            // Changing the receiving document's historical valuation/date after resale would invalidate its acquisition basis.
+            if (invoice.UsedProducts.Count > 0 && (invoice.PriceUnitId.Value != request.PriceUnitId ||
+                invoice.ExchangeRate != request.ExchangeRate || invoice.InvoiceDate != DateOnly.FromDateTime(request.InvoiceDate)))
+            {
+                foreach (var used in invoice.UsedProducts.Where(x => x.ProductId.HasValue))
+                {
+                    if (await inventoryStockRepository.Get(new InventoryStocksByProductIdSpecification(used.ProductId!.Value))
+                        .AnyAsync(x => x.InvoiceId == null || x.InvoiceId != invoice.Id, cancellationToken))
+                        throw new ValidationException("تاریخ، واحد یا نرخ فاکتور دریافت طلای کارکرده پس از گردش آن قابل تغییر نیست.");
+                }
+            }
 
             invoice.SetPriceUnitId(new PriceUnitId(request.PriceUnitId));
             invoice.SetCustomerId(new CustomerId(request.CustomerId));

@@ -265,6 +265,8 @@ public class Invoice : EntityBase<InvoiceId>, IStoreFiltered
             this));
     }
 
+    public void RemoveUsedProduct(InvoiceUsedProduct item) => _usedProducts.Remove(item);
+
     public void ClearUsedProducts() => _usedProducts.Clear();
 
     #endregion

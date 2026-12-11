@@ -7,6 +7,8 @@ using GoldEx.Server.Application.Services.Abstractions;
 using GoldEx.Server.Application.Validators.Products;
 using GoldEx.Server.Domain.CustomerAggregate;
 using GoldEx.Server.Domain.InvoiceAggregate;
+using GoldEx.Server.Domain.InventoryStockAggregate;
+using GoldEx.Shared.Helpers;
 using GoldEx.Server.Domain.PriceUnitAggregate;
 using GoldEx.Server.Domain.ProductCategoryAggregate;
 using GoldEx.Server.Domain.ProductAttributeAggregate;
@@ -359,51 +361,65 @@ internal class ProductService(
 
     public async Task SyncUsedProductsForInvoiceAsync(Invoice invoice, IEnumerable<InvoiceUsedProductDto> usedProductDtos, CancellationToken cancellationToken = default)
     {
-        // --- بخش ۱: حذف محصولات قدیمی ---
+        var requested = usedProductDtos.ToList();
+        var existing = invoice.UsedProducts.ToList();
+        var ids = existing.Where(x => x.ProductId.HasValue).Select(x => x.ProductId!.Value).ToList();
+        var products = ids.Count == 0 ? new List<Product>() : await repository
+            .Get(new ProductsByIdsSpecification(ids)).ToListAsync(cancellationToken);
+        var preservedIds = new HashSet<Guid>();
 
-        // ابتدا ID محصولاتی که به آیتم‌های طلای کارکرده قدیمی متصل بودند را پیدا می‌کنیم
-        var productIdsToDelete = invoice.UsedProducts
-            .Where(up => up.ProductId.HasValue)
-            .Select(up => up.ProductId!.Value)
-            .ToList();
-
-        if (productIdsToDelete.Any())
+        foreach (var item in existing)
         {
-            var productsToDelete = await repository
-                .Get(new ProductsByIdsSpecification(productIdsToDelete))
-                .ToListAsync(cancellationToken);
+            var dto = requested.SingleOrDefault(x => x.Id == item.Id.Value);
+            var product = products.FirstOrDefault(x => x.Id == item.ProductId);
+            var originalFineness = item.FinenessAtPurchase ?? product?.Fineness;
+            var expectedAmount = dto == null ? 0m : CalculatorHelper.UsedProduct.Calculate(
+                dto.Weight, dto.Fineness, dto.FinenessDeductionRate, dto.GramPrice, dto.Quantity,
+                invoice.PriceUnit!.IsGoldBased ? null : invoice.ExchangeRate);
+            if (dto != null && product != null && dto.Description == item.Description &&
+                dto.Weight == item.Weight && dto.GramPrice == item.GramPrice &&
+                dto.Fineness == originalFineness && dto.FinenessDeductionRate == item.FinenessDeductionRate &&
+                (dto.ExtraCostsAmount ?? 0m) == (item.ExtraCostsAmount ?? 0m) &&
+                dto.Quantity == item.Quantity && dto.IsBroken == item.IsBroken &&
+                dto.ProductType == item.ProductType && dto.UnitType == item.UnitType &&
+                Math.Abs(expectedAmount - item.ItemAmount) <= 0.000001m)
+            {
+                preservedIds.Add(item.Id.Value);
+                continue;
+            }
 
-            // تلاش برای حذف دسته‌ای محصولات
-            if (productsToDelete.Any())
+            if (item.ProductId.HasValue)
+            {
+                var productId = item.ProductId.Value;
+                if (await db.Set<InventoryStock>().AnyAsync(x => x.ProductId == productId &&
+                    (x.InvoiceId == null || x.InvoiceId != invoice.Id), cancellationToken))
+                    throw new ValidationException("طلای کارکردهٔ این فاکتور در گردش دیگری استفاده شده است و تغییر یا حذف آن مجاز نیست.");
+            }
+
+            invoice.RemoveUsedProduct(item);
+            if (product != null)
             {
                 try
                 {
-                    await repository.DeleteRangeAsync(productsToDelete, cancellationToken);
+                    await repository.DeleteRangeAsync(new List<Product> { product }, cancellationToken);
                 }
                 catch (DbUpdateException e)
                 {
-                    logger.LogError(e, "Failed to delete used products linked to other invoices.");
-                    throw new ValidationException(new List<ValidationFailure>
-                    {
-                        new("UsedProducts",
-                        "برخی از اجناس استفاده شده در این فاکتور در فاکتور دیگری استفاده شده‌اند و نمی‌توان آنها را ویرایش کرد. " +
-                        "لطفاً ابتدا این اجناس را از فاکتورهای دیگر حذف کنید و سپس دوباره تلاش کنید.")
-                    });
+                    logger.LogError(e, "Failed to delete used product linked to other invoices.");
+                    throw new ValidationException("طلای کارکردهٔ این فاکتور در فاکتور دیگری استفاده شده است و تغییر یا حذف آن مجاز نیست.");
                 }
             }
         }
 
-        invoice.ClearUsedProducts();
-
         // --- بخش ۲: ایجاد محصولات جدید و افزودن به فاکتور ---
         var usedProductsWithNewProduct = new List<(InvoiceUsedProductDto Dto, Product NewProduct)>();
 
-        foreach (var dto in usedProductDtos)
+        foreach (var dto in requested.Where(x => !x.Id.HasValue || !preservedIds.Contains(x.Id.Value)))
         {
             if (!dto.IsBroken)
             {
                 var product = Product.Create(dto.Description,
-                    dto.Weight,
+                    dto.Weight * dto.Quantity,
                     0,
                     ProductType.Gold,
                     dto.Fineness,
@@ -422,7 +438,7 @@ internal class ProductService(
             }
             else
             {
-                var product = Product.CreateBrokenProduct(dto.Description, dto.Weight, dto.Fineness, dto.UnitType);
+                var product = Product.CreateBrokenProduct(dto.Description, dto.Weight * dto.Quantity, dto.Fineness, dto.UnitType);
 
                 var barcode = await barcodeGenerator.GenerateNextAsync(BarcodeType.Product, dto.ProductType, null, cancellationToken);
                 product.SetBarcode(barcode);
@@ -506,7 +522,7 @@ internal class ProductService(
                             itemDto.TotalWeight,
                             itemDto.CostPrice,
                             itemDto.CostPriceExchangeRate,
-                            invoice.PriceUnitId,
+                            itemDto.CostPriceUnitId.HasValue ? new PriceUnitId(itemDto.CostPriceUnitId.Value) : null,
                             itemDto.IsInstantProduct,
                             itemDto.Product.Wage,
                             itemDto.Product.WageType,

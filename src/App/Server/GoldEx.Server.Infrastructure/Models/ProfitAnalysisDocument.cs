@@ -34,6 +34,12 @@ internal class ProfitAnalysisProductItem
     public decimal ItemStoneAmount { get; init; }
     public decimal ItemTaxAmount { get; init; }
     public bool IsInstantProduct { get; init; }
+    public decimal? CostPrice { get; init; }
+    public decimal? CostPriceExchangeRate { get; init; }
+    public Guid? CostPriceUnitId { get; init; }
+    public decimal WageAmount { get; init; }
+    public decimal SellerProfitAmount { get; init; }
+    public GoldUnitType WeightUnit { get; init; }
     public string ProductName { get; init; } = "";
     public string Barcode { get; init; } = "";
     public ProductType ProductType { get; init; }

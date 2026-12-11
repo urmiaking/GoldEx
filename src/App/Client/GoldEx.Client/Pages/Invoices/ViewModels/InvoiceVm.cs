@@ -1,4 +1,4 @@
-﻿using GoldEx.Client.Pages.Customers.ViewModels;
+using GoldEx.Client.Pages.Customers.ViewModels;
 using GoldEx.Shared.DTOs.PriceUnits;
 using System.ComponentModel.DataAnnotations;
 using GoldEx.Shared.DTOs.Invoices;
@@ -99,7 +99,7 @@ public class InvoiceVm
         TotalItemsAmount - TotalDiscountsAmount + TotalExtraCostsAmount;
 
     public decimal TotalUsedProductsAmount =>
-        UsedProducts.Sum(x => x.ItemAmount);
+        UsedProducts.Sum(x => x.ItemFinalAmount);
 
     public bool IsPaid => Math.Abs(TotalUnpaidAmount) < Epsilon;
     public bool IsCreditor => TotalUnpaidAmount < -Epsilon;
@@ -306,7 +306,8 @@ public class InvoiceVm
                 InvoiceExtraCostVm.CreateFrom(x, response.PriceUnit)).ToList(),
             InvoicePayments = response.InvoicePayments.Select(x => 
                 InvoicePaymentVm.CreateFrom(x, response.PriceUnit)).ToList(),
-            UsedProducts = response.InvoiceUsedProducts.Select(UsedProductVm.CreateFrom).ToList(),
+            UsedProducts = response.InvoiceUsedProducts.Select(x =>
+                UsedProductVm.CreateFrom(x, response.PriceUnit.IsGoldBased ? null : response.ExchangeRate)).ToList(),
             ProductItems = response.InvoiceProductItems.Select(x => 
                 ProductItemVm.CreateFrom(x, response.InvoiceType).RecalculateAmounts()).ToList(),
             CoinItems = response.InvoiceCoinItems.Select(CoinItemVm.CreateFrom).ToList(),

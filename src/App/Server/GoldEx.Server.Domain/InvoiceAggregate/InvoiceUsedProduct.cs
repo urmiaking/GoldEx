@@ -1,4 +1,4 @@
-﻿using GoldEx.Sdk.Server.Domain.Entities;
+using GoldEx.Sdk.Server.Domain.Entities;
 using GoldEx.Server.Domain.ProductAggregate;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Helpers;
@@ -34,6 +34,7 @@ public class InvoiceUsedProduct : EntityBase<InvoiceUsedProductId>
         Id = id;
         Description = description;
         FinenessDeductionRate = finenessDeductionRate;
+        FinenessAtPurchase = fineness;
         Weight = weight;
         GramPrice = gramPrice;
         Quantity = quantity;
@@ -78,6 +79,8 @@ public class InvoiceUsedProduct : EntityBase<InvoiceUsedProductId>
 
     public string Description { get; private set; }
     public decimal FinenessDeductionRate { get; private set; }
+    public decimal? FinenessAtPurchase { get; private set; }
+    public decimal HistoricalFineness => FinenessAtPurchase ?? Product?.Fineness ?? 750m;
     public decimal Weight { get; private set; } // TODO: change to total weight
     public decimal GramPrice { get; private set; }
     public int Quantity { get; private set; }

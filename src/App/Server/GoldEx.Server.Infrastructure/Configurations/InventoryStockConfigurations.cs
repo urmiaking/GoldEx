@@ -1,4 +1,4 @@
-﻿using GoldEx.Server.Domain.InventoryStockAggregate;
+using GoldEx.Server.Domain.InventoryStockAggregate;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,6 +17,8 @@ internal class InventoryStockConfigurations : IEntityTypeConfiguration<Inventory
         builder.Property(x => x.ChangeAmount)
             .HasPrecision(36, 10)
             .IsRequired();
+
+        builder.Property(x => x.AcquisitionGramPrice).HasPrecision(36, 10);
 
         builder.HasIndex(x => x.ChangeAmount);
 

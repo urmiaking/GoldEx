@@ -1318,3 +1318,8 @@ See docs/ai/DEMO.md for the trial registration, tenant ownership and retention c
 
 ### Optional store modules (#301)
 StoreModuleAccess is the server-side authority for SmartTray, Ai and Vitrine; use per-store flags, never infer entitlements from roles alone. Existing ordinary stores are grandfathered by migration; new stores and demo/trial stores start disabled. Trial conversion preserves disabled flags. Public vitrine resolution and SEO must reject disabled stores. MCP/PAT/OAuth credentials are bound to their issuing store and disabled modules must not authenticate. Scope SmartTray SignalR to the active store group.
+
+## Historical gold cost and weighted-profit reporting (#303–#306)
+- A received intact trade-in is a distinct acquisition even on a sale invoice. Preserve its product/barcode on unchanged edits; do not remove or revalue a source used by later movements. Use the original historical carrying cost for COGS and allocate by physical weight. Keep the actual inventory ledger of the acquisition.
+- Weighted profit uses each document's saved historical rate, in 750-equivalent grams, with allocated discounts and without tax. Never substitute live prices or add the hidden purity deduction again. Keep unsupported or ambiguous data outside valid totals and show coverage. Dashboard trend uses the same report rows.
+- Historical snapshots added in the two December 11 migrations are nullable; do not backfill or rewrite legacy accounting documents. See .matemcp/skills/weighted-gold-profit/SKILL.md for verification and edge-case conventions.

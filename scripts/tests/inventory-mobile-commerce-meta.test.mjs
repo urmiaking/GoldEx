@@ -22,7 +22,7 @@ test('vitrine badge shows both states only for eligible gold and jewelry product
     assert.match(mobile, /@if \(CanShowVitrine\(item\)\)/);
     assert.match(mobile, /item\.Product\.ShowInVitrine \? "is-visible" : "is-hidden"/);
     assert.match(mobile, /item\.Product\.ShowInVitrine \? "در ویترین" : "خارج از ویترین"/);
-    assert.match(code, /CanShowVitrine\(InventoryStockVm item\) =>\s*item\.Product\?\.ProductType is ProductType\.Gold or ProductType\.Jewelry/);
+    assert.match(code, /CanShowVitrine\(InventoryStockVm item\) =>\s*_currentStore\?\.VitrineEnabled == true && item\.Product\?\.ProductType is ProductType\.Gold or ProductType\.Jewelry/);
     assert.match(mobile, /else if \(item\.Coin is not null\)/);
     assert.match(mobile, /<div class="stock-card-amounts">/);
 });

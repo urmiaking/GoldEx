@@ -1,8 +1,9 @@
-﻿using FluentValidation;
+using FluentValidation;
 using GoldEx.Sdk.Common.DependencyInjections;
 using GoldEx.Server.Domain.InvoiceAggregate;
 using GoldEx.Server.Infrastructure.Repositories.Abstractions;
 using GoldEx.Server.Infrastructure.Specifications.InvoicePayments;
+using GoldEx.Server.Infrastructure.Specifications.InventoryStocks;
 using GoldEx.Shared.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,9 +28,24 @@ internal class DeleteInvoiceValidator : AbstractValidator<Invoice>
                 .WithMessage("حذف این فاکتور خرید باعث منفی شدن موجودی یک یا چند کالا در انبار می‌شود.");
         });
 
+        RuleFor(x => x)
+            .MustAsync(HasNoDownstreamUsedGoldMovements)
+            .WithMessage("طلای کارکردهٔ این فاکتور در گردش دیگری استفاده شده است و حذف فاکتور مجاز نیست.");
+
         RuleFor(x => x.Id)
             .MustAsync(NotUsedInCustomerTransferPayments)
             .WithMessage("این فاکتور در پرداخت حواله ای استفاده شده است. لطفا ابتدا پرداخت مربوط به حواله این فاکتور را حذف کرده سپس این فاکتور را حذف کنید");
+    }
+
+    private async Task<bool> HasNoDownstreamUsedGoldMovements(Invoice invoice, CancellationToken cancellationToken)
+    {
+        foreach (var item in invoice.UsedProducts.Where(x => x.ProductId.HasValue))
+        {
+            if (await _inventoryStockRepository.Get(new InventoryStocksByProductIdSpecification(item.ProductId!.Value))
+                .AnyAsync(x => x.InvoiceId == null || x.InvoiceId != invoice.Id, cancellationToken))
+                return false;
+        }
+        return true;
     }
 
     private async Task<bool> NotUsedInCustomerTransferPayments(InvoiceId invoiceId, CancellationToken cancellationToken = default)
@@ -54,7 +70,7 @@ internal class DeleteInvoiceValidator : AbstractValidator<Invoice>
         foreach (var productItem in invoice.ProductItems)
         {
             var currentStock = productQuantities.GetValueOrDefault(productItem.ProductId, 0m);
-            if (currentStock - 1 < 0)
+            if (currentStock - productItem.TotalWeight < 0)
             {
                 return false;
             }

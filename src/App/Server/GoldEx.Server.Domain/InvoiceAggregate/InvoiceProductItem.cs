@@ -1,4 +1,4 @@
-﻿using GoldEx.Sdk.Server.Domain.Entities;
+using GoldEx.Sdk.Server.Domain.Entities;
 using GoldEx.Server.Domain.PriceUnitAggregate;
 using GoldEx.Server.Domain.ProductAggregate;
 using GoldEx.Shared.Enums;
@@ -163,6 +163,7 @@ public class InvoiceProductItem : EntityBase<InvoiceProductItemId>
     public bool IsInstantProduct { get; private set; }
     public int Quantity { get; private set; }
     public decimal TotalWeight { get; private set; }
+    public GoldUnitType? WeightUnitAtTransaction { get; private set; }
 
     public PriceUnitId? CostPriceUnitId { get; private set; }
     public PriceUnit? CostPriceUnit { get; private set; }
@@ -212,6 +213,7 @@ public class InvoiceProductItem : EntityBase<InvoiceProductItemId>
         if (product.Id != ProductId)
             throw new ArgumentException("The provided product does not match the item's ProductId.", nameof(product));
 
+        WeightUnitAtTransaction = product.GoldUnitType;
         if (invoiceType is InvoiceType.Purchase)
         {
             ItemRawAmount = (CostPrice ?? 0) * (CostPriceExchangeRate ?? 1);

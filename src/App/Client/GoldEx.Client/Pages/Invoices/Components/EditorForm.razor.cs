@@ -1008,16 +1008,13 @@ public partial class EditorForm
 
     private async Task OnEditUsedProduct(UsedProductVm usedProduct)
     {
-        var parameters = new DialogParameters<UsedProductEditor>
-        {
-            { x => x.Model, usedProduct },
-            { x => x.PriceUnit, _model.InvoicePriceUnit }
-        };
+        var editModel = new UsedProductVm();
+        editModel.UpdateFrom(usedProduct);
 
         var dialog = ResponsiveDialogs.Show<UsedProductEditor>("ویرایش جنس",
             new Dictionary<string, object>
             {
-                [nameof(UsedProductEditor.Model)] = usedProduct,
+                [nameof(UsedProductEditor.Model)] = editModel,
                 [nameof(UsedProductEditor.PriceUnit)] = _model.InvoicePriceUnit!
             }, wide: true);
 
@@ -1065,6 +1062,7 @@ public partial class EditorForm
             new Dictionary<string, object>
             {
                 [nameof(UsedProductEditor.Model)] = model,
+                [nameof(UsedProductEditor.InitializeDefaults)] = true,
                 [nameof(UsedProductEditor.PriceUnit)] = _model.InvoicePriceUnit!
             }, wide: true);
 

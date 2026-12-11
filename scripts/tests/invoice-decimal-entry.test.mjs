@@ -44,7 +44,7 @@ test('gram price uses the same MudNumericField format and immediate behavior as 
     .find(markup => markup.includes('@bind-Value="Model.GramPrice"'));
   const calcRate = [...calculator.matchAll(/<MudNumericField\b[\s\S]*?\/>/g)]
     .map(m => m[0])
-    .find(markup => markup.includes('@bind-Value="_model.NewGramPrice"'));
+    .find(markup => markup.includes('@bind-Value="_model.NewGramPriceInput"'));
   assert.ok(gram, 'Gram price must retain a numeric model binding');
   assert.ok(calcRate, 'Calculator gold rate reference is missing');
   for (const markup of [gram, calcRate]) {

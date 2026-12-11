@@ -1,4 +1,4 @@
-﻿using GoldEx.Shared.DTOs.Invoices;
+using GoldEx.Shared.DTOs.Invoices;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Helpers;
 using System.ComponentModel.DataAnnotations;
@@ -14,6 +14,7 @@ public class UsedProductVm
     private decimal _fineness = 750m;
 
     public Guid? Id { get; set; }
+    public int Quantity { get; set; } = 1;
 
     [Display(Name = "نرخ هر گرم طلا")]
     [Required(ErrorMessage = "لطفا {0} را وارد کنید")]
@@ -112,12 +113,14 @@ public class UsedProductVm
             return;
         }
 
-        ItemAmount = CalculatorHelper.UsedProduct.Calculate(Weight.Value, Fineness, FinenessDeductionRate, GramPrice, 1, ExchangeRate) + (ExtraCostsAmount ?? 0);
+        ItemAmount = CalculatorHelper.UsedProduct.Calculate(Weight.Value, Fineness, FinenessDeductionRate, GramPrice, Quantity, ExchangeRate);
     }
 
     public void UpdateFrom(UsedProductVm other)
     {
         Id = other.Id;
+        Quantity = other.Quantity;
+        Barcode = other.Barcode;
         Index = other.Index;
         GramPrice = other.GramPrice;
         ExchangeRate = other.ExchangeRate;
@@ -128,6 +131,7 @@ public class UsedProductVm
         ExtraCostsAmount = other.ExtraCostsAmount;
         UnitType = other.UnitType;
         IsBroken = other.IsBroken;
+        RecalculateAmounts();
     }
 
     public static InvoiceUsedProductDto ToRequest(UsedProductVm productItem)
@@ -139,23 +143,25 @@ public class UsedProductVm
             productItem.ExtraCostsAmount ?? 0,
             productItem.Fineness,
             productItem.FinenessDeductionRate,
-            1,
+            productItem.Quantity,
             productItem.IsBroken,
             ProductType.UsedGold,
             productItem.UnitType);
     }
 
-    public static UsedProductVm CreateFrom(GetInvoiceUsedProductResponse response)
+    public static UsedProductVm CreateFrom(GetInvoiceUsedProductResponse response, decimal? exchangeRate = null)
     {
         return new UsedProductVm
         {
             Id = response.Id,
+            Quantity = response.Quantity,
             GramPrice = response.GramPrice,
             Fineness = response.Fineness,
             FinenessDeductionRate = response.FinenessDeductionRate,
             Weight = response.Weight,
             Description = response.Description,
             ExtraCostsAmount = response.ExtraCostsAmount,
+            ExchangeRate = exchangeRate,
             ItemAmount = response.ItemAmount,
             UnitType = response.UnitType,
             IsBroken = response.IsBroken,

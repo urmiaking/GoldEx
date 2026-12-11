@@ -14,6 +14,9 @@ public partial class ProfitAnalysisReportView
     private ProfitAnalysisRpResponse? _lastReport;
     private List<ProfitAnalysisRow> _allItems = [];
     private ICollection<ProfitAnalysisRow> AllItems => _allItems;
+    private bool _weighted;
+    private static string Gold(decimal? amount) => amount.HasValue ? Math.Round(amount.Value, 3).ToWeightFormat(GoldUnitType.Gram) : "—";
+    private string Value(decimal? amount, decimal? weight, string unit) => _weighted ? Gold(weight) : Money(amount, unit);
     private bool ShowExchangeRate => Report?.Summaries.Any(x => x.ExchangeRateEffect != 0) == true;
     protected override void OnParametersSet()
     {

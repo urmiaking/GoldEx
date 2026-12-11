@@ -13,12 +13,13 @@
 <link href="/css/reports/report-utilities.css?v=@_version" rel="stylesheet" />
 <link href="/css/reports/report-print.css?v=@_version" rel="stylesheet" />
 
-<ReportPrintBase IsLoading="@(_items == null)"
+<ReportPrintBase Landscape="true" IsLoading="@(_items == null)"
                  FromDate="@FromDate"
                  ToDate="@ToDate"
                  Data="@_items"
                  ReportTitle="@($"گزارش سود پنهان طلای مستعمل {TitleFilter}")"
                  Summary="@_summary">
+    <p>سود پنهان اختلاف بالقوه عیار است و سهم فروخته‌شده نباید با سود فروش دوباره جمع شود.</p>
     <table class="table">
         <thead>
             <tr>
@@ -27,7 +28,8 @@
                 <th>مشخصات طلا</th>
                 <th>ارزش واقعی (نرخ گرم)</th>
                 <th>مبلغ پرداختی</th>
-                <th>سود پنهان</th>
+                <th>سود پنهان بالقوه</th>
+                <th>وضعیت کالا</th>
             </tr>
         </thead>
         @if (_items != null)
@@ -48,7 +50,7 @@
                             }
                         </td>
                         <td>
-                            <div><strong>@item.Weight.ToWeightFormat(GoldUnitType.Gram)</strong></div>
+                            <div><strong>@item.Weight.ToWeightFormat(item.WeightUnit)</strong></div>
                             <div style="font-size: 0.8rem; color: #666;">
                                 عیار: @item.Fineness.ToString("N0") (کسری: @item.FinenessDeductionRate.ToString("N0"))
                             </div>
@@ -60,7 +62,10 @@
                             </div>
                         </td>
                         <td class="text-end">@item.PaidAmount.ToCurrencyFormat(item.PriceUnitTitle)</td>
-                        <td class="text-end text-success" style="font-weight: bold;">@item.HiddenProfit.ToCurrencyFormat(item.PriceUnitTitle)</td>
+                        <td class="text-end text-success" style="font-weight: bold;">@item.HiddenProfit.ToCurrencyFormat(item.PriceUnitTitle)
+                            @if (item.HiddenProfitWeight.HasValue) { <div>@item.HiddenProfitWeight.Value.ToWeightFormat(GoldUnitType.Gram)</div> }
+                        </td>
+                        <td>@item.Disposition</td>
                     </tr>
                 }
             </tbody>
