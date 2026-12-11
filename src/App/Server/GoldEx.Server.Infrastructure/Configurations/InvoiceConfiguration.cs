@@ -83,6 +83,9 @@ internal class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(x => x.ExtraCostsAmount)
             .HasPrecision(36, 10);
 
+        builder.Ignore(x => x.HistoricalFineness);
+        builder.Property(x => x.FinenessAtPurchase).HasPrecision(9, 6);
+
         builder.Property(x => x.FinenessDeductionRate)
             .HasPrecision(9, 6)
             .IsRequired();

@@ -18,4 +18,13 @@ public record UsedGoldHiddenProfitRpResponse(
     decimal PaidAmount,
     decimal RealValue,
     decimal HiddenProfit,
-    string PriceUnitTitle);
+    string PriceUnitTitle)
+{
+    public GoldUnitType WeightUnit { get; init; }
+    public bool HasHistoricalFineness { get; init; }
+    public decimal? HiddenProfitWeight { get; init; }
+    public bool IsBroken { get; init; }
+    public string Disposition { get; init; } = "نامشخص";
+    public decimal? SoldShare { get; init; }
+    public decimal? SoldHiddenProfit => SoldShare * HiddenProfit;
+}

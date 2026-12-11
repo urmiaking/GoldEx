@@ -767,6 +767,16 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AcquisitionBasePriceUnitId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("AcquisitionGramPrice")
+                        .HasPrecision(36, 10)
+                        .HasColumnType("decimal(36,10)");
+
+                    b.Property<int?>("AcquisitionWeightUnit")
+                        .HasColumnType("int");
+
                     b.Property<int>("ActionType")
                         .HasColumnType("int");
 
@@ -3580,6 +3590,9 @@ namespace GoldEx.Server.Infrastructure.Migrations
                                 .HasPrecision(36, 10)
                                 .HasColumnType("decimal(36,10)");
 
+                            b1.Property<int?>("WeightUnitAtTransaction")
+                                .HasColumnType("int");
+
                             b1.HasKey("Id", "InvoiceId");
 
                             b1.HasIndex("CostPriceUnitId");
@@ -3648,6 +3661,10 @@ namespace GoldEx.Server.Infrastructure.Migrations
                             b1.Property<decimal?>("ExtraCostsAmount")
                                 .HasPrecision(36, 10)
                                 .HasColumnType("decimal(36,10)");
+
+                            b1.Property<decimal?>("FinenessAtPurchase")
+                                .HasPrecision(9, 6)
+                                .HasColumnType("decimal(9,6)");
 
                             b1.Property<decimal>("FinenessDeductionRate")
                                 .HasPrecision(9, 6)

@@ -36,7 +36,48 @@ public class ProfitAnalysisTester
     {
         var result = GoldProfitCalculator.Calculate(Sell(), Buy(), out var reason);
         Assert.That(reason, Is.Null);
-        Assert.That(result, Is.EqualTo(new GoldProfitResult(74000000m, 62000000m, 12000000m, 10000000m, 0m, 2000000m)));
+        Assert.That(result, Is.EqualTo(new GoldProfitResult(74000000m, 62000000m, 12000000m, 10000000m, 0m, 2000000m)
+        { NetSalesWeight = 74000000m / 7000000m, PurchaseCostWeight = 62000000m / 6000000m }));
+    }
+
+    [TestCase(2, "1.782333333333333333333333333")]
+    [TestCase(3, "1.882333333333333333333333333")]
+    public void TradeInCycle_UsesAcquisitionNotOriginalSaleAndCountsDeductionOnce(int sellerProfit, string expected)
+    {
+        var necklace = Guid.NewGuid();
+        var buy = Buy() with { GramPrice = 10000000m, RawAmount = 100000000m, Amount = 100000000m, InvoiceAmount = 100000000m };
+        var sell = Sell() with { GramPrice = 10000000m, RawAmount = 100000000m,
+            Amount = 114490000m, Tax = 0m, InvoiceAmount = 114490000m };
+        var received = sell with { ItemId = Guid.NewGuid(), ProductId = necklace, IsUsedAcquisition = true,
+            Amount = 100000000m * 740m / 750m, RawAmount = 100000000m * 740m / 750m, InvoiceAmount = 100000000m * 740m / 750m };
+        var resale = Sell() with { ProductId = necklace, Date = SellDate.AddDays(1), CreatedAt = SellDate.AddDays(1).ToDateTime(TimeOnly.MinValue),
+            GramPrice = 12000000m, RawAmount = 120000000m, Amount = 120000000m * (1m + sellerProfit / 100m),
+            Tax = 0m, InvoiceAmount = 120000000m * (1m + sellerProfit / 100m) };
+        var result = ProfitAnalysisBuilder.Build([buy, sell, received, resale], new HashSet<Guid>(), Request());
+        Assert.That(result.TotalCount, Is.EqualTo(2));
+        Assert.That(result.WeightedCount, Is.EqualTo(2));
+        Assert.That(result.ProfitWeight, Is.EqualTo(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture)).Within(0.0000001m));
+        Assert.That(result.UsedGoldProfitWeight, Is.EqualTo(10m * (1m + sellerProfit / 100m) - 10m * 740m / 750m).Within(0.0000001m));
+        Assert.That(result.Items.Single(x => x.IsUsedAcquisition).PurchaseInvoiceType, Is.EqualTo(InvoiceType.Sell));
+        Assert.That(result.WeightedTrend.Sum(x => x.ProfitWeight), Is.EqualTo(result.ProfitWeight));
+        Assert.That(result.WeightedTrend.Sum(x => x.CalculatedCount), Is.EqualTo(result.WeightedCount));
+    }
+
+    [Test]
+    public void MissingOrigin_IsVisibleWithoutEnteringTotals()
+    {
+        var report = ProfitAnalysisBuilder.Build([Sell()], new HashSet<Guid>(), Request());
+        Assert.That(report.WeightedCount, Is.Zero);
+        Assert.That(report.IncompleteItems.Single().IncompleteReason, Is.Not.Empty);
+        Assert.That(report.Items, Is.Empty);
+    }
+
+    [Test]
+    public void CostBasis_RejectsOverAllocation()
+    {
+        Assert.That(ProductCostBasis.TryAllocate(10m, 98m, 6m, 4m, out var cost), Is.True);
+        Assert.That(cost, Is.EqualTo(58.8m));
+        Assert.That(ProductCostBasis.TryAllocate(10m, 98m, 6m, 5m, out _), Is.False);
     }
 
     [Test]

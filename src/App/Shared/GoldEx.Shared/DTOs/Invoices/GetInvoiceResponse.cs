@@ -46,7 +46,8 @@ public record GetInvoiceUsedProductResponse(
     decimal ItemAmount,
     bool IsBroken,
     ProductType ProductType,
-    GoldUnitType UnitType);
+    GoldUnitType UnitType,
+    int Quantity = 1);
 
 public record GetInvoiceProductItemResponse(
     Guid Id,

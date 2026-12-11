@@ -141,7 +141,7 @@ internal class InventoryStockService(
         // Used products → ورود
         list.AddRange(invoice.UsedProducts.Where(x => x.ProductId != null)
             .Select(up => InventoryStock.CreateProduct(up.ProductId!.Value,
-                up.Weight,
+                up.Weight * up.Quantity,
                 WarehouseActionType.In,
                 invoice.Id,
                 postingDate)));

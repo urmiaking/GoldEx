@@ -16,10 +16,17 @@
     {
         <section class="profit-analysis-results">
             <header class="profit-analysis-heading">
-                <div><h2>تحلیل سود فروش</h2><span>@Report.Items.Count() ردیف گزارش</span></div>
+                <div><h2>تحلیل سود فروش</h2><span>@Report.CalculatedCount ردیف محاسبه‌شده از @Report.TotalCount</span></div>
                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Print"
                            OnClick="() => OnPrintReport.InvokeAsync()">چاپ گزارش</MudButton>
             </header>
+            <MudStack Row="true" Class="mb-3" AlignItems="AlignItems.Center">
+                <MudSwitch T="bool" @bind-Value="_weighted" Color="Color.Primary">نمایش وزنی (گرم ۷۵۰)</MudSwitch>
+            </MudStack>
+            @if (Report.WeightedCount < Report.TotalCount)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">سود وزنی @Report.WeightedCount از @Report.TotalCount ردیف قابل محاسبه است. جمع گزارش فقط شامل ردیف‌های معتبر است.</MudAlert>
+            }
             @if (!Report.Items.Any())
             {
                 <div class="profit-analysis-empty">فروش قابل محاسبه‌ای در این بازه وجود ندارد.</div>
@@ -39,14 +46,14 @@
                             <Virtualize Items="@AllItems" Context="item" ItemSize="66" SpacerElement="tr">
                                 <tr @key="item" class="@(ReferenceEquals(_expandedItem,item) ? "is-expanded" : "")">
                                     <td><strong>فروش #@item.InvoiceNumber</strong><small>@item.InvoiceDate.ToShortDateString() · @item.CustomerName</small></td>
-                                    <td><strong>@item.ProductName</strong><small>بارکد: @item.Barcode</small></td>
+                                    <td><strong>@item.ProductName</strong><small>بارکد: @item.Barcode · @(item.IsUsedAcquisition ? "کارکرده" : "کالا")</small></td>
                                     <td>@Math.Round(item.WeightEquivalent,3).ToWeightFormat(GoldUnitType.Gram)</td>
-                                    <td>@Money(item.NetSales,item.PriceUnit)</td>
-                                    <td>@Money(item.PurchaseCost,item.PriceUnit)</td>
-                                    <td>@Money(item.GrossProfit,item.PriceUnit)</td>
-                                    <td>@Money(item.GoldPriceEffect,item.PriceUnit)</td>
-                                    @if (ShowExchangeRate) { <td>@Money(item.ExchangeRateEffect,item.PriceUnit)</td> }
-                                    <td class="profit-trading-margin">@Money(item.TradingMargin,item.PriceUnit)</td>
+                                    <td>@Value(item.NetSales,item.NetSalesWeight,item.PriceUnit)</td>
+                                    <td>@Value(item.PurchaseCost,item.PurchaseCostWeight,item.PriceUnit)</td>
+                                    <td>@Value(item.GrossProfit,item.ProfitWeight,item.PriceUnit)</td>
+                                    <td>@(_weighted ? "—" : Money(item.GoldPriceEffect,item.PriceUnit))</td>
+                                    @if (ShowExchangeRate) { <td>@(_weighted ? "—" : Money(item.ExchangeRateEffect,item.PriceUnit))</td> }
+                                    <td class="profit-trading-margin">@(_weighted ? "—" : Money(item.TradingMargin,item.PriceUnit))</td>
                                     <td>
                                         <div class="profit-analysis-actions">
                                             <a class="profit-analysis-action" href="@InvoiceUrl(item.InvoiceNumber,InvoiceType.Sell)" title="مشاهده فاکتور" aria-label="مشاهده فاکتور">
@@ -66,9 +73,16 @@
                                         @if (item.PurchaseInvoiceNumber.HasValue)
                                         {
                                             <span>خرید مرتبط: #@item.PurchaseInvoiceNumber · @item.PurchaseDate?.ToShortDateString()</span>
-                                            <a href="@InvoiceUrl(item.PurchaseInvoiceNumber.Value,InvoiceType.Purchase)">مشاهده فاکتور خرید</a>
+                                            <a href="@InvoiceUrl(item.PurchaseInvoiceNumber.Value,item.PurchaseInvoiceType ?? InvoiceType.Purchase)">مشاهده سند ورود</a>
                                         }
-                                        <span>سود ناخالص = حاشیه معامله + اثر نرخ طلا + اثر ارز</span>
+                                        @if (item.IsOpeningAcquisition) { <span>منشأ: موجودی اولیه</span> }
+                                        @if (item.IsInstantAcquisition) { <span>منشأ: خرید آنی</span> }
+                                        @if (_weighted)
+                                        {
+                                            <span>اجرت ثبت‌شده: @Gold(item.WageWeight) · سود ثبت‌شده فروشنده: @Gold(item.SellerProfitWeight) (پیش از تخفیف)</span>
+                                            <span>سود وزنی = فروش خالص وزنی − بهای خرید وزنی</span>
+                                        }
+                                        else { <span>سود ناخالص = حاشیه معامله + اثر نرخ طلا + اثر ارز</span> }
                                     </td></tr>
                                 }
                             </Virtualize>
@@ -84,10 +98,10 @@
                             </header>
                             <div class="profit-analysis-product"><strong>@item.ProductName</strong><small>بارکد @item.Barcode</small></div>
                             <div class="profit-analysis-metrics">
-                                <div><small>فروش خالص</small><span>@Money(item.NetSales,item.PriceUnit)</span></div>
-                                <div><small>بهای خرید</small><span>@Money(item.PurchaseCost,item.PriceUnit)</span></div>
-                                <div><small>سود ناخالص</small><span>@Money(item.GrossProfit,item.PriceUnit)</span></div>
-                                <div><small>حاشیه معامله</small><strong>@Money(item.TradingMargin,item.PriceUnit)</strong></div>
+                                <div><small>فروش خالص</small><span>@Value(item.NetSales,item.NetSalesWeight,item.PriceUnit)</span></div>
+                                <div><small>بهای خرید</small><span>@Value(item.PurchaseCost,item.PurchaseCostWeight,item.PriceUnit)</span></div>
+                                <div><small>سود ناخالص</small><span>@Value(item.GrossProfit,item.ProfitWeight,item.PriceUnit)</span></div>
+                                <div><small>حاشیه معامله</small><strong>@(_weighted ? "—" : Money(item.TradingMargin,item.PriceUnit))</strong></div>
                             </div>
                             <footer>
                                 <a class="profit-analysis-action" href="@InvoiceUrl(item.InvoiceNumber,InvoiceType.Sell)">
@@ -100,11 +114,18 @@
                             @if (ReferenceEquals(_expandedItem,item))
                             {
                                 <div class="profit-analysis-card-details">
-                                    <div>اثر نرخ طلا: @Money(item.GoldPriceEffect,item.PriceUnit)</div>
-                                    @if (ShowExchangeRate) { <div>اثر ارز: @Money(item.ExchangeRateEffect,item.PriceUnit)</div> }
+                                    @if (item.IsOpeningAcquisition) { <div>منشأ: موجودی اولیه</div> }
+                                    @if (item.IsInstantAcquisition) { <div>منشأ: خرید آنی</div> }
+                                    @if (_weighted)
+                                    {
+                                        <div>اجرت ثبت‌شده: @Gold(item.WageWeight)</div>
+                                        <div>سود ثبت‌شده فروشنده: @Gold(item.SellerProfitWeight) (پیش از تخفیف)</div>
+                                    }
+                                    <div>اثر نرخ طلا: @(_weighted ? "—" : Money(item.GoldPriceEffect,item.PriceUnit))</div>
+                                    @if (ShowExchangeRate) { <div>اثر ارز: @(_weighted ? "—" : Money(item.ExchangeRateEffect,item.PriceUnit))</div> }
                                     @if (item.PurchaseInvoiceNumber.HasValue)
                                     {
-                                        <a href="@InvoiceUrl(item.PurchaseInvoiceNumber.Value,InvoiceType.Purchase)">فاکتور خرید #@item.PurchaseInvoiceNumber</a>
+                                        <a href="@InvoiceUrl(item.PurchaseInvoiceNumber.Value,item.PurchaseInvoiceType ?? InvoiceType.Purchase)">سند ورود #@item.PurchaseInvoiceNumber</a>
                                     }
                                 </div>
                             }
@@ -115,13 +136,28 @@
             }
         </section>
         <ProfitAnalysisSummary Report="Report" />
+        @if (Report.IncompleteItems.Count > 0)
+        {
+            <MudExpansionPanels Class="mt-3">
+                <MudExpansionPanel Text="@($"ردیف‌های نیازمند بررسی ({Report.IncompleteCount})")">
+                    @foreach (var item in Report.IncompleteItems)
+                    {
+                        <div class="d-flex flex-wrap align-center gap-2 py-2">
+                            <a href="@InvoiceUrl(item.InvoiceNumber,InvoiceType.Sell)">فروش #@item.InvoiceNumber</a>
+                            <strong>@item.ProductName</strong>
+                            <MudText Typo="Typo.caption">@item.IncompleteReason</MudText>
+                        </div>
+                    }
+                </MudExpansionPanel>
+            </MudExpansionPanels>
+        }
         <MudExpansionPanels Class="mt-3">
             <MudExpansionPanel Text="روش محاسبه گزارش">
                 <MudText Typo="Typo.body2">
                     این گزارش فقط فروش طلای ساخته‌شده و جواهر را بررسی می‌کند. فروش خالص پس از سهم تخفیف و بدون مالیات است؛ بهای خرید هم به سهم فروخته‌شده و پس از سهم تخفیف خرید محاسبه می‌شود.
                     هزینه‌های اضافی فاکتور، هزینه‌های مغازه و تغییر ارزش موجودی فروش‌نرفته در این گزارش نیستند.
                     اثر نرخ طلا از زمان خرید تا فروش و بر اساس نرخ ذخیره‌شده اسناد محاسبه می‌شود.
-                    فقط فروش‌های دارای اطلاعات خرید و نرخ تاریخی قابل محاسبه در جدول و جمع گزارش نمایش داده می‌شوند.
+                    فقط فروش‌های دارای اطلاعات معتبر در جمع لحاظ می‌شوند. سود وزنی اختلاف معادل فروش و بهای خرید با نرخ تاریخی هر سند است؛ سود کسری عیار طلای کارکرده در بهای خرید لحاظ شده و دوباره جمع نمی‌شود.
                     خرید و فروش گرمی فقط با نرخ تبدیل تاریخی خود سند ارزش‌گذاری می‌شوند؛ تغییر ارزش بدهی‌های گرمی و هزینه تسویه آن‌ها محاسبه نشده است.
                     در اسناد پولی، اثر طلا با نرخ تبدیل فروش و اثر ارز بر بهای خرید محاسبه می‌شود. واحدهای پایه متفاوت با هم جمع نمی‌شوند.
                 </MudText>

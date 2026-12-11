@@ -6,12 +6,18 @@
     <div class="d-flex align-center justify-space-between flex-wrap gap-3 mb-3">
         <div class="d-flex align-center gap-2">
             <MudIcon Icon="@Icons.Material.Filled.Insights" Size="Size.Small" />
-            <span class="card-section-title">سود فروش ماه جاری</span>
+            <span class="card-section-title">سود فروش</span>
         </div>
         <MudButton Href="@_reportUrl" Color="Color.Default" Variant="Variant.Text" Size="Size.Small"
                    EndIcon="@Icons.Material.Filled.ArrowBack">مشاهده گزارش</MudButton>
     </div>
 
+    <MudStack Row="true" Wrap="Wrap.Wrap" Class="mb-3">
+        @foreach (var period in new[] { ("امروز", 0), ("ماه جاری", 1), ("سال جاری", 2) })
+        {
+            <MudButton Size="Size.Small" Disabled="_loading" Variant="@(_period == period.Item2 ? Variant.Filled : Variant.Outlined)" OnClick="@(() => LoadPeriodAsync(period.Item2))">@period.Item1</MudButton>
+        }
+    </MudStack>
     @if (_loading)
     {
         <div class="row g-3" role="status" aria-label="در حال دریافت خلاصه سود">
@@ -23,6 +29,20 @@
     { <MudText Typo="Typo.body2">خلاصه دریافت نشد. برای تلاش دوباره، گزارش را باز کنید.</MudText> }
     else if (SelectedSummary is { } summary)
     {
+        <div class="rounded-lg border-subtle pa-3 mb-3">
+            <MudText Typo="Typo.body2">سود وزنی (گرم ۷۵۰)</MudText>
+            <div class="profit-overview-number">@(_data.WeightedCount == 0 ? "—" : _data.ProfitWeight.ToString("N3") + " گرم")</div>
+            <MudText Typo="Typo.caption">@_data.WeightedCount از @_data.TotalCount ردیف قابل محاسبه</MudText>
+        </div>
+        @if (_weightedTrendSeries.Count > 0)
+        {
+            <div class="mt-2 mb-3">
+                <MudText Typo="Typo.body2">روند سود وزنی (گرم ۷۵۰)</MudText>
+                <MudChart T="double" ChartType="ChartType.Bar" ChartSeries="_weightedTrendSeries"
+                          ChartLabels="_weightedTrendLabels" MatchBoundsToSize="true" Width="100%" Height="180px" />
+                <MudText Typo="Typo.caption">نمودار فقط بازه‌های دارای سود قابل محاسبه را نشان می‌دهد.</MudText>
+            </div>
+        }
         <div class="d-flex align-center gap-3 mb-3">
             @if (_data.Summaries.Count > 1)
             {
@@ -47,7 +67,7 @@
         </div>
     }
     else
-    { <MudText Typo="Typo.body2">در این ماه فروش قابل محاسبه‌ای ثبت نشده است.</MudText> }
+    { <MudText Typo="Typo.body2">در این بازه فروش قابل محاسبه‌ای ثبت نشده است.</MudText> }
 
     @if (!_loading && _data is not null)
     {
@@ -66,15 +86,37 @@
     private GoldEx.Shared.DTOs.Reporting.ProfitAnalysisSummary? SelectedSummary
         => _data?.Summaries.FirstOrDefault(s => s.PriceUnitId == _selectedUnitId) ?? _data?.Summaries.FirstOrDefault();
 
-    protected override async Task OnInitializedAsync()
+    private List<ChartSeries<double>> _weightedTrendSeries = [];
+    private string[] _weightedTrendLabels = [];
+    private int _period = 1;
+    protected override Task OnInitializedAsync() => LoadPeriodAsync(1);
+
+    private async Task LoadPeriodAsync(int period)
     {
+        _period = period;
+        _loading = true;
+        _selectedUnitId = null;
+        _weightedTrendSeries = [];
+        _weightedTrendLabels = [];
         var today = DateTime.Today;
-        var start = today.GetMonthStart();
+        var calendar = new System.Globalization.PersianCalendar();
+        var start = period switch { 0 => today, 2 => calendar.ToDateTime(calendar.GetYear(today), 1, 1, 0, 0, 0, 0), _ => today.GetMonthStart() };
         _reportUrl = ClientRoutes.Reporting.ProfitAnalysis.AppendQueryString(new { Start = start, End = today });
         try
         {
             _data = await SendRequestAsync<IReportingService, ProfitAnalysisRpResponse>(
                 (s, ct) => s.GetProfitAnalysisAsync(new(start, today, SummaryOnly: true), ct), createScope: true);
+            if (_data != null)
+            {
+                var points = _data.WeightedTrend.Where(x => x.CalculatedCount > 0).ToList();
+                var buckets = points.GroupBy(x => period == 2
+                    ? calendar.GetMonth(x.Date.ToDateTime(TimeOnly.MinValue))
+                    : calendar.GetDayOfMonth(x.Date.ToDateTime(TimeOnly.MinValue)))
+                    .OrderBy(g => g.Key).ToList();
+                _weightedTrendLabels = buckets.Select(g => g.Key.ToString()).ToArray();
+                if (buckets.Count > 0)
+                    _weightedTrendSeries = [new ChartSeries<double> { Name = "سود وزنی", Data = buckets.Select(g => (double)g.Sum(x => x.ProfitWeight)).ToArray() }];
+            }
         }
         finally { _loading = false; }
     }

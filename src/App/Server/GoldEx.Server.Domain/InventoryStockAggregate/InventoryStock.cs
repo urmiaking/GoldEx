@@ -51,6 +51,21 @@ public class InventoryStock : EntityBase<InventoryStockId>, IStoreFiltered
 
     public IReadOnlyList<Transaction>? Transactions { get; private set; }
 
+    // Historical opening-stock reference rate. Null means the original document did not record it.
+    public decimal? AcquisitionGramPrice { get; private set; }
+    public Guid? AcquisitionBasePriceUnitId { get; private set; }
+    public GoldUnitType? AcquisitionWeightUnit { get; private set; }
+
+    public InventoryStock SetAcquisitionBasis(decimal gramPrice, PriceUnitId baseUnit, GoldUnitType weightUnit)
+    {
+        if (!InventoryEntryId.HasValue || ActionType != WarehouseActionType.In || gramPrice <= 0)
+            throw new InvalidOperationException("Invalid opening acquisition basis.");
+        AcquisitionGramPrice = gramPrice;
+        AcquisitionBasePriceUnitId = baseUnit.Value;
+        AcquisitionWeightUnit = weightUnit;
+        return this;
+    }
+
     public static InventoryStock CreateMeltingBatchProduct(
         ProductId productId,
         decimal changeAmount,

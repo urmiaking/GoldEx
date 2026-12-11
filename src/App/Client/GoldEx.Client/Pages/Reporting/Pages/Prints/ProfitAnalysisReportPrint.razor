@@ -12,12 +12,13 @@
                  Data="Data" ReportTitle="گزارش تحلیل سود فروش" Summary="PrintSummary">
     @if (Data is not null)
     {
-        <p>تعداد ردیف‌های گزارش: @Data.CalculatedCount</p>
+        <p>تعداد ردیف‌های گزارش: @Data.CalculatedCount از @Data.TotalCount</p>
+        <p>سود وزنی (گرم ۷۵۰): @(Data.WeightedCount == 0 ? "—" : Data.ProfitWeight.ToString("N3")) · تعداد قابل محاسبه: @Data.WeightedCount</p>
         <p>مبالغ بدون مالیات، پس از سهم تخفیف و پیش از هزینه‌های مغازه هستند. فقط فروش‌های دارای اطلاعات خرید و نرخ تاریخی قابل محاسبه در این گزارش آمده‌اند.</p>
         <table class="table">
             <thead><tr>
                 <th>فروش / تاریخ</th><th>کالا / مشتری</th><th>گرم ۱۸</th><th>فروش خالص</th>
-                <th>بهای خرید</th><th>سود ناخالص</th><th>اثر نرخ طلا</th><th>اثر ارز</th><th>حاشیه معامله</th>
+                <th>بهای خرید</th><th>سود ناخالص</th><th>اثر نرخ طلا</th><th>اثر ارز</th><th>حاشیه معامله</th><th>سود وزنی (گرم)</th>
             </tr></thead>
             <tbody>
                 @foreach (var item in Data.Items)
@@ -32,10 +33,17 @@
                         <td>@Money(item.GoldPriceEffect, item.PriceUnit)</td>
                         <td>@Money(item.ExchangeRateEffect, item.PriceUnit)</td>
                         <td>@Money(item.TradingMargin, item.PriceUnit)</td>
+                        <td>@(item.ProfitWeight?.ToString("N3") ?? "—")</td>
                     </tr>
                 }
             </tbody>
         </table>
+        @if (Data.IncompleteItems.Count > 0)
+        {
+            <h4>ردیف‌های نیازمند بررسی</h4>
+            @foreach (var item in Data.IncompleteItems)
+            { <p>فروش #@item.InvoiceNumber · @item.ProductName · @item.IncompleteReason</p> }
+        }
     }
 </ReportPrintBase>
 

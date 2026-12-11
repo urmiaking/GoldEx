@@ -68,6 +68,7 @@ else
                     سود پنهان
                 </MudTableSortLabel>
             </MudTh>
+            <MudTh>وضعیت کالا</MudTh>
             <MudTh>عملیات</MudTh>
         </HeaderContent>
 
@@ -91,7 +92,7 @@ else
                 <MudTooltip Placement="Placement.Top" Arrow="true" Color="Color.Dark">
                     <ChildContent>
                         <div class="cursor-pointer">
-                            <MudText Typo="Typo.body2" Style="font-weight: 500;">@context.Weight.ToWeightFormat(GoldUnitType.Gram)</MudText>
+                            <MudText Typo="Typo.body2" Style="font-weight: 500;">@context.Weight.ToWeightFormat(context.WeightUnit)</MudText>
                             <MudText Typo="Typo.caption" Color="Color.Secondary">
                                 عیار: @context.Fineness.ToString("N0") (کسری: @context.FinenessDeductionRate.ToString("N0"))
                             </MudText>
@@ -99,11 +100,11 @@ else
                     </ChildContent>
                     <TooltipContent>
                         <div class="d-flex flex-column gap-1 pa-1 text-right" style="direction: rtl; text-align: right;">
-                            <MudText Typo="Typo.caption">وزن واقعی: @context.Weight.ToWeightFormat(GoldUnitType.Gram)</MudText>
+                            <MudText Typo="Typo.caption">وزن واقعی: @context.Weight.ToWeightFormat(context.WeightUnit)</MudText>
                             <MudText Typo="Typo.caption">عیار واقعی: @context.Fineness.ToString("N0")</MudText>
                             <MudText Typo="Typo.caption">کسری عیار: @context.FinenessDeductionRate.ToString("N0")</MudText>
-                            <MudText Typo="Typo.caption">عیار محاسبه خرید: @((context.Fineness - context.FinenessDeductionRate).ToString("N0"))</MudText>
-                            <MudText Typo="Typo.caption">وزن معادل ۷۵۰: @((context.Weight * (context.Fineness / 750m)).ToWeightFormat(GoldUnitType.Gram))</MudText>
+                            <MudText Typo="Typo.caption">عیار محاسبه خرید: @((context.Fineness * (750m - context.FinenessDeductionRate) / 750m).ToString("N2"))</MudText>
+                            <MudText Typo="Typo.caption">وزن معادل ۷۵۰: @((context.Weight * (context.Fineness / 750m)).ToWeightFormat(context.WeightUnit))</MudText>
                         </div>
                     </TooltipContent>
                 </MudTooltip>
@@ -137,16 +138,25 @@ else
                         <div class="cursor-pointer">
                             <MudText Typo="Typo.body2" Color="Color.Success" Style="font-weight: bold;">
                                 @context.HiddenProfit.ToCurrencyFormat(context.PriceUnitTitle)
+                                @if (context.HiddenProfitWeight.HasValue)
+                                { <span> · @context.HiddenProfitWeight.Value.ToWeightFormat(GoldUnitType.Gram)</span> }
+                                @if (!context.HasHistoricalFineness)
+                                { <MudText Typo="Typo.caption">عیار تاریخی نامشخص</MudText> }
                             </MudText>
                         </div>
                     </ChildContent>
                     <TooltipContent>
                         <div class="d-flex flex-column gap-1 pa-1 text-right" style="direction: rtl; text-align: right;">
-                            <MudText Typo="Typo.caption">سود پنهان حاصل از اختلاف کسری عیار است.</MudText>
+                            <MudText Typo="Typo.caption">این اختلاف ارزش بالقوه است؛ سهم فروخته‌شده در سود فروش لحاظ می‌شود و نباید دوباره جمع شود.</MudText>
                             <MudText Typo="Typo.caption">فرمول: ارزش واقعی (@context.RealValue.ToCurrencyFormat(context.PriceUnitTitle)) - مبلغ پرداختی (@context.PaidAmount.ToCurrencyFormat(context.PriceUnitTitle))</MudText>
                         </div>
                     </TooltipContent>
                 </MudTooltip>
+            </MudTd>
+            <MudTd DataLabel="وضعیت کالا">
+                <MudText Typo="Typo.body2">@context.Disposition</MudText>
+                @if (context.SoldHiddenProfit.HasValue)
+                { <MudText Typo="Typo.caption">سهم فروش: @context.SoldHiddenProfit.Value.ToCurrencyFormat(context.PriceUnitTitle)</MudText> }
             </MudTd>
             <MudTd DataLabel="عملیات">
                 <div class="d-flex gap-2">

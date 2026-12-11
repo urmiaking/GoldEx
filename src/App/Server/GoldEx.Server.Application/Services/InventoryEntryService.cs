@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using GoldEx.Sdk.Common.Data;
 using GoldEx.Sdk.Common.DependencyInjections;
 using GoldEx.Sdk.Common.Exceptions;
@@ -11,6 +11,7 @@ using GoldEx.Server.Infrastructure.Repositories.Abstractions;
 using GoldEx.Server.Infrastructure.Services.Abstractions;
 using GoldEx.Server.Infrastructure.Services.Mappers;
 using GoldEx.Server.Infrastructure.Specifications.InventoryEntries;
+using GoldEx.Server.Infrastructure.Specifications.PriceUnits;
 using GoldEx.Shared.DTOs.InventoryEntries;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Services.Abstractions;
@@ -26,6 +27,7 @@ namespace GoldEx.Server.Application.Services;
 internal class InventoryEntryService(
     IInventoryEntryRepository inventoryEntryRepository,
     IInventoryStockRepository inventoryStockRepository,
+    IPriceUnitRepository priceUnitRepository,
     IServerProductService productService,
     IServerCoinInstanceService coinInstanceService,
     IAccountingTransactionService transactionService,
@@ -68,6 +70,9 @@ internal class InventoryEntryService(
                 var inventoryEntry = InventoryEntry.Create();
                 await inventoryEntryRepository.CreateAsync(inventoryEntry);
 
+                var baseUnit = await priceUnitRepository.Get(new PriceUnitsSetAsDefaultSpecification())
+                    .FirstOrDefaultAsync() ?? throw new InvalidOperationException("Base price unit not found.");
+
                 // Step 3. Create the inventory stock records
                 var total = request.Products.Count;
                 var index = 0;
@@ -84,6 +89,8 @@ internal class InventoryEntryService(
                         productItem.Product.Weight,
                         WarehouseActionType.In,
                         inventoryEntryId: inventoryEntry.Id);
+                    if (product.GoldUnitType == GoldUnitType.Gram && productItem.UnitPrice > 0)
+                        inventoryStock.SetAcquisitionBasis(productItem.UnitPrice, baseUnit.Id, product.GoldUnitType);
 
                     await inventoryStockRepository.CreateAsync(inventoryStock);
                     await transactionService.CreateForInventoryEntryAsync(inventoryEntry, inventoryStock, product, productItem);

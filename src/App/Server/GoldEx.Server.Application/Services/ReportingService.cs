@@ -255,6 +255,14 @@ internal class ReportingService(
                 .ThenInclude(x => x.Product)
             .ToListAsync(cancellationToken);
 
+        // Read the active movements as of the report's end, in a single store-scoped query.
+        var productIds = list.SelectMany(i => i.UsedProducts).Where(p => p.ProductId.HasValue)
+            .Select(p => p.ProductId!.Value).Distinct().ToList();
+        var movements = await inventoryStockRepository.Get(new InventoryStocksByProductIdsSpecification(productIds))
+            .AsNoTracking().ToListAsync(cancellationToken);
+        var cutoff = request.ToDate?.Date;
+        var byProduct = movements.Where(s => cutoff == null || s.PostingDate.Date <= cutoff.Value)
+            .GroupBy(s => s.ProductId!.Value).ToDictionary(g => g.Key, g => g.ToList());
         var response = new List<UsedGoldHiddenProfitRpResponse>();
 
         foreach (var invoice in list)
@@ -263,13 +271,43 @@ internal class ReportingService(
 
             foreach (var usedProduct in invoice.UsedProducts)
             {
-                var fineness = usedProduct.Product != null ? usedProduct.Product.Fineness : 750m;
+                var rate = exchangeRate ?? 1m;
+                var fineness = usedProduct.HistoricalFineness;
+                var denominator = usedProduct.Weight * usedProduct.Quantity * usedProduct.GramPrice * rate *
+                    ((750m - usedProduct.FinenessDeductionRate) / 750m);
+                // Old rows have no snapshot; the saved amount can recover the original purity.
+                var recovered = denominator > 0 ? usedProduct.ItemAmount / denominator * 750m : 0m;
+                var reliableFineness = usedProduct.FinenessAtPurchase.HasValue || recovered is > 0m and <= 1000m;
+                if (!usedProduct.FinenessAtPurchase.HasValue && reliableFineness)
+                    fineness = recovered;
+                var disposition = "نامشخص";
+                decimal? soldShare = null;
+                if (usedProduct.ProductId.HasValue && byProduct.TryGetValue(usedProduct.ProductId.Value, out var history))
+                {
+                    var reversed = history.Where(s => s.ReverseInventoryStockId.HasValue)
+                        .Select(s => s.ReverseInventoryStockId!.Value).ToHashSet();
+                    var active = history.Where(s => !s.ReverseInventoryStockId.HasValue && !reversed.Contains(s.Id)).ToList();
+                    var inbound = active.Where(s => s.ActionType == WarehouseActionType.In).ToList();
+                    var outs = active.Where(s => s.ActionType == WarehouseActionType.Out).ToList();
+                    if (inbound.Count == 1 && inbound[0].InvoiceId == invoice.Id && inbound[0].ChangeAmount > 0)
+                    {
+                        var acquired = inbound[0].ChangeAmount;
+                        var sold = outs.Where(s => s.InvoiceId.HasValue && s.InvoiceId != invoice.Id).Sum(s => s.ChangeAmount);
+                        var melted = outs.Where(s => s.MeltingBatchId.HasValue).Sum(s => s.ChangeAmount);
+                        var other = outs.Sum(s => s.ChangeAmount) - sold - melted;
+                        if (other == 0 && sold + melted <= acquired)
+                        {
+                            soldShare = sold / acquired;
+                            disposition = sold == acquired ? "فروخته‌شده" : melted == acquired ? "ارسال به ذوب" :
+                                sold + melted == 0 ? "موجود در انبار" : "خروج جزئی";
+                        }
+                    }
+                }
 
                 // Convert actual weight to equivalent 750 weight
                 var equivalentWeight = usedProduct.Weight * (fineness / 750m);
 
                 // Calculate real value based on actual fineness (before deduction rate)
-                var rate = exchangeRate ?? 1m;
                 var realValue = equivalentWeight * usedProduct.GramPrice * rate * usedProduct.Quantity;
 
                 // Hidden profit is the difference between real value and what we paid (ItemAmount)
@@ -291,7 +329,16 @@ internal class ReportingService(
                     usedProduct.ItemAmount,
                     realValue,
                     hiddenProfit,
-                    invoice.PriceUnit.Title));
+                    invoice.PriceUnit.Title)
+                {
+                    WeightUnit = usedProduct.UnitType,
+                    HasHistoricalFineness = reliableFineness,
+                    HiddenProfitWeight = reliableFineness && usedProduct.UnitType == GoldUnitType.Gram && usedProduct.GramPrice * rate > 0
+                        ? hiddenProfit / (usedProduct.GramPrice * rate) : null,
+                    IsBroken = usedProduct.IsBroken,
+                    Disposition = disposition,
+                    SoldShare = soldShare
+                });
             }
         }
 

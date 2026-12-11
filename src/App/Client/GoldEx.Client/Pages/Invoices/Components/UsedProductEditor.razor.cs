@@ -13,6 +13,7 @@ namespace GoldEx.Client.Pages.Invoices.Components;
 
 public partial class UsedProductEditor
 {
+    [Parameter] public bool InitializeDefaults { get; set; }
     [Parameter] public UsedProductVm Model { get; set; } = new();
     [Parameter] public GetPriceUnitTitleResponse PriceUnit { get; set; } = default!;
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
@@ -28,7 +29,8 @@ public partial class UsedProductEditor
 
     protected override async Task OnParametersSetAsync()
     {
-        await LoadSettingsAsync();
+        if (InitializeDefaults && _settings is null)
+            await LoadSettingsAsync();
 
         await base.OnParametersSetAsync();
     }

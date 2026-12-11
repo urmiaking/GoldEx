@@ -80,7 +80,7 @@ internal class InvoiceMapper : IRegister
         config.NewConfig<InvoiceUsedProduct, GetInvoiceUsedProductResponse>()
             .Map(dest => dest.Id, src => src.Id.Value)
             .Map(dest => dest.Barcode, src => src.Product != null ? src.Product.Barcode : string.Empty)
-            .Map(dest => dest.Fineness, src => src.Product != null ? src.Product.Fineness : 0);
+            .Map(dest => dest.Fineness, src => src.FinenessAtPurchase ?? (src.Product != null ? src.Product.Fineness : 0));
 
         config.NewConfig<InvoicePayment, GetInvoicePaymentResponse>()
             .Map(dest => dest.Id, src => src.Id.Value)

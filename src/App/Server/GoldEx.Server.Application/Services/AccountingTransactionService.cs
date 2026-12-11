@@ -16,6 +16,7 @@ using GoldEx.Server.Domain.MeltingBatchAggregate;
 using GoldEx.Server.Domain.PaymentVoucherAggregate;
 using GoldEx.Server.Domain.PriceUnitAggregate;
 using GoldEx.Server.Domain.ProductAggregate;
+using GoldEx.Server.Domain.Reporting;
 using GoldEx.Server.Domain.TransactionAggregate;
 using GoldEx.Server.Infrastructure.Repositories.Abstractions;
 using GoldEx.Server.Infrastructure.Specifications.CoinInstances;
@@ -297,50 +298,39 @@ internal class AccountingTransactionService(
                         {
                             var manual = await CreateTransactionForManualEntryAsync(
                                 instantProduct.Product, null, null,
-                                instantProduct.CostPrice!.Value, instantProduct.CostPriceExchangeRate, instantProduct.CostPriceUnitId,
+                                instantProduct.CostPrice!.Value, (instantProduct.CostPriceExchangeRate ?? 1m) * (invoice.ExchangeRate ?? 1m), instantProduct.CostPriceUnitId ?? invoice.PriceUnitId,
                                 invoice.Id, NextLine(), cancellationToken);
                             transactions.AddRange(manual);
                         }
 
                         // COGS برای کالا
-                        decimal totalCostOfGoods = 0;
+                        var inventoryLedger = await ledgerAccountRepository
+                            .Get(new LedgerAccountsByTitleSpecification(SystemLedgerAccounts.Inventory))
+                            .FirstOrDefaultAsync(cancellationToken) ?? throw new NotFoundException("Inventory ledger account not found.");
+                        var costsByLedger = new Dictionary<LedgerAccountId, decimal>();
                         foreach (var saleItem in invoice.ProductItems)
                         {
-                            var purchaseInvoice = await invoiceRepository
-                                .Get(new InvoicesByProductIdSpecification(saleItem.ProductId))
-                                .FirstOrDefaultAsync(cancellationToken)
-                                    ?? throw new NotFoundException($"Purchase invoice for product {saleItem.ProductId.Value} not found.");
-
-                            var purchaseItem = purchaseInvoice.ProductItems
-                                .FirstOrDefault(i => i.ProductId == saleItem.ProductId)
-                                    ?? throw new NotFoundException($"Purchase invoice item for product {saleItem.ProductId.Value} not found.");
-
-                            var purchaseItemBaseAmount = purchaseItem.ItemFinalAmount * (purchaseInvoice.ExchangeRate ?? 1);
-                            var unitCost = purchaseItem.TotalWeight == 0 ? 0 : purchaseItemBaseAmount / purchaseItem.TotalWeight;
-                            totalCostOfGoods += unitCost * saleItem.TotalWeight;
+                            var (cost, ledgerId) = await ResolveSaleCostAsync(invoice, saleItem, inventoryLedger.Id, cancellationToken);
+                            costsByLedger[ledgerId] = costsByLedger.GetValueOrDefault(ledgerId) + cost;
                         }
 
-                        if (totalCostOfGoods > 0)
+                        if (costsByLedger.Values.Any(x => x > 0))
                         {
-                            var cogsGroupId = Guid.CreateVersion7();
-
                             var cogsLedger = await ledgerAccountRepository
                                 .Get(new LedgerAccountsByTitleSpecification(SystemLedgerAccounts.CostOfGoodsSold))
                                 .FirstOrDefaultAsync(cancellationToken) ?? throw new NotFoundException("Cost of Goods Sold ledger account not found.");
-
-                            var inventoryLedger = await ledgerAccountRepository
-                                .Get(new LedgerAccountsByTitleSpecification(SystemLedgerAccounts.Inventory))
-                                .FirstOrDefaultAsync(cancellationToken) ?? throw new NotFoundException("Inventory ledger account not found.");
-
-                            transactions.Add(Transaction.CreateForInvoice(
-                                TransactionDescriptionBuilder.ForCostOfGoodsSold(invoice),
-                                totalCostOfGoods, null, cogsGroupId, TransactionType.Debit,
-                                cogsLedger.Id, basePriceUnit.Id, invoice.Id, NextLine()));
-
-                            transactions.Add(Transaction.CreateForInvoice(
-                                TransactionDescriptionBuilder.ForInvoiceInventoryExit(invoice),
-                                totalCostOfGoods, null, cogsGroupId, TransactionType.Credit,
-                                inventoryLedger.Id, basePriceUnit.Id, invoice.Id, NextLine()));
+                            foreach (var (ledgerId, cost) in costsByLedger.Where(x => x.Value > 0))
+                            {
+                                var cogsGroupId = Guid.CreateVersion7();
+                                transactions.Add(Transaction.CreateForInvoice(
+                                    TransactionDescriptionBuilder.ForCostOfGoodsSold(invoice),
+                                    cost, null, cogsGroupId, TransactionType.Debit,
+                                    cogsLedger.Id, basePriceUnit.Id, invoice.Id, NextLine()));
+                                transactions.Add(Transaction.CreateForInvoice(
+                                    TransactionDescriptionBuilder.ForInvoiceInventoryExit(invoice),
+                                    cost, null, cogsGroupId, TransactionType.Credit,
+                                    ledgerId, basePriceUnit.Id, invoice.Id, NextLine()));
+                            }
                         }
 
                         // فروش ارز: خروج از Ledger ارزی با میانگین بهای دفتری + سود/زیان تسعیر
@@ -2258,6 +2248,90 @@ internal class AccountingTransactionService(
             postingDate));
 
         return transactions;
+    }
+
+
+    private async Task<(decimal Cost, LedgerAccountId LedgerId)> ResolveSaleCostAsync(Invoice invoice, InvoiceProductItem sale, LedgerAccountId inventoryLedgerId, CancellationToken ct)
+    {
+        // The sale has already been persisted. It must never become its own purchase.
+        if (sale.IsInstantProduct && sale.CostPrice.HasValue)
+            return (sale.CostPrice.Value * (sale.CostPriceExchangeRate ?? 1m) * (invoice.ExchangeRate ?? 1m), inventoryLedgerId);
+
+        var documents = await invoiceRepository.Get(new InvoicesByProductIdSpecification(sale.ProductId))
+            .AsNoTracking()
+            .Where(x => x.Id != invoice.Id &&
+                (x.InvoiceDate < invoice.InvoiceDate ||
+                 (x.InvoiceDate == invoice.InvoiceDate && x.CreatedAt <= invoice.CreatedAt)))
+            .ToListAsync(ct);
+
+        var costs = documents.SelectMany(x =>
+            (x.InvoiceType == InvoiceType.Purchase
+                ? x.ProductItems.Where(p => p.ProductId == sale.ProductId)
+                    .Select(p => (Weight: p.TotalWeight, Cost: p.ItemFinalAmount * (x.ExchangeRate ?? 1m)))
+                : Enumerable.Empty<(decimal Weight, decimal Cost)>())
+            .Concat(x.UsedProducts.Where(p => p.ProductId == sale.ProductId && !p.IsBroken)
+                .Select(p => (Weight: p.Weight * p.Quantity, Cost: p.ItemFinalAmount * (x.ExchangeRate ?? 1m)))))
+            .ToList();
+
+        var sourceLedgerId = inventoryLedgerId;
+        // Explicit opening inventory has a persisted stock-linked debit; use that historical carrying amount.
+        if (costs.Count == 0)
+        {
+            var stocks = await inventoryStockRepository.Get(new InventoryStocksByProductIdSpecification(sale.ProductId))
+                .AsNoTracking().ToListAsync(ct);
+            var reversed = stocks.Where(s => s.ReverseInventoryStockId.HasValue)
+                .Select(s => s.ReverseInventoryStockId!.Value).ToHashSet();
+            foreach (var stock in stocks.Where(s => s.InventoryEntryId.HasValue &&
+                s.ActionType == WarehouseActionType.In && !s.ReverseInventoryStockId.HasValue &&
+                !reversed.Contains(s.Id) && s.PostingDate <= ComposePostingDate(invoice.InvoiceDate, invoice.CreatedAt)))
+            {
+                var debit = stock.Transactions?.Where(t => t.TransactionType == TransactionType.Debit &&
+                    t.ReverseTransactionId == null).ToList();
+                if (debit?.Count == 1)
+                {
+                    costs.Add((stock.ChangeAmount, debit[0].BaseCurrencyAmount));
+                    sourceLedgerId = debit[0].LedgerAccountId;
+                }
+            }
+        }
+
+        // Completed melting produces a new stock entry and a dedicated inventory debit.
+        if (costs.Count == 0 && sale.Product?.ProductType == ProductType.MoltenGold)
+        {
+            var stocks = await inventoryStockRepository.Get(new InventoryStocksByProductIdSpecification(sale.ProductId))
+                .AsNoTracking().ToListAsync(ct);
+            var reversed = stocks.Where(s => s.ReverseInventoryStockId.HasValue)
+                .Select(s => s.ReverseInventoryStockId!.Value).ToHashSet();
+            var moltenLedger = await ledgerAccountRepository
+                .Get(new LedgerAccountsByTitleSpecification(SystemLedgerAccounts.MoltenGoldInventory))
+                .FirstOrDefaultAsync(ct);
+            if (moltenLedger != null)
+            {
+                foreach (var stock in stocks.Where(s => s.MeltingBatchId.HasValue &&
+                    s.ActionType == WarehouseActionType.In && !s.ReverseInventoryStockId.HasValue &&
+                    !reversed.Contains(s.Id) && s.PostingDate <= ComposePostingDate(invoice.InvoiceDate, invoice.CreatedAt)))
+                {
+                    var batchTransactions = await repository.Get(new TransactionsByMeltingBatchIdSpecification(stock.MeltingBatchId!.Value))
+                        .AsNoTracking().ToListAsync(ct);
+                    var debits = batchTransactions.Where(x => x.LedgerAccountId == moltenLedger.Id &&
+                        x.TransactionType == TransactionType.Debit && !x.ReverseTransactionId.HasValue).ToList();
+                    if (debits.Count == 1)
+                    {
+                        costs.Add((stock.ChangeAmount, debits[0].BaseCurrencyAmount));
+                        sourceLedgerId = moltenLedger.Id;
+                    }
+                }
+            }
+        }
+
+        var previouslySold = documents.Where(x => x.InvoiceType == InvoiceType.Sell)
+            .SelectMany(x => x.ProductItems).Where(p => p.ProductId == sale.ProductId).Sum(p => p.TotalWeight);
+        var sameInvoiceWeight = invoice.ProductItems.Where(p => p.ProductId == sale.ProductId).Sum(p => p.TotalWeight);
+        if (costs.Count != 1 || !ProductCostBasis.TryAllocate(costs[0].Weight, costs[0].Cost,
+                sameInvoiceWeight, previouslySold, out _) ||
+            !ProductCostBasis.TryAllocate(costs[0].Weight, costs[0].Cost, sale.TotalWeight, previouslySold, out var allocated))
+            throw new FluentValidation.ValidationException("بهای خرید تاریخی کالا مشخص نیست یا وزن فروش از وزن خرید بیشتر است. بارکد: " + sale.Product?.Barcode);
+        return (allocated, sourceLedgerId);
     }
 
     private async Task<List<Transaction>> CreateTransactionForUsedProductsAsync(InvoiceUsedProduct usedProduct, long ticks = 0, CancellationToken cancellationToken = default)
