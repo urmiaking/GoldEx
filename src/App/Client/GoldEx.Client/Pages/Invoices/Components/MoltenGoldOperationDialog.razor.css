@@ -1,6 +1,6 @@
 .molten-operation { min-width: 0; }
 .operation-context { display: grid; gap: 5px; padding-bottom: 14px; border-bottom: 1px solid var(--mud-palette-lines-default); }
-.operation-context > span { font-weight: 600; }
+.operation-context > span { font-weight: 400; }
 .operation-context small { color: var(--mud-palette-text-secondary); }
 .operation-customer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .molten-operation ::deep .mud-input-control { min-width: 0; }
@@ -9,3 +9,13 @@
     direction: ltr;
     text-align: left;
 }
+
+.delivery-piece { padding: 12px; border: 1px solid var(--mud-palette-lines-default); border-radius: 10px; display: grid; gap: 10px; min-width: 0; }
+.delivery-piece-heading, .delivery-summary, .delivery-totals > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.delivery-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.delivery-summary, .delivery-totals { font-size: .875rem; }
+.delivery-totals { padding: 12px; display: grid; gap: 10px; border-top: 1px solid var(--mud-palette-lines-default); }
+.delivery-summary span, .delivery-totals span { color: var(--mud-palette-text-secondary); }
+@media (max-width: 380px) { .delivery-fields { grid-template-columns: 1fr; } }
+
+.delivery-summary .delivery-value, .delivery-totals .delivery-value { color: var(--mud-palette-text-primary); font-weight: 400; }

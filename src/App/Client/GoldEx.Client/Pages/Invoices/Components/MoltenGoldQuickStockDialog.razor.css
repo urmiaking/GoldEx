@@ -1,0 +1,21 @@
+.quick-stock-dialog { min-width: 0; }
+.quick-stock-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.quick-stock-dialog ::deep .mud-input-control { min-width: 0; }
+.quick-stock-dialog ::deep input[dir="ltr"],
+.quick-stock-dialog ::deep .mud-input-control[dir="ltr"] input {
+    direction: ltr;
+    text-align: left;
+}
+.quick-stock-value {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--mud-palette-background-gray);
+    font-size: .875rem;
+    font-weight: 400;
+}
+.quick-stock-value > span:first-child { color: var(--mud-palette-text-secondary); }
+@media (max-width: 380px) { .quick-stock-fields { grid-template-columns: 1fr; } }

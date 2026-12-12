@@ -40,6 +40,56 @@ public partial class MoltenGoldOperationDialog
     private MoltenGoldSettlementChoice? _goldSettlement;
     private MoltenGoldStockChoice? _stock;
     private string? _assay;
+    private readonly List<DeliveryRow> _pieces = [];
+    private bool BatchDelivery => IsPaper && Operation == MoltenGoldOperation.Delivery;
+    private decimal AvailableGold => Trade?.RemainingGoldWeight ?? MoltenGoldTradePricing.Equivalent750(LimitWeight, ExpectedFineness);
+    private decimal PhysicalTotal => _pieces.Sum(x => x.Weight);
+    private decimal GoldTotal => MoltenGoldTradePricing.Equivalent750(_pieces.Sum(x => x.Weight * x.Fineness), 1);
+    private sealed class DeliveryRow
+    {
+        public MoltenGoldStockChoice? Stock { get; set; }
+        public decimal Weight { get; set; }
+        public decimal Fineness { get; set; }
+        public string? Assay { get; set; }
+    }
+    private void AddPiece() => _pieces.Add(new() { Fineness = ExpectedFineness });
+
+    private async Task QuickStockAsync()
+    {
+        var dialog = ResponsiveDialogs.Show<MoltenGoldQuickStockDialog>("ثبت سریع ورود آب‌شده", new()
+        {
+            [nameof(MoltenGoldQuickStockDialog.InitialFineness)] = ExpectedFineness,
+            [nameof(MoltenGoldQuickStockDialog.GoldPriceUnitId)] = Settings.GoldPriceUnitId
+        });
+        if (await dialog.Result is not { Canceled: false, Data: MoltenGoldStockChoice stock }) return;
+        var row = _pieces.FirstOrDefault(x => x.Stock is null);
+        if (row is null)
+        {
+            AddPiece();
+            row = _pieces[^1];
+        }
+        SetPieceStock(row, stock);
+    }
+    private void RemovePiece(DeliveryRow row) => _pieces.Remove(row);
+    private void SetPieceStock(DeliveryRow row, MoltenGoldStockChoice? stock)
+    {
+        row.Stock = stock;
+        row.Fineness = stock?.Fineness ?? ExpectedFineness;
+        row.Weight = stock is null ? 0 : Math.Max(0, Math.Min(stock.Available,
+            Math.Floor((AvailableGold - MoltenGoldTradePricing.Equivalent750(_pieces.Where(x => x != row).Sum(x => x.Weight * x.Fineness), 1))
+                * 750m / stock.Fineness * 1000m) / 1000m));
+    }
+
+    private List<MoltenGoldDeliveryItem> DeliveryItems() => _pieces.Select(x =>
+        new MoltenGoldDeliveryItem(x.Weight, x.Fineness, x.Assay, x.Stock?.Id)).ToList();
+
+    private bool ValidBatch => _pieces.Count is > 0 and <= 100 &&
+        _pieces.All(x => x.Weight > 0 && x.Weight == Math.Round(x.Weight, 3) && x.Fineness is > 0 and < 1000 &&
+            x.Fineness == Math.Round(x.Fineness, 6) &&
+            (TradeSide != InvoiceType.Sell || x.Stock is not null && x.Weight <= x.Stock.Available)) &&
+        (TradeSide != InvoiceType.Sell || _pieces.Select(x => x.Stock?.Id).Distinct().Count() == _pieces.Count) &&
+        GoldTotal > 0 && GoldTotal <= AvailableGold;
+
     private string? _reference;
     private TransferAllocation _allocation;
     private enum TransferAllocation { Balance, Invoice, PaperTrade }
@@ -60,6 +110,15 @@ public partial class MoltenGoldOperationDialog
             (_amount, _assay, _stock) = (InitialDelivery.Weight, InitialDelivery.AssayNumber, InitialDelivery.Stock);
         else if (Trade is null && Operation == MoltenGoldOperation.Delivery)
             _amount = LimitWeight;
+        if (BatchDelivery)
+        {
+            if (InitialDelivery?.Items is { Count: > 0 } items)
+                foreach (var item in items)
+                    _pieces.Add(new() { Weight = item.Weight, Fineness = item.Fineness, Assay = item.AssayNumber,
+                        Stock = item.ProductId is Guid id ? InitialDelivery.Stocks?.FirstOrDefault(x => x.Id == id) ?? new(id, "قطعه انتخاب‌شده", "", item.Fineness, item.Weight) : null });
+            else
+                AddPiece();
+        }
         _deskInvoice = Trade?.Events.FirstOrDefault(x => x.Kind == MoltenGoldTradeEventKind.Delivery && x.InvoiceRemaining > 0)?.InvoiceId ?? Guid.Empty;
     }
 
@@ -110,7 +169,7 @@ public partial class MoltenGoldOperationDialog
         if (string.IsNullOrWhiteSpace(text)) return [];
         var items = await SendRequestAsync<IMoltenGoldTradeService, List<MoltenGoldStockChoice>>(
             (s, _) => s.SearchStockAsync(text, ct), createScope: true) ?? [];
-        return items.Where(x => x.Fineness == ExpectedFineness);
+        return BatchDelivery ? items : items.Where(x => x.Fineness == ExpectedFineness);
     }
 
     private async Task<IEnumerable<MoltenGoldSettlementChoice>> SearchSettlementsAsync(string text, CancellationToken ct)
@@ -139,7 +198,7 @@ public partial class MoltenGoldOperationDialog
         if (_saving) return;
         await _form.ValidateAsync();
         if (!_form.IsValid) return;
-        if ((Operation != MoltenGoldOperation.Cancel && _amount <= 0) ||
+        if (BatchDelivery ? !ValidBatch : (Operation != MoltenGoldOperation.Cancel && _amount <= 0) ||
             (Operation == MoltenGoldOperation.Payment && (_account is null || _amount > AvailableAmount)) ||
             (Operation == MoltenGoldOperation.Delivery && (_amount > AvailableWeight ||
                 (IsPaper && TradeSide == InvoiceType.Sell && (_stock is null || _amount > _stock.Available)))) ||
@@ -156,7 +215,7 @@ public partial class MoltenGoldOperationDialog
             if (Operation == MoltenGoldOperation.Payment)
                 Session.Close(new PayMoltenGold(_operationId, _account!.Value, _amount, _reference));
             else
-                Session.Close(new MoltenGoldDeliveryDraft(_amount, _assay, _stock));
+                Session.Close(BatchDelivery ? new MoltenGoldDeliveryDraft(PhysicalTotal, null, null, DeliveryItems(), _pieces.Where(x => x.Stock is not null).Select(x => x.Stock!).ToList()) : new MoltenGoldDeliveryDraft(_amount, _assay, _stock));
             return;
         }
         _saving = true;
@@ -165,7 +224,7 @@ public partial class MoltenGoldOperationDialog
         {
             await SendRequestAsync<IMoltenGoldTradeService>((s, ct) => Operation switch
             {
-                MoltenGoldOperation.Delivery => s.DeliverAsync(Trade.Id, new(_operationId, _amount, _assay, _stock?.Id), ct),
+                MoltenGoldOperation.Delivery => s.DeliverAsync(Trade.Id, BatchDelivery ? new(_operationId, 0, Items: DeliveryItems()) : new(_operationId, _amount, _assay, _stock?.Id), ct),
                 MoltenGoldOperation.Payment => s.PayAsync(Trade.Id, new(_operationId, _account!.Value, _amount, _reference), ct),
                 MoltenGoldOperation.Transfer => s.TransferAsync(Trade.Id, new(_operationId, _deskInvoice, _other!.Id!.Value,
                     _allocation == TransferAllocation.Invoice ? _otherInvoice?.Id : null, _amount, _reference,

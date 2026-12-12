@@ -264,15 +264,25 @@ internal class MoltenGoldTradeService(
         await trades.CreateAsync(trade, cancellationToken);
         if (trade.IsPaper)
             await paper.PostAgreementAsync(trade, cancellationToken);
-        if (request.DeliveryWeight > 0)
-            await PostDeliveryAsync(trade, Guid.NewGuid(), request.DeliveryWeight, null, request.ProductId, cancellationToken);
+        if (request.DeliveryItems is not null)
+        {
+            if (!request.IsPaper || request.DeliveryWeight != 0 || request.ProductId.HasValue || request.DeliveryItems.Count == 0)
+                throw Reject("اطلاعات تحویل معتبر نیست.");
+            await PostPaperDeliveryAsync(trade, Guid.NewGuid(), request.DeliveryItems, cancellationToken);
+        }
+        else if (request.DeliveryWeight > 0)
+            await PostDeliveryAsync(trade, Guid.NewGuid(), request.DeliveryWeight, request.AssayNumber, request.ProductId, cancellationToken);
         if (request.PaymentAmount > 0)
             await PostPaymentAsync(trade, new(Guid.NewGuid(), request.FinancialAccountId ?? Guid.Empty, request.PaymentAmount, request.Reference), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
     public Task DeliverAsync(Guid id, DeliverMoltenGold request, CancellationToken cancellationToken = default)
-        => ExecuteAsync(id, request.OperationId, (trade, ct) => PostDeliveryAsync(trade, request.OperationId, request.Weight, request.AssayNumber, request.ProductId, ct), cancellationToken);
+        => ExecuteAsync(id, request.OperationId, (trade, ct) => request.Items is null
+            ? PostDeliveryAsync(trade, request.OperationId, request.Weight, request.AssayNumber, request.ProductId, ct)
+            : request.Weight == 0 && request.ProductId is null && request.AssayNumber is null
+                ? PostPaperDeliveryAsync(trade, request.OperationId, request.Items, ct)
+                : throw Reject("اطلاعات تحویل معتبر نیست."), cancellationToken);
 
     public Task PayAsync(Guid id, PayMoltenGold request, CancellationToken cancellationToken = default)
         => ExecuteAsync(id, request.OperationId, (trade, ct) => PostPaymentAsync(trade, request, ct), cancellationToken);
@@ -358,6 +368,74 @@ internal class MoltenGoldTradeService(
             throw Reject("این معامله لغو شده است.");
         await action(trade, ct);
         await transaction.CommitAsync(ct);
+    }
+
+    private async Task PostPaperDeliveryAsync(MoltenGoldTrade trade, Guid operationId, List<MoltenGoldDeliveryItem> pieces, CancellationToken ct)
+    {
+        if (!trade.IsPaper || pieces.Count is < 1 or > 100 ||
+            pieces.Any(x => x is null || !ValidWeight(x.Weight) || x.Fineness is <= 0 or >= 1000 ||
+                x.Fineness != Math.Round(x.Fineness, 6) || x.AssayNumber?.Length > 100))
+            throw Reject("وزن یا عیار قطعات تحویلی معتبر نیست.");
+
+        var sell = trade.Side == InvoiceType.Sell;
+        if (sell ? pieces.Any(x => !x.ProductId.HasValue) ||
+                   pieces.Select(x => x.ProductId).Distinct().Count() != pieces.Count
+                 : pieces.Any(x => x.ProductId.HasValue))
+            throw Reject("قطعه‌های مستقل را از انبار انتخاب کنید.");
+
+        var selected = new Dictionary<Guid, Product>();
+        if (sell)
+        {
+            foreach (var piece in pieces.OrderBy(x => x.ProductId))
+            {
+                var id = new ProductId(piece.ProductId!.Value);
+                await stock.LockProductAsync(id, ct);
+                var product = await GetProductAsync(id, ct);
+                if (product.Fineness != piece.Fineness ||
+                    await stock.GetQuantityAsync(id, ct) - await stock.GetReservedMoltenGoldAsync(id, ct) < piece.Weight)
+                    throw Reject("موجودی آزاد یا عیار قطعه تغییر کرده است.");
+                selected.Add(id.Value, product);
+            }
+        }
+        var equivalent = MoltenGoldTradePricing.Equivalent750(pieces.Sum(x => x.Weight * x.Fineness), 1);
+        if (equivalent <= 0 || equivalent > trade.RemainingGoldWeight)
+            throw Reject("معادل طلای تحویلی از ماندهٔ معامله بیشتر است.");
+
+        var position = trade.SettleGold(equivalent);
+        if (position.BookAmount <= 0)
+            throw Reject("ارزش دفتری طلای تحویلی معتبر نیست.");
+        await trades.SaveAsync(ct);
+
+        var items = new List<InvoiceProductItemDto>();
+        decimal allocated = 0;
+        for (var i = 0; i < pieces.Count; i++)
+        {
+            var piece = pieces[i];
+            var product = piece.ProductId is Guid id ? selected[id] : null;
+            var stamp = product is not null ? product.MoltenGold?.AssayNumber
+                : string.IsNullOrWhiteSpace(piece.AssayNumber) ? null : piece.AssayNumber.Trim();
+            var productRequest = new ProductRequestDto(product?.Id.Value, product?.Name, product?.Barcode,
+                product?.Weight ?? piece.Weight, 0, WageType.Percent, ProductType.MoltenGold,
+                piece.Fineness, GoldUnitType.Gram, product?.ProductCategoryId?.Value, null, null, null,
+                new MoltenGoldDto(stamp, product?.MoltenGold?.AssayerId?.Value, product?.MoltenGold?.AssayDate));
+            var itemGold = i == pieces.Count - 1 ? equivalent - allocated
+                : MoltenGoldTradePricing.Equivalent750(piece.Weight, piece.Fineness);
+            if (itemGold <= 0)
+                throw Reject("وزن معادل قطعه معتبر نیست.");
+            allocated += itemGold;
+            items.Add(new InvoiceProductItemDto(null, 1, 0, 0, sell ? null : itemGold,
+                null, null, null, sell ? null : trade.GoldPriceUnitId!.Value.Value,
+                false, 1, piece.Weight, sell ? null : 0m, WageType.Percent, productRequest));
+        }
+
+        var number = await invoices.GetLastNumberAsync(trade.Side, ct) + 1;
+        var invoiceRate = Math.Round(position.BookAmount / position.Weight, 18);
+        var invoice = await invoiceService.PostAsync(new(null, number, DateTime.Today, null, trade.Side, TradeScale.Retail,
+            trade.GoldPriceUnitId!.Value.Value, null, null, invoiceRate, trade.CustomerId.Value,
+            items, [], [], [], [], [], []), ct, true);
+        await trades.AddEventAsync(MoltenGoldTradeEvent.Create(operationId, trade, MoltenGoldTradeEventKind.Delivery,
+            weight: pieces.Sum(x => x.Weight), invoiceId: invoice.Id), ct);
+        await paper.SettleDeliveryAsync(trade, invoice, position, ct);
     }
 
     private async Task PostDeliveryAsync(MoltenGoldTrade trade, Guid operationId, decimal weight, string? assayNumber, Guid? selectedProductId, CancellationToken ct)

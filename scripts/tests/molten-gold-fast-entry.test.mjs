@@ -26,10 +26,14 @@ test("rate freshness is in form heading, outside the inputs", () => {
     assert.ok(markup.indexOf("desk-rate-updated") < markup.indexOf("desk-primary-fields"));
     assert.doesNotMatch(markup, /desk-rate-note/);
 });
-test("advanced fields and immediate settlement animate closed and opened", () => {
+test("fineness and commission are visible; calculation and settlement animate closed and opened", () => {
     const css = readFileSync(base + "MoltenGoldDesk.razor.css", "utf8");
     assert.equal((markup.match(/class="@\(_\w+ \? "desk-expand is-open"/g) || []).length, 2);
-    assert.match(markup, /inert="@\(!_advancedOpen\)"/);
+    assert.doesNotMatch(markup, /ToggleAdvanced|_advancedOpen|<details class="desk-price-breakdown">/);
+    assert.match(markup, /aria-controls="desk-breakdown-content"/);
+    assert.match(markup, /inert="@\(!_breakdownOpen\)"/);
+    assert.ok(markup.indexOf('@bind-Value="_fineness"') < markup.indexOf('class="desk-total"'));
+    assert.ok(markup.indexOf('@bind-Value="_commission"') < markup.indexOf('class="desk-total"'));
     assert.match(markup, /inert="@\(!_showImmediate\)"/);
     assert.match(css, /grid-template-rows:\s*0fr/);
     assert.match(css, /grid-template-rows:\s*1fr/);
@@ -89,4 +93,18 @@ test("selected immediate payments remain visible when collapsed", () => {
     assert.match(css, /\.desk-side \{ display: contents; \}/);
     assert.match(css, /\.desk-grid \.desk-ledger \{ display: flex; flex-direction: column; gap: 16px/);
     assert.match(css, /\.desk-ledger-header \{ display: grid; grid-template-columns: minmax\(0, 1fr\); gap: 12px/);
+});
+
+test("every molten-gold numeric field follows calculator debounce input behavior", () => {
+    for (const file of ["MoltenGoldDesk.razor", "Components/MoltenGoldOperationDialog.razor", "Components/MoltenGoldQuickStockDialog.razor"]) {
+        const source = readFileSync(base + file, "utf8");
+        const fields = source.match(/<MudNumericField\b[\s\S]*?\/>/g) ?? [];
+        assert.ok(fields.length > 0, file);
+        for (const field of fields) {
+            assert.match(field, /Immediate="false"/, file);
+            assert.match(field, /DebounceInterval="1"/, file);
+            assert.match(field, /dir="ltr"/, file);
+            assert.doesNotMatch(field, /Immediate="true"/, file);
+        }
+    }
 });

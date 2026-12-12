@@ -333,6 +333,46 @@ public sealed class MoltenGoldDeskSqlTester
             Assert.That(deliveredReceipt!.CustomerBalances.Single(x => x.PriceUnitId == money.Id).AfterDocument, Is.EqualTo(25_250_000m));
             Assert.That(deliveredReceipt.CustomerBalances.All(x => x.PriceUnitId != gold.Id || x.AfterDocument == 0), Is.True);
 
+            // Two different assays and weights, one invoice per physical operation.
+            var batchPurchase = Guid.NewGuid();
+            var batchSale = Guid.NewGuid();
+            var received = new List<MoltenGoldDeliveryItem> { new(30, 750, "batch-A"), new(25, 600, "batch-B") };
+            var purchaseOperation = new DeliverMoltenGold(Guid.NewGuid(), 0, Items: received);
+            await desk.CreateAsync(new(batchPurchase, InvoiceType.Purchase, supplier.Id.Value, null, 50, 750,
+                MoltenGoldRateBasis.Gram, 23_000_000, 0, null, 0, null, 0, null, IsPaper: true));
+            var beforeBatch = await db.Set<Invoice>().CountAsync();
+            await desk.DeliverAsync(batchPurchase, purchaseOperation);
+            await desk.DeliverAsync(batchPurchase, purchaseOperation);
+            Assert.That(await db.Set<Invoice>().CountAsync(), Is.EqualTo(beforeBatch + 1));
+            var receivedProducts = await db.Set<Product>().Where(x => x.MoltenGold != null &&
+                (x.MoltenGold.AssayNumber == "batch-A" || x.MoltenGold.AssayNumber == "batch-B")).ToListAsync();
+            Assert.That(receivedProducts.Count, Is.EqualTo(2));
+            var outgoing = receivedProducts.Select(x => new MoltenGoldDeliveryItem(x.Weight, x.Fineness, ProductId: x.Id.Value)).ToList();
+            await desk.CreateAsync(new(batchSale, InvoiceType.Sell, customer.Id.Value, null, 50, 750,
+                MoltenGoldRateBasis.Gram, 25_000_000, 0, null, 0, null, 0, null, IsPaper: true));
+            Assert.That(async () => await desk.DeliverAsync(batchSale, new(Guid.NewGuid(), 0,
+                Items: [outgoing[0], outgoing[0]])), Throws.TypeOf<ValidationException>());
+            Assert.That(await db.Set<Invoice>().CountAsync(), Is.EqualTo(beforeBatch + 1));
+            var saleOperation = new DeliverMoltenGold(Guid.NewGuid(), 0, Items: outgoing);
+            await desk.DeliverAsync(batchSale, saleOperation);
+            await desk.DeliverAsync(batchSale, saleOperation);
+            Assert.That(await db.Set<Invoice>().CountAsync(), Is.EqualTo(beforeBatch + 2));
+            rows = await desk.GetListAsync(MoltenGoldTradeFilter.All, 0);
+            foreach (var batch in new[] { batchPurchase, batchSale })
+            {
+                var batchRow = rows.Single(x => x.Id == batch);
+                Assert.That(batchRow.RemainingWeight, Is.Zero);
+                Assert.That(batchRow.RemainingGoldWeight, Is.Zero);
+                var deliveryEvent = batchRow.Events.Single(x => x.Kind == MoltenGoldTradeEventKind.Delivery);
+                Assert.That(deliveryEvent.Weight, Is.EqualTo(55));
+                Assert.That(deliveryEvent.InvoiceRemaining, Is.Zero);
+                Assert.That(await db.Set<Invoice>().Where(x => x.Id == new InvoiceId(deliveryEvent.InvoiceId!.Value)).Select(x => x.ProductItems.Count).SingleAsync(), Is.EqualTo(2));
+            }
+            foreach (var item in receivedProducts)
+                Assert.That(await services.GetRequiredService<IInventoryStockRepository>().GetQuantityAsync(item.Id), Is.Zero);
+            Assert.That((await journal.GetCustomerRemainingListAsync(customer.Id, gold.Id)).Values.All(x => x == 0), Is.True);
+            Assert.That((await journal.GetCustomerRemainingListAsync(supplier.Id, gold.Id)).Values.All(x => x == 0), Is.True);
+
             var fractionalSale = Guid.NewGuid();
             var fractionalPurchase = Guid.NewGuid();
             await desk.CreateAsync(new(fractionalSale, InvoiceType.Sell, customer.Id.Value, null, .007m, 749.123456m,

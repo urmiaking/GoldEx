@@ -11,4 +11,4 @@ public enum MoltenGoldOperation
     Cancel
 }
 
-public sealed record MoltenGoldDeliveryDraft(decimal Weight, string? AssayNumber, MoltenGoldStockChoice? Stock);
+public sealed record MoltenGoldDeliveryDraft(decimal Weight, string? AssayNumber, MoltenGoldStockChoice? Stock, List<MoltenGoldDeliveryItem>? Items = null, List<MoltenGoldStockChoice>? Stocks = null);

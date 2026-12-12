@@ -1,0 +1,182 @@
+@using GoldEx.Shared.DTOs.BarcodeReservations
+@using GoldEx.Shared.DTOs.InventoryEntries
+@using GoldEx.Shared.DTOs.MoltenGold
+@using GoldEx.Shared.DTOs.PriceUnits
+@using GoldEx.Shared.DTOs.Prices
+@using System.Globalization
+@using GoldEx.Shared.DTOs.Products
+@using GoldEx.Client.Components.Services
+@using GoldEx.Shared.Services.Abstractions
+@inherits GoldExComponentBase
+
+<div class="quick-stock-dialog" dir="rtl">
+    <MudForm @ref="_form">
+        <EditorDialogFrame>
+            <DialogContent>
+                <MudStack Spacing="3">
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
+                        این فرم فقط برای طلای متعلق به فروشگاه است که هنوز در موجودی اولیه ثبت نشده است.
+                        خرید جدید را با فاکتور خرید ثبت کنید. ورود موجودی مستقل از تحویل ثبت می‌شود.
+                    </MudAlert>
+                    <MudTextField @bind-Value="_assay" Label="شماره انگ" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  MaxLength="100" Required="true" RequiredError="شماره انگ را وارد کنید."
+                                  Disabled="@_saving" dir="ltr" />
+                    <div class="quick-stock-fields">
+                        <MudNumericField Immediate="false" DebounceInterval="1" T="decimal" @bind-Value="_weight" Label="وزن واقعی" Format="G29"
+                                         HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                         Adornment="Adornment.End" AdornmentText="گرم" dir="ltr"
+                                         Validation="@(new Func<decimal, string?>(ValidateWeight))" Disabled="@_saving" />
+                        <MudNumericField Immediate="false" DebounceInterval="1" T="decimal" @bind-Value="_fineness" Label="عیار" Format="G29"
+                                         HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                         dir="ltr" Validation="@(new Func<decimal, string?>(ValidateFineness))" Disabled="@_saving" />
+                    </div>
+                    <MudNumericField Immediate="false" DebounceInterval="1" T="decimal" @bind-Value="_costGold" Label="بهای خرید به وزن طلا" Format="G29"
+                                     HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                     Adornment="Adornment.End" AdornmentText="گرم ۱۸ عیار" dir="ltr"
+                                     HelperText="معادل بهای خرید قطعه به گرم طلای ۱۸ عیار؛ مثلاً ۱۰٫۲۵ گرم."
+                                     Validation="@(new Func<decimal, string?>(ValidateCost))" Disabled="@_saving" />
+                    <MudNumericField Immediate="false" DebounceInterval="1" T="decimal" @bind-Value="_historicalRate" Label="نرخ هر گرم طلای ۱۸ عیار"
+                                     Format="#,##0.##" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.End" AdornmentText="@_baseUnit?.Title" dir="ltr"
+                                     HelperText="@(_loadingRate ? "در حال دریافت نرخ روز…" : "نرخ روز به‌صورت پیش‌فرض؛ در صورت نیاز نرخ خرید واقعی را وارد کنید.")"
+                                     Validation="@(new Func<decimal, string?>(ValidateRate))" Disabled="@_saving" />
+                    <div class="quick-stock-value">
+                        <span>ارزش دفتری</span>
+                        <span><bdi dir="ltr">@((_costGold * _historicalRate).ToString("#,##0.##"))</bdi> @_baseUnit?.Title</span>
+                    </div>
+                    <MudCheckBox T="bool" @bind-Value="_confirmed" Disabled="@_saving"
+                                 Label="تأیید می‌کنم این قطعه متعلق به فروشگاه و ثبت‌نشده است."
+                                 Validation="@(new Func<bool, string?>(ValidateConfirmation))" />
+                    @if (!string.IsNullOrEmpty(_configurationError))
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true">@_configurationError</MudAlert>
+                    }
+                </MudStack>
+            </DialogContent>
+            <DialogActions>
+                <MudButton OnClick="@(() => Session.Cancel())" Disabled="@_saving">انصراف</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync"
+                           Disabled="@_saving">ثبت ورود موجودی</MudButton>
+            </DialogActions>
+        </EditorDialogFrame>
+    </MudForm>
+</div>
+
+@code {
+    [CascadingParameter] private ResponsiveDialogSession Session { get; set; } = null!;
+    [Parameter] public Guid GoldPriceUnitId { get; set; }
+    [Parameter] public decimal InitialFineness { get; set; } = 750;
+    private GetPriceUnitResponse? _baseUnit;
+    private string? _assay;
+    private string? _barcode;
+    private decimal _weight;
+    private decimal _fineness;
+    private decimal _costGold;
+    private decimal _historicalRate;
+    private bool _confirmed;
+    private bool _saving;
+    private MudForm _form = null!;
+    private bool _loadingRate = true;
+    private string? _configurationError;
+
+    private static string? ValidateWeight(decimal value) =>
+        value is > 0 and <= 1_000_000m && value == Math.Round(value, 3)
+            ? null : "وزن معتبر و بیشتر از صفر (حداکثر سه رقم اعشار) وارد کنید.";
+
+    private static string? ValidateFineness(decimal value) =>
+        value is > 0 and < 1000 && value == Math.Round(value, 6)
+            ? null : "عیار باید بین صفر و ۱۰۰۰ باشد (حداکثر شش رقم اعشار).";
+
+    private static string? ValidateCost(decimal value) =>
+        value is > 0 and <= 1_000_000m && value == Math.Round(value, 10)
+            ? null : "بهای تمام‌شده معتبر و بیشتر از صفر وارد کنید.";
+
+    private static string? ValidateRate(decimal value) =>
+        value is > 0 and <= 1_000_000_000_000m
+            ? null : "نرخ هر گرم طلا را وارد کنید.";
+
+    private static string? ValidateConfirmation(bool value) =>
+        value ? null : "مالکیت و ثبت‌نشدن قطعه را تأیید کنید.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _fineness = InitialFineness;
+        await base.OnInitializedAsync();
+        try
+        {
+            await SendRequestAsync<IPriceUnitService, GetPriceUnitResponse?>(
+                (s, ct) => s.GetDefaultAsync(ct), afterSend: result => _baseUnit = result);
+            if (_baseUnit is not null)
+            {
+                // The catalogue endpoint returns the current unadjusted rate in the store's base unit.
+                await SendRequestAsync<IPriceService, GetPriceResponse?>(
+                    (s, ct) => s.GetAsync(PriceCatalog.Geram18, ct),
+                    afterSend: result =>
+                    {
+                        if (_historicalRate == 0 && result is not null &&
+                            (decimal.TryParse(result.Value, NumberStyles.Number, CultureInfo.CurrentCulture, out var rate) ||
+                             decimal.TryParse(result.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out rate)) &&
+                            ValidateRate(rate) is null)
+                            _historicalRate = rate;
+                    });
+            }
+        }
+        finally { _loadingRate = false; }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving) return;
+        _configurationError = _loadingRate ? "دریافت نرخ و واحد قیمت هنوز کامل نشده است." :
+            _baseUnit is null || GoldPriceUnitId == Guid.Empty ? "واحد قیمت پایه یا گرم طلای ۱۸ عیار مشخص نیست." : null;
+        await _form.ValidateAsync();
+        if (!_form.IsValid || _configurationError is not null ||
+            string.IsNullOrWhiteSpace(_assay) || ValidateWeight(_weight) is not null ||
+            ValidateFineness(_fineness) is not null || ValidateCost(_costGold) is not null ||
+            ValidateRate(_historicalRate) is not null || !_confirmed) return;
+        _saving = true;
+        Session.SetBusy(true);
+        try
+        {
+            if (_barcode is null)
+            {
+                var reservation = await SendRequestAsync<IBarcodeReservationService, IssueNextBarcodeResponse>(
+                    (s, ct) => s.IssueNextAsync(new(BarcodeType.Product, ProductType.MoltenGold, null, null), ct),
+                    createScope: true);
+                _barcode = reservation?.Barcode;
+            }
+            if (string.IsNullOrWhiteSpace(_barcode)) return;
+            // A retry after a lost response must not enter the same physical piece twice.
+            var existing = await FindStockAsync();
+            if (existing is not null)
+            {
+                Session.Close(existing);
+                return;
+            }
+            var product = new ProductRequestDto(null, null, _barcode, _weight, 0, WageType.Percent,
+                ProductType.MoltenGold, _fineness, GoldUnitType.Gram, null, null, null, null,
+                new MoltenGoldDto(_assay!.Trim(), null, null));
+            var item = new CreateProductItemEntryRequest(1, _historicalRate, _costGold, GoldPriceUnitId,
+                null, null, null, product);
+            await SendRequestAsync<IInventoryEntryService>((s, ct) => s.CreateAsync(new([item], [], [])),
+                afterSend: async () =>
+                {
+                    var stock = await FindStockAsync();
+                    if (stock is not null)
+                        Session.Close(stock);
+                    else
+                    {
+                        AddSuccessToast("ورود موجودی ثبت شد؛ قطعه را با بارکد یا شماره انگ جستجو کنید.");
+                        Session.Close(true);
+                    }
+                }, ignoreCancellation: true);
+        }
+        finally { _saving = false; Session.SetBusy(false); }
+    }
+
+    private async Task<MoltenGoldStockChoice?> FindStockAsync()
+    {
+        var results = await SendRequestAsync<IMoltenGoldTradeService, List<MoltenGoldStockChoice>>(
+            (s, ct) => s.SearchStockAsync(_barcode!, ct), createScope: true);
+        return results?.SingleOrDefault(x => x.Barcode == _barcode);
+    }
+}

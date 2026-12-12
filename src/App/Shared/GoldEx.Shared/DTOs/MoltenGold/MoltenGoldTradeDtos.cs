@@ -10,9 +10,10 @@ public enum MoltenGoldTradeEventKind { Delivery, Payment, Transfer, Agreement, G
 public record CreateMoltenGoldTrade(Guid Id, InvoiceType Side, Guid CustomerId, Guid? ProductId,
     decimal Weight, decimal Fineness, MoltenGoldRateBasis RateBasis, decimal Rate,
     decimal? CommissionPercent, string? AssayNumber, decimal DeliveryWeight, Guid? FinancialAccountId,
-    decimal PaymentAmount, string? Reference, bool IsPaper = false);
+    decimal PaymentAmount, string? Reference, bool IsPaper = false, List<MoltenGoldDeliveryItem>? DeliveryItems = null);
 
-public record DeliverMoltenGold(Guid OperationId, decimal Weight, string? AssayNumber = null, Guid? ProductId = null);
+public record MoltenGoldDeliveryItem(decimal Weight, decimal Fineness, string? AssayNumber = null, Guid? ProductId = null);
+public record DeliverMoltenGold(Guid OperationId, decimal Weight, string? AssayNumber = null, Guid? ProductId = null, List<MoltenGoldDeliveryItem>? Items = null);
 public record SettleMoltenGold(Guid OperationId, Guid OtherTradeId, decimal Weight);
 public record MoltenGoldSettlementChoice(Guid Id, string CustomerName, decimal RemainingGoldWeight, decimal GramRate, DateTime Date);
 public record MoltenGoldPaymentChoice(Guid Id, DateTime Date, decimal RemainingAmount);
@@ -31,6 +32,9 @@ public record MoltenGoldTradeResponse(Guid Id, InvoiceType Side, Guid CustomerId
 
 public static class MoltenGoldTradePricing
 {
+    public static decimal Equivalent750(decimal weight, decimal fineness)
+        => Math.Round(weight * fineness / 750m, 10, MidpointRounding.AwayFromZero);
+
     public static decimal GramRate(decimal rate, MoltenGoldRateBasis basis, decimal gramPerMesghal)
         => basis == MoltenGoldRateBasis.Mesghal ? rate * 750m / (gramPerMesghal * 705m) : rate;
 
