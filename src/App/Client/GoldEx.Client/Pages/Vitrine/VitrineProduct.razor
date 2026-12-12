@@ -31,7 +31,7 @@
             : string.Empty;
         var pageDesc = (!string.IsNullOrWhiteSpace(_product.Description)
             ? _product.Description
-            : $"خرید و استعلام آنلاین {_product.Name} با وزن {_product.Weight:G29} گرم و عیار {finenessText} در {storeName}. محاسبه زنده قیمت با مظنه روز طلا: {_product.EstimatedPrice:N0} تومان.")
+            : $"خرید و استعلام آنلاین {_product.Name} با وزن {_product.Weight:G29} گرم و عیار {finenessText} در {storeName}. {(_product.EstimatedPrice > 0 ? $"محاسبه زنده قیمت با مظنه روز طلا: {_product.EstimatedPrice:N0} تومان." : "برای استعلام قیمت با فروشگاه تماس بگیرید.")}")
             + partialSaleDesc;
 
         <link rel="canonical" href="@canonicalUrl" />
@@ -57,8 +57,8 @@
             <link rel="shortcut icon" href="@storeLogo" />
             <link rel="apple-touch-icon" href="@storeLogo" />
         }
-        <meta property="product:price:amount" content="@((_product.EstimatedPrice * 10).ToString("F0"))" />
-        <meta property="product:price:currency" content="IRR" />
+        @if (_product.EstimatedPrice > 0) { <meta property="product:price:amount" content="@((_product.EstimatedPrice * 10).ToString("F0"))" />
+        <meta property="product:price:currency" content="IRR" /> }
         <meta property="product:availability" content="@(_product.IsAvailable ? "in stock" : "out of stock")" />
 
         <!-- Twitter Card -->
@@ -252,7 +252,7 @@ else
                         </div>
                     }
 
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                    @if (_product.EstimatedPrice > 0) { <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
                         <div>
                             <span style="font-size: 0.92rem; font-weight: 800; color: var(--primary-color); display: block;">@(_product.IsPartiallySold ? "قیمت تقریبی بخش باقی‌مانده:" : "قیمت نهایی قطعه:")</span>
                             <span style="font-size: 0.78rem; color: var(--gray-600); margin-top: 2px; display: block;">
@@ -263,7 +263,7 @@ else
                             <span>@_product.EstimatedPrice.ToString("N0")</span>
                             <small style="font-size: 0.92rem; color: var(--gray-600); font-weight: 700;">تومان</small>
                         </div>
-                    </div>
+                    </div> } else { <div role="status" class="py-3"><strong>استعلام قیمت</strong><div>نرخ معتبر فعلاً در دسترس نیست. لطفاً با فروشگاه تماس بگیرید.</div></div> }
                 </div>
 
                 <!-- Unified Product Specifications Card -->
@@ -581,6 +581,7 @@ else
             }).ToList();
         }
 
+        if (_product.EstimatedPrice <= 0) jsonObject.Remove("offers");
         return System.Text.Json.JsonSerializer.Serialize(jsonObject, new System.Text.Json.JsonSerializerOptions
         {
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
@@ -662,7 +663,7 @@ else
             isPartiallySold = _product.IsPartiallySold,
             statusText = _product.IsPartiallySold ? "بخشی از محصول فروخته شده؛ قیمت و وزن مربوط به بخش باقی‌مانده است." : null,
             fineness = _product.Fineness > 0 ? _product.Fineness.ToString("G29") : "750",
-            priceFormatted = _product.EstimatedPrice.ToString("N0"),
+            priceFormatted = _product.EstimatedPrice > 0 ? _product.EstimatedPrice.ToString("N0") : null,
             imageUrl = mainImg,
             storeName = _storeInfo?.Name ?? "گالری طلا و جواهر",
             url = Navigation.ToAbsoluteUri(ProductUrl).ToString()

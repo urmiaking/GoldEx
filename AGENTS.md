@@ -203,7 +203,7 @@ When working with stores and multi-tenancy assets:
 1. **Default Store Safety**: The default store `Guid.Empty` (with slug `default`) represents historical data and must **never** be deleted.
 2. **Configuration Cloning**: Creating a store via `CreateStoreAsync` automatically copies settings (`Setting`, `BarcodePrintSettings`, `PositionItems`), `SmsTemplate`s, system `LedgerAccount`s, and system `FinancialAccount`s from the default store to the new store in a database transaction, and copies the default logo.
 3. **Asset Renaming on Slug Update**: Modifying a store's slug in `UpdateStoreAsync` automatically renames the app logo (`logo_{oldSlug}.png` -> `logo_{newSlug}.png`) in `uploads/icons/app/`.
-4. **Global Price System**: `PriceUnit`s, `Price`s, and `PriceHistory` are system-wide (global) and are shared across all stores. They do not implement `IStoreFiltered` and do not contain `StoreId`.
+4. **Global Price System**: `PriceUnit`, `Price`, and their default `PriceHistory` remain global. Store-specific provider choices live in `StorePriceProviderOverride` (StoreId + PriceId); the latest validated provider tick lives in shared `ProviderPriceQuote` (ProviderType + NormalizedSymbol). Read effective prices via `EffectivePriceResolver` on detached entities; never overwrite the global catalog or historical invoice rates. Only administrators edit global mappings; owners manage their active authorized store. Demo and Mini inherit global prices.
 5. **Asset Deletion on Store Delete**: Deleting a store via `DeleteStoreAsync` automatically deletes its app logo (`logo_{slug}.png`) from `uploads/icons/app/`.
 6. **FluentValidation Delegated Validations**: Validations for store creation, updates, and deletion must be handled via FluentValidation validators (`CreateStoreRequestValidator`, `UpdateStoreRequestValidator`, and `DeleteStoreValidator`) in the Application layer, rather than inline inside the service methods.
 7. **Path Resolution**: Use `WebHostEnvironmentExtensions` extension methods to resolve path names for logos and other web host assets instead of manual path combinations.
@@ -494,15 +494,15 @@ GoldEx uses an event-driven, real-time push architecture for market prices, repl
    - `PriceHub : Hub<IPriceHubClient>` mapped at `ApiRoutes.Hubs.Prices` (`/hubs/prices`).
    - Strong typing via `IPriceHubClient.ReceivePriceUpdates(List<PriceChangedNotificationDto>)`.
    - Excluded from COEP isolation restrictions in `WebHostingExtensions` to permit seamless WebSockets handshakes.
-   - `SignalRPriceNotificationPublisher` uses `IHubContext<PriceHub, IPriceHubClient>` to broadcast real-time ticks to all connected clients (`Clients.All`).
+   - `SignalRPriceNotificationPublisher` broadcasts price invalidation only, globally for defaults and to server-authorized store groups for overrides. Never broadcast tenant-specific numeric rates.
 3. **Self-Healing & Resilient Client Architecture**:
    - `PriceStateService` maintains an in-memory thread-safe price cache and acts as the SignalR client listener.
    - **Automatic Reconnection**: Configured with `WithAutomaticReconnect([0s, 2s, 5s, 10s, 30s])` plus an exponential backoff jittered background loop (`RetryConnectionLoopAsync`) if the connection is permanently closed.
    - **Reconnection Healing**: On `Reconnected`, automatically calls `RefreshAsync()` to fetch a complete snapshot from the database, guaranteeing no missed price updates during temporary offline/reconnect windows.
-   - **In-Memory O(1) Cache Patching**: Incoming price updates patch `List<GetPriceResponse>` in memory directly, updating all subscribed cards and calculators in 0ms without issuing secondary `GET /api/price` HTTP requests.
+   - **Tenant-aware refresh**: On invalidation, the WASM client clears the price cache and requests the effective snapshot from the authenticated API. Server-side price state is scoped and does not maintain a cross-request cache. A full page reload on store switch discards browser state. Visual flashes are computed from snapshot differences.
    - **Dormant Fallback Safety Timer**: A slow fallback polling timer (every 2 minutes) runs only when SignalR is disconnected (`HubConnectionState != Connected`), and is immediately stopped when the WebSocket connection is active.
 4. **Visual Indicator (Green / Red Flash Animation)**:
-   - `PriceCard.razor` and `MarketPriceDeck.razor` subscribe to `OnPriceChanged` and `OnPriceBatchChanged`.
+   - `PriceCard.razor` and `MarketPriceDeck.razor` compare effective price snapshots to preserve direction indicators after invalidation.
    - When a price increase is received: activates `.price-card-flash-up` / `.market-ticker-card.flash-up` (soft emerald glow and border pulse).
    - When a price decrease is received: activates `.price-card-flash-down` / `.market-ticker-card.flash-down` (soft ruby glow and border pulse).
 

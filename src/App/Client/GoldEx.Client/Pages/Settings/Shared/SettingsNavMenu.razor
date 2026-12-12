@@ -12,8 +12,10 @@
 
     <section class="gex-settings-navigation-section" aria-label="قیمت‌ها و حسابداری">
         <h3>قیمت‌ها و حسابداری</h3>
-        <AuthorizeView Roles="@BuiltinRoles.Administrators">
+        <AuthorizeView Roles="@($"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")">
             <NavLink href="@ClientRoutes.Settings.PriceSettings" Match="NavLinkMatch.All"><ShellIcon Name="chart-bar" /><span>مدیریت نمادها</span></NavLink>
+            </AuthorizeView>
+<AuthorizeView Roles="@BuiltinRoles.Administrators">
             <NavLink href="@ClientRoutes.Settings.PriceUnits" Match="NavLinkMatch.All"><ShellIcon Name="wallet" /><span>مدیریت واحدهای ارزی</span></NavLink>
         </AuthorizeView>
         <NavLink href="@ClientRoutes.Settings.Coins" Match="NavLinkMatch.All"><ShellIcon Name="gem" /><span>مدیریت سکه‌ها</span></NavLink>

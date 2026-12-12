@@ -82,7 +82,10 @@ public static class DependencyInjection
             services.AddLocalization();
             services.AddScoped<IThemeService, ThemeService>();
             services.AddScoped<IVersionReleaseStore, VersionReleaseStore>();
-            services.AddSingleton<IPriceStateService, PriceStateService>();
+            if (OperatingSystem.IsBrowser())
+                services.AddSingleton<IPriceStateService, PriceStateService>();
+            else
+                services.AddScoped<IPriceStateService, PriceStateService>();
 
             return services;
         }

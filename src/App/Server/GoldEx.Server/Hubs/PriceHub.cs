@@ -1,26 +1,26 @@
+using GoldEx.Shared.Constants;
 using GoldEx.Shared.Contracts.Hubs;
+using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.SignalR;
 
 namespace GoldEx.Server.Hubs;
 
-public class PriceHub : Hub<IPriceHubClient>
+public class PriceHub(IStoreContext store) : Hub<IPriceHubClient>
 {
-    private readonly ILogger<PriceHub> _logger;
+    public static string StoreGroup(Guid id) => $"prices:store:{id:N}";
 
-    public PriceHub(ILogger<PriceHub> logger)
+    public override async Task OnConnectedAsync()
     {
-        _logger = logger;
-    }
-
-    public override Task OnConnectedAsync()
-    {
-        _logger.LogDebug("PriceHub client connected: {ConnectionId}", Context.ConnectionId);
-        return base.OnConnectedAsync();
-    }
-
-    public override Task OnDisconnectedAsync(Exception? exception)
-    {
-        _logger.LogDebug(exception, "PriceHub client disconnected: {ConnectionId}", Context.ConnectionId);
-        return base.OnDisconnectedAsync(exception);
+        // Membership is derived from StoreResolutionMiddleware, not a client-supplied store ID.
+        if (Context.User?.Identity?.IsAuthenticated == true && !DemoAccess.IsDemo(Context.User))
+        {
+            if (store.StoreId is not { } id)
+            {
+                Context.Abort();
+                return;
+            }
+            await Groups.AddToGroupAsync(Context.ConnectionId, StoreGroup(id));
+        }
+        await base.OnConnectedAsync();
     }
 }

@@ -54,7 +54,7 @@ internal class MoltenGoldTradeService(
     IServerLedgerAccountService customerLedgers,
     ITransactionRepository journal,
     ISettingService settings,
-    IStoreContext storeContext) : IMoltenGoldTradeService, IMoltenGoldReceiptService
+    IStoreContext storeContext, EffectivePriceResolver? effectivePrices = null) : IMoltenGoldTradeService, IMoltenGoldReceiptService
 {
     public async Task<MoltenGoldDeskSettings> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
@@ -67,6 +67,7 @@ internal class MoltenGoldTradeService(
             .Where(x => x.IsActive).OrderBy(x => x.Id).FirstOrDefaultAsync(cancellationToken);
         var rate = await prices.Get(new PricesByPriceCatalogSpecification(PriceCatalog.Geram18)).AsNoTracking()
             .Where(x => x.IsActive).FirstOrDefaultAsync(cancellationToken);
+        if (effectivePrices is not null) await effectivePrices.ApplyAsync([rate], cancellationToken);
         return new(setting?.MoltenGoldCommissionPercent ?? 1.5m, setting?.GramPerMesghal ?? 4.6083m,
             unit?.Id.Value ?? Guid.Empty, goldUnit?.Id.Value ?? Guid.Empty,
             rate?.PriceHistory?.CurrentValue / 10m ?? 0, rate?.PriceHistory?.LastUpdate);

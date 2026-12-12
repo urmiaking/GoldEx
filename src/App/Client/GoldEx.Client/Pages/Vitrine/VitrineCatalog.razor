@@ -358,7 +358,7 @@
                                         {
                                             <span class="catalog-list-price-note">قیمت بخش باقی‌مانده</span>
                                         }
-                                        @product.EstimatedPrice.ToString("N0") <small style="font-size: 0.75rem; font-weight: normal; color: var(--gray-600);">تومان</small>
+                                        @if (product.EstimatedPrice > 0) { <bdi>@product.EstimatedPrice.ToString("N0")</bdi> <small style="font-size: 0.75rem; font-weight: normal; color: var(--gray-600);">تومان</small> } else { <span>استعلام قیمت</span> }
                                     </div>
                                 </div>
                             </div>
@@ -977,8 +977,8 @@
         // Availability is only a tie-breaker for products created at the same instant.
         result = _sortBy switch
         {
-            "price_asc" => result.OrderByDescending(x => x.IsAvailable).ThenBy(x => x.EstimatedPrice),
-            "price_desc" => result.OrderByDescending(x => x.IsAvailable).ThenByDescending(x => x.EstimatedPrice),
+            "price_asc" => result.OrderByDescending(x => x.IsAvailable).ThenByDescending(x => x.EstimatedPrice > 0).ThenBy(x => x.EstimatedPrice),
+            "price_desc" => result.OrderByDescending(x => x.IsAvailable).ThenByDescending(x => x.EstimatedPrice > 0).ThenByDescending(x => x.EstimatedPrice),
             "wage_asc" => result.OrderByDescending(x => x.IsAvailable).ThenBy(x => GetEffectiveWage(x)).ThenBy(x => x.WageAmount),
             "wage_desc" => result.OrderByDescending(x => x.IsAvailable).ThenByDescending(x => GetEffectiveWage(x)).ThenByDescending(x => x.WageAmount),
             "weight_asc" => result.OrderByDescending(x => x.IsAvailable).ThenBy(x => x.Weight),
