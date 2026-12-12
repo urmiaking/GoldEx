@@ -4,25 +4,31 @@
     var start = total == 0 ? 0 : Table.CurrentPage * Table.RowsPerPage + 1;
     var end = Math.Min((Table.CurrentPage + 1) * Table.RowsPerPage, total);
     var pages = (total + Table.RowsPerPage - 1) / Table.RowsPerPage;
+    var current = Table.CurrentPage;
+    var visible = Enumerable.Range(0, pages).Where(p => p == 0 || p == pages - 1 || Math.Abs(p - current) <= 1).ToArray();
 }
 @if (total > 0)
 {
     <nav class="st-pager" aria-label="صفحه‌بندی">
-        <span role="status">@PriceSettings.PersianDigits($"{start} تا {end} از {total}")</span>
+        <span class="st-pager-count" role="status">@PriceSettings.PersianDigits($"{start} تا {end} از {total}")</span>
         @if (pages > 1)
         {
-            <button class="st-action" type="button" aria-label="صفحه قبل" disabled="@(Table.CurrentPage == 0)" @onclick="() => Table.NavigateTo(Table.CurrentPage - 1)"><ShellIcon Name="previous" /></button>
-            <select aria-label="انتخاب صفحه" value="@Table.CurrentPage" @onchange="e => Table.NavigateTo(int.Parse(e.Value!.ToString()!))">
-                @for (var i = 0; i < pages; i++)
+            <div class="st-pager-pages">
+                <button class="st-action" type="button" aria-label="صفحه قبل" title="صفحه قبل" disabled="@(current == 0)" @onclick="() => Table.NavigateTo(current - 1)"><ShellIcon Name="previous" /></button>
+                @for (var i = 0; i < visible.Length; i++)
                 {
-                    <option value="@i">@PriceSettings.PersianDigits($"صفحه {i + 1}")</option>
+                    var page = visible[i];
+                    if (i > 0 && page > visible[i - 1] + 1)
+                    {
+                        <span class="st-pager-gap" aria-hidden="true">…</span>
+                    }
+                    <button type="button" class="st-action st-page-number" aria-label="@($"صفحه {PriceSettings.PersianDigits((page + 1).ToString())}")" aria-current="@(page == current ? "page" : null)" @onclick="() => Table.NavigateTo(page)">@PriceSettings.PersianDigits((page + 1).ToString())</button>
                 }
-            </select>
-            <button class="st-action" type="button" aria-label="صفحه بعد" disabled="@(Table.CurrentPage + 1 >= pages)" @onclick="() => Table.NavigateTo(Table.CurrentPage + 1)"><ShellIcon Name="next" /></button>
+                <button class="st-action" type="button" aria-label="صفحه بعد" title="صفحه بعد" disabled="@(current + 1 >= pages)" @onclick="() => Table.NavigateTo(current + 1)"><ShellIcon Name="next" /></button>
+            </div>
         }
     </nav>
 }
-
 @code {
     [Parameter, EditorRequired] public MudTable<TItem> Table { get; set; } = default!;
 }

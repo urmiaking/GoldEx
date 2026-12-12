@@ -1336,3 +1336,9 @@ StoreModuleAccess is the server-side authority for SmartTray, Ai and Vitrine; us
 - Historical snapshots added in the two December 11 migrations are nullable; do not backfill or rewrite legacy accounting documents. See .matemcp/skills/weighted-gold-profit/SKILL.md for verification and edge-case conventions.
 
 - For molten gold (#308), all decimal numeric inputs follow the shared calculator pattern: Immediate=false, DebounceInterval=1, G29 for weight/fineness, LTR input. Keep fineness/commission visible; calculation details and simultaneous settlement use the animated desk-expand disclosure and respect reduced motion. Quick stock cost is total historical purchase cost expressed in 18K grams, not physical weight.
+
+### Settings workspace polish (#313)
+- Search bars in SettingsList, FinancialAccounts, Stores, SmsLogs and PriceSettings stay sticky at the shared shell offset; use opaque themed backgrounds and avoid scroll-clipping ancestors.
+- SettingsPager uses bounded numbered navigation with first/last, adjacent pages, ellipses and previous/next. Preserve server-side MudTable pagination and existing filters/CRUD; variable-height settings rows do not require virtualization.
+- CategoryAttributesDialog keeps selected options in an animated, inert-when-collapsed region under each attribute, preserving the original model and save flow. PriceUnits uses compact star actions with active/default/busy guards. PriceSettings places its scope selector at the far inline end of the desktop heading.
+- Source regression: node --test scripts/tests/settings-ux-polish.test.mjs. Browser geometry checks are separate.

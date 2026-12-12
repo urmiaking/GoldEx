@@ -50,3 +50,16 @@
   .price-settings-actions { grid-column:2; }
 }
 @media(prefers-reduced-motion:reduce) { .price-settings-group { animation:none; } }
+
+.price-settings-page ::deep .st-heading { justify-content:space-between; }
+.price-settings-page ::deep .price-settings-scope { flex:0 1 280px; width:280px; margin-inline-start:auto; }
+.price-settings-toolbar {
+    position:sticky;
+    top:var(--gex-directory-sticky-top);
+    z-index:4;
+    background:var(--mud-palette-background);
+    padding-block:6px;
+}
+@media(max-width:600px) {
+    .price-settings-page ::deep .price-settings-scope { flex:1 1 100%; width:100%; margin-inline-start:0; }
+}
