@@ -100,7 +100,7 @@ GoldEx has transitioned to a shared database multi-tenancy model:
 - **Global Filters:** EF Core applies dynamic global query filters to enforce isolation: `e.StoreId == CurrentStoreId`. To prevent LINQ translation exceptions against relational databases, the filter must reference a property on the `DbContext` class itself (e.g. `CurrentStoreId`) rather than inline constructor instantiations (like `new StoreId(...)`). EF Core evaluates this property at query execution time and applies the registered `StoreIdConverter` to the parameter.
 - **Automatic Assignment:** `GoldExDbContext.SaveChangesAsync` automatically assigns `StoreId` for new entities if not explicitly provided.
 - **Unique indexes:** Include `StoreId` when a key is unique within a store, such as invoice numbers by invoice type. Keep explicit global keys, such as browser push subscription endpoint hashes, global.
-- **Global prices:** `PriceUnit`, `Price` and `PriceHistory` are shared across stores.
+- **Global prices:** `PriceUnit`, `Price` and default `PriceHistory` are shared across stores. `StorePriceProviderOverride` optionally selects an alternate provider per StoreId/PriceId; `ProviderPriceQuote` stores one latest quote per provider and normalized symbol. The effective resolver overlays detached reads only. Missing override quotes do not fall back silently to a different provider. The background worker batches by provider across defaults and active stores. SignalR invalidates effective snapshots instead of broadcasting rates. Public/Mini use global prices; storefronts pass a verified store ID. Historic accounting values are untouched.
 - **Store assets:** Store app logos are stored as `logo_{storeSlug}.png`.
 
 ## Enterprise invoice printing

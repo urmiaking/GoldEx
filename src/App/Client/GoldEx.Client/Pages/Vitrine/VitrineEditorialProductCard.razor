@@ -27,7 +27,7 @@
         @if (ListView && !string.IsNullOrWhiteSpace(Wage)) { <div class="editorial-product-wage">اجرت ساخت: <bdi>@Wage</bdi></div> }
         <div class="product-price-container">
             <span class="product-price-label">@(Product.IsPartiallySold ? "قیمت بخش باقی‌مانده" : "قیمت روز (تقریبی)")</span>
-            <div class="product-price"><bdi>@Product.EstimatedPrice.ToString("N0")</bdi> <small>تومان</small></div>
+            <div class="product-price">@if (Product.EstimatedPrice > 0) { <bdi>@Product.EstimatedPrice.ToString("N0")</bdi> <small>تومان</small> } else { <span>استعلام قیمت</span> }</div>
         </div>
     </div>
 </a>

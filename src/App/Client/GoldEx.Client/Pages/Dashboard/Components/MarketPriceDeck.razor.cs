@@ -102,8 +102,40 @@ public partial class MarketPriceDeck
     {
         await SendRequestAsync<IPriceStateService, List<GetPriceResponse>>(
             action: (s, ct) => s.GetListAsync(true, ct),
-            afterSend: response => _items = response
+            afterSend: response => ApplyPrices(response)
         );
+    }
+
+    private void ApplyPrices(List<GetPriceResponse> response)
+    {
+        var previous = _items.ToDictionary(x => x.Id);
+        _items = response;
+        var changed = new Dictionary<Guid, string>();
+        foreach (var item in response)
+        {
+            if (!previous.TryGetValue(item.Id, out var old) || old.Unit != item.Unit ||
+                !decimal.TryParse(old.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var before) ||
+                !decimal.TryParse(item.Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var after) ||
+                before == after) continue;
+            var flash = after > before ? "flash-up" : "flash-down";
+            changed[item.Id] = flash;
+            _flashingItems[item.Id] = flash;
+        }
+        if (changed.Count == 0) return;
+        _ = ClearFlashesAsync(changed);
+    }
+
+    private async Task ClearFlashesAsync(Dictionary<Guid, string> changed)
+    {
+        await Task.Delay(2600);
+        if (IsDisposed) return;
+        await InvokeAsync(() =>
+        {
+            if (IsDisposed) return;
+            foreach (var item in changed)
+                ((ICollection<KeyValuePair<Guid, string>>)_flashingItems).Remove(item);
+            StateHasChanged();
+        });
     }
 
     private void SelectCategory(string? category)

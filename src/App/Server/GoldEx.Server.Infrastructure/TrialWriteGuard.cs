@@ -17,6 +17,8 @@ internal static class TrialWriteGuard
         var changes = db.ChangeTracker.Entries().Where(x => x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
         foreach (var entry in changes)
         {
+            if (entry.Entity is GoldEx.Server.Domain.PriceProviderMappingAggregate.StorePriceProviderOverride)
+                throw new UnauthorizedAccessException("Trial stores cannot customize market price providers.");
             if (!BelongsToStore(db, entry, storeId, new HashSet<object>(ReferenceEqualityComparer.Instance)))
                 throw new UnauthorizedAccessException("Trial writes must belong to the current workspace.");
         }

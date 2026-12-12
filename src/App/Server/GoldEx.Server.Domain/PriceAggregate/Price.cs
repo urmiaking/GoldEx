@@ -1,4 +1,4 @@
-﻿using GoldEx.Sdk.Common.Definitions;
+using GoldEx.Sdk.Common.Definitions;
 using GoldEx.Sdk.Common.Extensions;
 using GoldEx.Sdk.Server.Domain.Entities;
 using GoldEx.Server.Domain.PriceUnitAggregate;
@@ -35,7 +35,7 @@ public class Price : EntityBase<PriceId>
     public PriceHistory? PriceHistory { get; private set; }
     public PriceUnit? PriceUnit { get; private set; }
 
-    public void CreatePriceHistory(PriceHistory priceHistory) => PriceHistory = priceHistory;
+    public void CreatePriceHistory(PriceHistory? priceHistory) => PriceHistory = priceHistory;
 
     public void SetPriceHistory(decimal currentValue, DateTime lastUpdate, string dailyChangeRate, string unit)
     {

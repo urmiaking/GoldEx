@@ -43,8 +43,10 @@
         <section class="gex-settings-section" aria-labelledby="gex-settings-prices">
             <h3 id="gex-settings-prices">قیمت‌ها و حسابداری</h3>
             <div class="gex-settings-links">
-                <AuthorizeView Roles="@BuiltinRoles.Administrators">
+                <AuthorizeView Roles="@($"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")">
                     <SettingsSheetLink Href="@ClientRoutes.Settings.PriceSettings" Icon="chart-bar" Title="مدیریت نمادها" OnNavigate="CloseAsync" />
+                    </AuthorizeView>
+<AuthorizeView Roles="@BuiltinRoles.Administrators">
                     <SettingsSheetLink Href="@ClientRoutes.Settings.PriceUnits" Icon="wallet" Title="مدیریت واحدهای ارزی" OnNavigate="CloseAsync" />
                 </AuthorizeView>
                 <SettingsSheetLink Href="@ClientRoutes.Settings.Coins" Icon="gem" Title="مدیریت سکه‌ها" OnNavigate="CloseAsync" />

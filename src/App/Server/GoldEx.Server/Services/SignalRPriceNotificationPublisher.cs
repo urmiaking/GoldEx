@@ -15,15 +15,33 @@ public class SignalRPriceNotificationPublisher(
     public async Task PublishPriceChangesAsync(List<PriceChangedNotificationDto> changes, CancellationToken cancellationToken = default)
     {
         if (changes.Count == 0) return;
+        await PublishGlobalInvalidationAsync(cancellationToken);
+    }
 
+    public async Task PublishGlobalInvalidationAsync(CancellationToken cancellationToken = default)
+    {
         try
         {
-            await hubContext.Clients.All.ReceivePriceUpdates(changes);
-            //logger.LogInformation("Successfully broadcast {Count} price change updates via SignalR.", changes.Count);
+            // Never broadcast numeric rates: effective rates must be resolved by the authorized HTTP API.
+            await hubContext.Clients.All.ReceivePriceInvalidation();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogError(ex, "Failed to broadcast {Count} price updates via SignalR.", changes.Count);
+            logger.LogError(ex, "Failed to publish global price invalidation.");
+        }
+    }
+
+    public async Task PublishStoreInvalidationsAsync(IReadOnlyCollection<Guid> storeIds, CancellationToken cancellationToken = default)
+    {
+        if (storeIds.Count == 0) return;
+        try
+        {
+            await hubContext.Clients.Groups(storeIds.Select(PriceHub.StoreGroup).Distinct().ToList())
+                .ReceivePriceInvalidation();
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(ex, "Failed to publish store price invalidation.");
         }
     }
 }

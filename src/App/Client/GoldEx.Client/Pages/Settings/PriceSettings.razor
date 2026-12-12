@@ -1,82 +1,146 @@
-﻿@inherits GoldExComponentBase
-
+@inherits GoldExComponentBase
+@using GoldEx.Shared.DTOs.Prices
 @attribute [Route(ClientRoutes.Settings.PriceSettings)]
-@attribute [Authorize(Roles = $"{BuiltinRoles.Administrators}")]
+@attribute [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
 
 <PageTitle>مدیریت نمادها</PageTitle>
 
-<MudText Typo="Typo.h6" GutterBottom="true">مدیریت نمادها</MudText>
-<MudDivider Class="my-4" />
-
-@if (!_priceSettings.Any())
-{
-    <div class="align-center d-flex flex-column gap-3 justify-content-center">
-        <MudProgressLinear Color="Color.Info" Indeterminate="true" />
-        <div>در حال بارگیری</div>
+<div class="price-settings-page" dir="rtl">
+    <div class="price-settings-header">
+        <div class="price-settings-heading">
+            <span class="price-settings-icon"><ShellIcon Name="chart-bar" /></span>
+            <div>
+                <MudText Typo="Typo.h6">مدیریت نمادها</MudText>
+                <MudText Typo="Typo.body2" Class="price-settings-muted">منابع دریافت نرخ طلا، سکه و ارز</MudText>
+            </div>
+        </div>
+        @if (_scopes.Count > 1)
+        {
+            <MudSelect T="string" Label="محدوده تنظیمات" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       Value="_scopeKey" ValueChanged="ChangeScopeAsync" Disabled="@(_loading || IsBusy)"
+                       Class="price-settings-scope">
+                @foreach (var scope in _scopes)
+                {
+                    <MudSelectItem T="string" Value="@ScopeKey(scope)">@scope.Name</MudSelectItem>
+                }
+            </MudSelect>
+        }
     </div>
-}
-else
-{
-    <MudGrid>
-        <MudItem xs="12" lg="6">
-            <MudPaper Elevation="24">
-                <MudTreeView T="object" SelectionMode="SelectionMode.MultiSelection" Hover="true">
-                    @foreach (var response in _priceSettings.GroupBy(r => r.MarketType))
-                    {
-                        <MudTreeViewItem T="object" Value="response.Key" Text="@response.Key.GetDisplayName()">
-                            @foreach (var price in response.SelectMany(r => r.Prices ?? []))
-                            {
-                                <MudTreeViewItem T="object"
-                                                 Value="price"
-                                                 Selected="price.IsActive"
-                                                 SelectedChanged="context => OnPriceItemSelectionChanged(price.Id, context)">
-                                    <BodyContent>
-                                        <div class="d-flex align-items-center justify-space-between w-100">
-                                            <MudText>@price.Title</MudText>
-                                            <MudSpacer />
-                                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                                           Color="Color.Info"
-                                                           Size="Size.Small"
-                                                           OnClick="@(() => OnEditPrice(price))" />
-                                            <MudIconButton Icon="@(price.IsPinned? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)"
-                                                           Color="@(price.IsPinned ? Color.Primary : Color.Default)"
-                                                           Size="Size.Small"
-                                                           OnClick="@(() => OnPinToggleAsync(price.Id, price.IsPinned))" />
-                                        </div>
-                                    </BodyContent>
-                                </MudTreeViewItem>
-                            }
-                        </MudTreeViewItem>
-                    }
-                </MudTreeView>
-            </MudPaper>
-        </MudItem>
-        <MudItem xs="12" lg="6">
-            <MudPaper Elevation="24" Class="p-2">
-                <MudText Typo="Typo.h6" Class="text-center">راهنما</MudText>
-                <MudDivider Class="mb-2" />
 
-                <div class="d-flex flex-column gap-2">
-                    <div class="d-flex gap-2 justify-start">
-                        <MudIcon Icon="@Icons.Material.Filled.CheckBox" Color="Color.Primary" />
-                        <MudText Typo="Typo.body2" Class="mb-4">
-                            نرخ نماد های فعال در صفحه اصلی نمایش داده خواهد شد
-                        </MudText>
-                    </div>
-                    <div class="d-flex gap-2 justify-start">
-                        <MudIcon Icon="@Icons.Material.Filled.PushPin" Color="Color.Primary" />
-                        <MudText Typo="Typo.body2" Class="mb-4">
-                            نرخ نماد های پین شده در صفحه داشبورد نمایش داده خواهد شد
-                        </MudText>
-                    </div>
-                    <div class="d-flex gap-2 justify-start">
-                        <MudIcon Icon="@Icons.Material.Filled.Edit" Color="Color.Info" />
-                        <MudText Typo="Typo.body2" Class="mb-4">
-                            برای تغییر ارائه دهنده قیمت هر نماد روی ویرایش آن کلیک کنید
-                        </MudText>
-                    </div>
+    @if (_scopeError)
+    {
+        <MudAlert Severity="Severity.Error">تنظیمات منابع قیمت بارگیری نشد.</MudAlert>
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Refresh" OnClick="InitializeAsync">تلاش دوباره</MudButton>
+    }
+    else if (_loading && _scopes.Count == 0)
+    {
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="90px" />
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="180px" />
+    }
+    else if (_scopes.Count > 0)
+    {
+        <div class="price-settings-context">
+            <span class="price-settings-context-icon"><ShellIcon Name="@(_isGlobal ? "grid" : "store")" /></span>
+            <div>
+                <strong>@(_isGlobal ? "پیش‌فرض سراسری گلدکس" : _scopes.FirstOrDefault(x => ScopeKey(x) == _scopeKey)?.Name)</strong>
+                <div class="price-settings-muted">@(_isGlobal ? "تغییر منابع عمومی فقط بر فروشگاه‌های بدون منبع اختصاصی اثر دارد." : "تغییر منابع در این بخش فقط برای همین فروشگاه اعمال می‌شود.")</div>
+            </div>
+        </div>
+        @if (!_loading && !_listError && !_isGlobal)
+        {
+            <div class="price-settings-stats">
+                <div><span>نمادهای اختصاصی</span><strong>@PersianNumber(_rows.Count(x => x.IsOverride))</strong></div>
+                <div><span>پیروی از پیش‌فرض</span><strong>@PersianNumber(_rows.Count(x => !x.IsOverride))</strong></div>
+            </div>
+        }
+        <div class="price-settings-toolbar">
+            <div class="price-settings-search">
+                <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
+                <input aria-label="جستجوی نماد" placeholder="جستجوی نماد یا منبع قیمت" @bind="_search" @bind:event="oninput" />
+            </div>
+            @if (!_isGlobal)
+            {
+                <div class="price-settings-filters" role="group" aria-label="فیلتر منابع">
+                    <button type="button" class="@FilterClass("all")" aria-pressed="@(_filter == "all")" @onclick="@(() => _filter = "all")">همه</button>
+                    <button type="button" class="@FilterClass("override")" aria-pressed="@(_filter == "override")" @onclick="@(() => _filter = "override")">اختصاصی</button>
+                    <button type="button" class="@FilterClass("default")" aria-pressed="@(_filter == "default")" @onclick="@(() => _filter = "default")">پیش‌فرض</button>
                 </div>
-            </MudPaper>
-        </MudItem>
-    </MudGrid>
-}
+            }
+        </div>
+
+        @if (_loading)
+        {
+            @for (var i = 0; i < 4; i++)
+            {
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="76px" />
+            }
+        }
+        else if (_listError)
+        {
+            <MudAlert Severity="Severity.Error">نمادها بارگیری نشدند. دوباره تلاش کنید.</MudAlert>
+            <MudButton Variant="Variant.Outlined" OnClick="LoadPriceSettingsAsync">تلاش دوباره</MudButton>
+        }
+        else if (!FilteredRows.Any())
+        {
+            <div class="price-settings-empty"><MudIcon Icon="@Icons.Material.Outlined.SearchOff" Size="Size.Large" /> نمادی یافت نشد.</div>
+        }
+        else
+        {
+            @foreach (var group in FilteredRows.GroupBy(x => x.Default.MarketType))
+            {
+                <section class="price-settings-group">
+                    <header><strong>@group.Key.GetDisplayName()</strong><span>@PersianNumber(group.Count()) نماد</span></header>
+                    @foreach (var row in group)
+                    {
+                        <article class="price-settings-row" @key="row.Default.Id">
+                            <div class="price-settings-symbol">
+                                <strong>@row.Default.Title</strong>
+                                <div class="price-settings-meta">
+                                    @if (!_isGlobal)
+                                    {
+                                        <span class="price-settings-tag @(row.IsOverride ? "is-custom" : "")">@(row.IsOverride ? "اختصاصی" : "پیش‌فرض")</span>
+                                    }
+                                    @if (!row.Default.IsActive)
+                                    {
+                                        <span class="price-settings-muted">غیرفعال</span>
+                                    }
+                                    <span class="price-settings-muted">@ProviderLabel(row.EffectiveProviderType)</span>
+                                </div>
+                            </div>
+                            @if (!_isGlobal)
+                            {
+                                <div class="price-settings-rate">
+                                    @if (row.CurrentValue.HasValue && row.LastUpdate.HasValue)
+                                    {
+                                        <strong>@FormatRate(row.CurrentValue.Value, row.Unit)</strong>
+                                        <small class="price-settings-muted">آخرین نرخ: @FormatTime(row.LastUpdate.Value)</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="price-settings-unavailable">نرخ معتبر موجود نیست</span>
+                                    }
+                                </div>
+                            }
+                            <div class="price-settings-actions">
+                                @if (_isGlobal)
+                                {
+                                    <MudIconButton Icon="@(row.Default.IsActive ? Icons.Material.Outlined.CheckCircle : Icons.Material.Outlined.RemoveCircleOutline)"
+                                                   Color="@(row.Default.IsActive ? Color.Success : Color.Default)" Size="Size.Small"
+                                                   title="فعال یا غیرفعال کردن نماد" Disabled="@IsBusy"
+                                                   OnClick="@(() => OnPriceItemSelectionChanged(row.Default.Id, !row.Default.IsActive))" />
+                                    <MudIconButton Icon="@(row.Default.IsPinned ? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)"
+                                                   Color="@(row.Default.IsPinned ? Color.Primary : Color.Default)" Size="Size.Small"
+                                                   title="سنجاق کردن نماد" Disabled="@IsBusy"
+                                                   OnClick="@(() => OnPinToggleAsync(row.Default.Id, row.Default.IsPinned))" />
+                                }
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                                           StartIcon="@Icons.Material.Outlined.Edit" Disabled="@IsBusy"
+                                           OnClick="@(() => OnEditPrice(row))">@(_isGlobal ? "ویرایش" : "تغییر منبع")</MudButton>
+                            </div>
+                        </article>
+                    }
+                </section>
+            }
+        }
+    }
+</div>

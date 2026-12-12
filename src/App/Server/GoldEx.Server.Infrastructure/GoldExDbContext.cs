@@ -120,6 +120,10 @@ public class GoldExDbContext(
 
         foreach (var entry in entries)
         {
+            // An override always has an explicitly selected store, including the real Guid.Empty store.
+            // Never reinterpret that key as the current request's tenant.
+            if (entry.Entity is GoldEx.Server.Domain.PriceProviderMappingAggregate.StorePriceProviderOverride)
+                continue;
             if (entry.Entity.StoreId == default)
             {
                 entry.Property(nameof(IStoreFiltered.StoreId)).CurrentValue = activeStoreId;

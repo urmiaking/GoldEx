@@ -29,7 +29,7 @@ internal partial class VitrineService(
     ISettingRepository settingRepository,
     IProductCategoryRepository categoryRepository,
     IPriceRepository priceRepository,
-    GoldExDbContext dbContext) : IVitrineService
+    GoldExDbContext dbContext, EffectivePriceResolver? effectivePrices = null) : IVitrineService
 {
     private static readonly SemaphoreSlim Semaphore = new(1, 1);
 
@@ -50,7 +50,7 @@ internal partial class VitrineService(
                 .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(cancellationToken);
 
-            var liveGoldPrice18K = await GetLive18KGoldPriceAsync(cancellationToken);
+            var liveGoldPrice18K = await GetLive18KGoldPriceAsync(store.Id, cancellationToken);
 
             var themeDto = setting != null
                 ? new VitrineThemeDto(
@@ -212,8 +212,8 @@ internal partial class VitrineService(
             if (rawProducts.Count == 0)
                 return [];
 
-            var gramPrice750 = await GetLive18KGoldPriceAsync(cancellationToken);
-            var wageRates = await GetWageExchangeRatesAsync(rawProducts, cancellationToken);
+            var gramPrice750 = await GetLive18KGoldPriceAsync(store.Id, cancellationToken);
+            var wageRates = await GetWageExchangeRatesAsync(rawProducts, store.Id, cancellationToken);
 
             var productIds = rawProducts.Select(p => new ProductId(p.Id)).ToList();
             var stockQuantities = await dbContext.Set<InventoryStock>()
@@ -364,8 +364,8 @@ internal partial class VitrineService(
             if (rawProduct == null)
                 return null;
 
-            var gramPrice750 = await GetLive18KGoldPriceAsync(cancellationToken);
-            var wageRates = await GetWageExchangeRatesAsync([rawProduct], cancellationToken);
+            var gramPrice750 = await GetLive18KGoldPriceAsync(store.Id, cancellationToken);
+            var wageRates = await GetWageExchangeRatesAsync([rawProduct], store.Id, cancellationToken);
 
             var quantity = await dbContext.Set<InventoryStock>()
                 .AsNoTracking()
@@ -524,33 +524,15 @@ internal partial class VitrineService(
         return store is { VitrineEnabled: true, IsDemoStore: false } ? store : null;
     }
 
-    private async Task<decimal> GetLive18KGoldPriceAsync(CancellationToken cancellationToken)
+    private async Task<decimal> GetLive18KGoldPriceAsync(StoreId storeId, CancellationToken cancellationToken)
     {
-        var spec = new PricesByPriceCatalogSpecification(PriceCatalog.Geram18);
-        var gold18KPrice = await priceRepository.Get(spec)
-            .AsNoTracking()
-            .IgnoreQueryFilters()
-            .Select(p => p.PriceHistory != null ? p.PriceHistory.CurrentValue : 0m)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (gold18KPrice <= 0)
-        {
-            var defaultSpec = new PricesDefaultSpecification();
-            var fallbackPrice = await priceRepository.Get(defaultSpec)
-                .AsNoTracking()
-                .IgnoreQueryFilters()
-                .Where(p => p.PriceHistory != null && p.PriceHistory.CurrentValue > 0)
-                .Select(p => p.PriceHistory!.CurrentValue)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            gold18KPrice = fallbackPrice;
-        }
-
-        var priceInRials = gold18KPrice > 0 ? gold18KPrice : 35_000_000m;
-        // Database prices from TGJU are stored in Rials (IRR). Convert to Tomans (1 Toman = 10 Rials).
-        return Math.Round(priceInRials / 10m, 0);
+        var price = await priceRepository.Get(new PricesByPriceCatalogSpecification(PriceCatalog.Geram18))
+            .AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        if (effectivePrices is not null)
+            await effectivePrices.ApplyAsync([price], cancellationToken, storeId);
+        // Never substitute a different instrument or a fabricated market rate.
+        return Math.Round((price?.PriceHistory?.CurrentValue ?? 0m) / 10m, 0);
     }
-
     private async Task<VitrinePricingSettings> GetVitrinePricingSettingsAsync(
         StoreId storeId,
         CancellationToken cancellationToken)
@@ -582,6 +564,7 @@ internal partial class VitrineService(
             decimal? overrideWeight = null,
             decimal wageExchangeRate = 1m)
     {
+        if (gramPrice750 <= 0 || wageExchangeRate <= 0) return (0m, 0m, 0m, 0m, 0m);
         var effectiveWeight = (overrideWeight.HasValue && overrideWeight.Value > 0) ? overrideWeight.Value : weight;
         var effectiveFineness = fineness > 0 ? fineness : 750m;
         var rawGoldPrice = Math.Round(CalculatorHelper.Product.CalculateRawPrice(
@@ -619,72 +602,36 @@ internal partial class VitrineService(
     }
 
     private async Task<Dictionary<Guid, decimal>> GetWageExchangeRatesAsync(
-        IEnumerable<IVitrineWageProjection> products,
+        IEnumerable<IVitrineWageProjection> products, StoreId storeId,
         CancellationToken cancellationToken)
     {
-        var unitIds = products
-            .Where(x => x.WageType != WageType.Percent && x.WagePriceUnitId.HasValue)
-            .Select(x => x.WagePriceUnitId!.Value)
-            .Distinct()
-            .ToList();
+        var unitIds = products.Where(x => x.WageType != WageType.Percent && x.WagePriceUnitId.HasValue)
+            .Select(x => new PriceUnitId(x.WagePriceUnitId!.Value)).Distinct().ToList();
+        if (unitIds.Count == 0) return [];
 
-        if (unitIds.Count == 0)
-            return [];
-
-        var priceUnitIds = unitIds.Select(x => new PriceUnitId(x)).ToList();
-        var priceUnits = await dbContext.Set<PriceUnit>()
-            .AsNoTracking()
-            .IgnoreQueryFilters()
-            .Where(x => priceUnitIds.Contains(x.Id))
-            .Select(x => new VitrineWagePriceUnitProjection
-            {
-                Id = x.Id.Value,
-                Title = x.Title,
-                UnitType = x.UnitType,
-                CurrentValueInRial = x.Price != null && x.Price.PriceHistory != null
-                    ? x.Price.PriceHistory.CurrentValue
-                    : null
-            })
-            .ToListAsync(cancellationToken);
-
-        var missingPriceTitles = priceUnits
-            .Where(x => x.UnitType is not (UnitType.TMN or UnitType.IRR) && x.CurrentValueInRial is not > 0)
-            .Select(x => x.Title)
-            .Distinct()
-            .ToList();
-
-        Dictionary<string, decimal> fallbackPricesByTitle = [];
-        if (missingPriceTitles.Count > 0)
-        {
-            fallbackPricesByTitle = await dbContext.Set<Price>()
-                .AsNoTracking()
-                .IgnoreQueryFilters()
-                .Where(x => missingPriceTitles.Contains(x.Title) && x.PriceHistory != null && x.PriceHistory.CurrentValue > 0)
-                .ToDictionaryAsync(x => x.Title, x => x.PriceHistory!.CurrentValue, cancellationToken);
-        }
+        var units = await dbContext.Set<PriceUnit>().AsNoTracking().Include(x => x.Price)
+            .Where(x => unitIds.Contains(x.Id)).ToListAsync(cancellationToken);
+        var missingTitles = units.Where(x => x.Price is null && x.UnitType is not (UnitType.TMN or UnitType.IRR))
+            .Select(x => x.Title).Distinct().ToArray();
+        var fallback = await dbContext.Set<Price>().AsNoTracking()
+            .Where(x => missingTitles.Contains(x.Title)).ToListAsync(cancellationToken);
+        if (effectivePrices is not null)
+            await effectivePrices.ApplyAsync(units.Select(x => x.Price).Concat(fallback), cancellationToken, storeId);
 
         var result = new Dictionary<Guid, decimal>();
-        foreach (var priceUnit in priceUnits)
+        foreach (var unit in units)
         {
-            var currentValueInRial = priceUnit.CurrentValueInRial;
-            if (currentValueInRial is not > 0 && fallbackPricesByTitle.TryGetValue(priceUnit.Title, out var fallbackPrice))
-                currentValueInRial = fallbackPrice;
-
-            var rateInToman = priceUnit.UnitType switch
+            var price = unit.Price ?? fallback.FirstOrDefault(x => x.Title == unit.Title);
+            var rate = unit.UnitType switch
             {
                 UnitType.TMN => 1m,
                 UnitType.IRR => 0.1m,
-                _ when currentValueInRial is > 0 => currentValueInRial.Value / 10m,
-                _ => 0m
+                _ => (price?.PriceHistory?.CurrentValue ?? 0m) / 10m
             };
-
-            if (rateInToman > 0)
-                result[priceUnit.Id] = rateInToman;
+            if (rate > 0) result[unit.Id.Value] = rate;
         }
-
         return result;
     }
-
     private static decimal ResolveWageExchangeRate(
         WageType? wageType,
         Guid? wagePriceUnitId,
@@ -696,7 +643,7 @@ internal partial class VitrineService(
         if (wageRates.TryGetValue(wagePriceUnitId.Value, out var rate) && rate > 0)
             return rate;
 
-        throw new InvalidOperationException("The live wage exchange rate is not configured for this product.");
+        return 0m;
     }
 
     #endregion

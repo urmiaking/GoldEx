@@ -1,3 +1,6 @@
+using GoldEx.Sdk.Common;
+using GoldEx.Sdk.Server.Application.Abstractions;
+using GoldEx.Sdk.Server.Application.Exceptions;
 using FluentValidation;
 using FluentValidation.Results;
 using GoldEx.Sdk.Common.Definitions;
@@ -36,7 +39,7 @@ internal class PriceService(
     IFileService fileService,
     IWebHostEnvironment webHostEnvironment,
     PriceProviderRegistry providerRegistry,
-    IPriceNotificationPublisher? notificationPublisher = null) : IServerPriceService,
+    IPriceNotificationPublisher? notificationPublisher = null, EffectivePriceResolver? effectivePrices = null, IUserContext? userContext = null) : IServerPriceService,
     IPriceService 
 {
     #region ServerPriceService
@@ -230,6 +233,7 @@ internal class PriceService(
             .AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken);
 
+        if (effectivePrices is not null) await effectivePrices.ApplyAsync(list, cancellationToken);
         foreach (var price in list.Where(price => price.MarketType is not MarketType.Ounce))
         {
             price.PriceHistory?.SetCurrentValue(ConvertFromRial(price.PriceHistory.CurrentValue, defaultPriceUnit?.UnitType));
@@ -261,6 +265,7 @@ internal class PriceService(
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
+        if (effectivePrices is not null) await effectivePrices.ApplyAsync(item, cancellationToken);
         return mapper.Map<List<GetPriceResponse>>(item);
     }
 
@@ -279,6 +284,7 @@ internal class PriceService(
             .AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken);
 
+        if (effectivePrices is not null) await effectivePrices.ApplyAsync([baseItem], cancellationToken);
         if (baseItem?.PriceHistory is null)
             return null;
 
@@ -312,6 +318,8 @@ internal class PriceService(
                 .Include(pu => pu.Price)
                 .FirstOrDefaultAsync(cancellationToken);
 
+            if (effectivePrices is not null) await effectivePrices.ApplyAsync([conversionUnit?.Price], cancellationToken);
+            if (conversionUnit?.Price is not null && conversionUnit.Price.PriceHistory is null) return null;
             if (conversionUnit?.Price?.PriceHistory != null && conversionUnit.Price.PriceHistory.CurrentValue != 0)
             {
                 var baseValueInRial = baseItem.PriceHistory.CurrentValue;
@@ -355,7 +363,8 @@ internal class PriceService(
             .Include(pu => pu.Price)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return item?.Price is null ? null : mapper.Map<GetPriceResponse>(item.Price);
+        if (effectivePrices is not null) await effectivePrices.ApplyAsync([item?.Price], cancellationToken);
+        return item?.Price?.PriceHistory is null ? null : mapper.Map<GetPriceResponse>(item.Price);
     }
 
     public async Task<GetPriceResponse?> GetAsync(PriceCatalog priceCatalog, CancellationToken cancellationToken = default)
@@ -374,6 +383,7 @@ internal class PriceService(
             .AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken);
 
+        if (effectivePrices is not null) await effectivePrices.ApplyAsync([item], cancellationToken);
         if (item.MarketType is not MarketType.Ounce && item.PriceHistory is not null)
         {
             item.PriceHistory.SetCurrentValue(ConvertFromRial(item.PriceHistory.CurrentValue, defaultUnit?.UnitType));
@@ -404,6 +414,10 @@ internal class PriceService(
             .AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken);
 
+        if (effectivePrices is not null) await effectivePrices.ApplyAsync([primaryPriceUnit?.Price, secondaryPriceUnit?.Price], cancellationToken);
+        if ((primaryPriceUnit?.Price is not null && primaryPriceUnit.Price.PriceHistory is null) ||
+            (secondaryPriceUnit?.Price is not null && secondaryPriceUnit.Price.PriceHistory is null))
+            return new GetExchangeRateResponse(null);
         if (primaryPriceUnit?.Price is null && primaryPriceUnit?.UnitType == defaultPriceUnit?.UnitType)
         {
             if (secondaryPriceUnit?.Price?.PriceHistory is not null && secondaryPriceUnit.Price?.PriceHistory?.CurrentValue != 0)
@@ -441,6 +455,7 @@ internal class PriceService(
 
     public async Task<List<GetPriceSettingResponse>> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
+        RequireAdministrator();
         var items = await repository
             .Get(new PricesWithoutSpecification())
             .AsNoTracking()
@@ -485,16 +500,19 @@ internal class PriceService(
     public async Task SetStatusAsync(Guid id, UpdatePriceStatusRequest request,
         CancellationToken cancellationToken = default)
     {
+        RequireAdministrator();
         var item = await repository.Get(new PricesByIdSpecification(new PriceId(id)))
             .FirstOrDefaultAsync(cancellationToken) ?? throw new NotFoundException();
 
         item.SetStatus(request.IsActive);
 
         await repository.UpdateAsync(item, cancellationToken);
+        if (notificationPublisher is not null) await notificationPublisher.PublishGlobalInvalidationAsync(cancellationToken);
     }
 
     public async Task SetPinnedAsync(Guid id, bool isPinned, CancellationToken cancellationToken = default)
     {
+        RequireAdministrator();
         var item = await repository.Get(new PricesByIdSpecification(new PriceId(id)))
             .FirstOrDefaultAsync(cancellationToken) ?? throw new NotFoundException();
 
@@ -509,6 +527,7 @@ internal class PriceService(
         item.SetPinned(isPinned);
 
         await repository.UpdateAsync(item, cancellationToken);
+        if (notificationPublisher is not null) await notificationPublisher.PublishGlobalInvalidationAsync(cancellationToken);
     }
 
     public async Task<GetPriceProviderCatalogResponse> GetProviderCatalogAsync(PriceProviderType providerType, MarketType? marketType, CancellationToken cancellationToken = default)
@@ -570,6 +589,7 @@ internal class PriceService(
 
     public async Task UpdateAsync(Guid id, UpdatePriceSettingRequest request, CancellationToken cancellationToken = default)
     {
+        RequireAdministrator();
         var item = await repository
             .Get(new PricesByIdSpecification(new PriceId(id)))
             .AsNoTracking()
@@ -599,6 +619,7 @@ internal class PriceService(
             {
                 mapping.SetEnabled(false);
                 await providerMappingRepository.UpdateAsync(mapping, cancellationToken);
+                if (notificationPublisher is not null) await notificationPublisher.PublishGlobalInvalidationAsync(cancellationToken);
             }
             return;
         }
@@ -609,17 +630,25 @@ internal class PriceService(
                 request.ProviderType,
                 request.ProviderSymbol ?? string.Empty);
             await providerMappingRepository.CreateAsync(newMapping, cancellationToken);
+            if (notificationPublisher is not null) await notificationPublisher.PublishGlobalInvalidationAsync(cancellationToken);
         }
         else
         {
             mapping.SetProvider(request.ProviderType, request.ProviderSymbol ?? string.Empty);
             mapping.SetEnabled(true);
             await providerMappingRepository.UpdateAsync(mapping, cancellationToken);
+            if (notificationPublisher is not null) await notificationPublisher.PublishGlobalInvalidationAsync(cancellationToken);
         }
     }
 
 
     #endregion
+
+    private void RequireAdministrator()
+    {
+        if (userContext?.IsInRole(BuiltinRoles.Administrators) != true)
+            throw new ForbiddenException("فقط مدیر کل می‌تواند تنظیمات سراسری نمادها را مدیریت کند.");
+    }
 
     private static decimal ConvertFromRial(decimal value, UnitType? defaultUnitType)
     {

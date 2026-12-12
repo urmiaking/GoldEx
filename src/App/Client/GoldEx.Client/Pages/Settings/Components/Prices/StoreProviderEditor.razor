@@ -1,0 +1,128 @@
+@inherits GoldExComponentBase
+@using GoldEx.Shared.DTOs.Prices
+@using GoldEx.Shared.Services.Abstractions
+
+<MudDialog>
+    <DialogContent>
+        <div class="d-flex flex-column gap-3" dir="rtl">
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                این تنظیم فقط برای فروشگاه <strong>@StoreName</strong> است.
+            </MudAlert>
+            <MudText Typo="Typo.body2">منبع پیش‌فرض: @(Price.Default.IsProviderEnabled == true ? Price.Default.ProviderType?.GetDisplayName() : "بدون منبع خودکار")</MudText>
+            <MudSelect T="PriceProviderType" Label="ارائه‌دهنده قیمت" Variant="Variant.Outlined" Value="_provider"
+                       ValueChanged="ChangeProviderAsync" Disabled="@(_loading || IsBusy)" Margin="Margin.Dense">
+                <MudSelectItem T="PriceProviderType" Value="@PriceProviderType.Manual" Disabled="true">انتخاب منبع</MudSelectItem>
+                @foreach (var type in Enum.GetValues<PriceProviderType>().Where(x => x != PriceProviderType.Manual))
+                {
+                    <MudSelectItem T="PriceProviderType" Value="@type">@type.GetDisplayName()</MudSelectItem>
+                }
+            </MudSelect>
+            @if (_loading)
+            {
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="50px" />
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="76px" />
+            }
+            else if (_failed)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">ارتباط با ارائه‌دهنده برقرار نشد.</MudAlert>
+                <MudButton OnClick="LoadOptionsAsync" Variant="Variant.Outlined">تلاش دوباره</MudButton>
+            }
+            else if (_provider != PriceProviderType.Manual && _options.Count == 0)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">نرخ معتبر و نماد هم‌ارز این ابزار مالی در منبع انتخاب‌شده پیدا نشد. تنظیم فعلی دست‌نخورده باقی می‌ماند.</MudAlert>
+            }
+            else if (_options.Count > 0)
+            {
+                <MudSelect T="string" Label="نماد معتبر ارائه‌دهنده" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           @bind-Value="_symbol" Disabled="@IsBusy">
+                    @foreach (var option in _options)
+                    {
+                        <MudSelectItem T="string" Value="@option.Symbol">@option.Symbol</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (SelectedOption is { } sample)
+                {
+                    <MudPaper Outlined="true" Elevation="0" Class="pa-3 d-flex flex-column gap-1">
+                        <MudText Typo="Typo.caption">آخرین نرخ دریافتی از ارائه‌دهنده</MudText>
+                        <MudText Typo="Typo.h6">@PriceSettings.FormatRate(sample.Value, sample.Unit)</MudText>
+                        <MudText Typo="Typo.caption">@PriceSettings.FormatTime(sample.LastUpdate)</MudText>
+                    </MudPaper>
+                }
+            }
+            @if (_resetConfirm)
+            {
+                <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined">منبع اختصاصی حذف شود؟ این نماد از تنظیمات سراسری پیروی خواهد کرد.</MudAlert>
+                <div class="d-flex gap-2 flex-wrap">
+                    <MudButton Variant="Variant.Text" OnClick="@(() => _resetConfirm = false)">انصراف</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Warning" Disabled="@IsBusy" OnClick="ResetAsync">تأیید بازگشت</MudButton>
+                </div>
+            }
+            else if (Price.IsOverride)
+            {
+                <MudButton Variant="Variant.Text" Color="Color.Default" StartIcon="@Icons.Material.Outlined.RestartAlt"
+                           Disabled="@IsBusy" OnClick="@(() => _resetConfirm = true)">بازگشت به پیش‌فرض</MudButton>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Close" Disabled="@IsBusy">انصراف</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_loading || IsBusy || _resetConfirm || SelectedOption is null)"
+                   StartIcon="@Icons.Material.Outlined.Check" OnClick="SaveAsync">ذخیره منبع اختصاصی</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter, EditorRequired] public Guid StoreId { get; set; }
+    [Parameter, EditorRequired] public string StoreName { get; set; } = "";
+    [Parameter, EditorRequired] public StorePriceSettingDto Price { get; set; } = default!;
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    private PriceProviderType _provider;
+    private string? _symbol;
+    private List<StorePriceProviderOptionDto> _options = [];
+    private bool _loading;
+    private bool _failed;
+    private bool _resetConfirm;
+    private StorePriceProviderOptionDto? SelectedOption => _options.FirstOrDefault(x => x.Symbol == _symbol);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        _provider = Price.EffectiveProviderType ?? PriceProviderType.Manual;
+        _symbol = Price.EffectiveSymbol;
+        if (_provider != PriceProviderType.Manual) await LoadOptionsAsync();
+    }
+
+    private async Task ChangeProviderAsync(PriceProviderType value)
+    {
+        _provider = value;
+        _symbol = null;
+        _resetConfirm = false;
+        await LoadOptionsAsync();
+    }
+
+    private async Task LoadOptionsAsync()
+    {
+        _loading = true;
+        _failed = false;
+        _options = [];
+        StateHasChanged();
+        await Task.Yield();
+        if (_provider != PriceProviderType.Manual)
+        {
+            var items = await SendRequestAsync<IStorePriceSettingsService, List<StorePriceProviderOptionDto>>(
+                (s, ct) => s.GetOptionsAsync(StoreId, Price.Default.Id, _provider, ct));
+            _failed = items is null;
+            _options = items ?? [];
+            if (!_options.Any(x => x.Symbol == _symbol))
+                _symbol = _options.Count == 1 ? _options[0].Symbol : null;
+        }
+        _loading = false;
+    }
+
+    private void Close() => Dialog.Cancel();
+    private Task SaveAsync() => SelectedOption is null ? Task.CompletedTask : ApplyAsync(new(_provider, _symbol));
+    private Task ResetAsync() => ApplyAsync(new(null, null));
+    private Task ApplyAsync(UpdateStorePriceProviderRequest request) =>
+        SendRequestAsync<IStorePriceSettingsService>((s, ct) => s.UpdateAsync(StoreId, Price.Default.Id, request, ct),
+            afterSend: () => { Dialog.Close(DialogResult.Ok(true)); return Task.CompletedTask; });
+}

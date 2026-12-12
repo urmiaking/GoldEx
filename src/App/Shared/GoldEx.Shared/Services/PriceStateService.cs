@@ -99,6 +99,11 @@ public class PriceStateService : IPriceStateService, IAsyncDisposable, IDisposab
 
     private async Task<T> GetOrAddAsync<T>(string key, Func<IPriceService, CancellationToken, Task<T>> factory, CancellationToken cancellationToken)
     {
+        if (!OperatingSystem.IsBrowser())
+        {
+            using var scope = _serviceProvider.CreateScope();
+            return await factory(scope.ServiceProvider.GetRequiredService<IPriceService>(), cancellationToken);
+        }
         if (_cache.TryGetValue(key, out var cachedObj) && cachedObj is CacheEntry<T> existing && !existing.IsExpired)
         {
             return await existing.Task;
@@ -140,7 +145,7 @@ public class PriceStateService : IPriceStateService, IAsyncDisposable, IDisposab
 
     private void StartSignalRIfNeeded()
     {
-        if (_isDisposed) return;
+        if (_isDisposed || !OperatingSystem.IsBrowser()) return;
         if (_hubConnection is not null && _hubConnection.State == HubConnectionState.Connected) return;
 
         _ = Task.Run(async () =>
@@ -193,6 +198,7 @@ public class PriceStateService : IPriceStateService, IAsyncDisposable, IDisposab
                     })
                     .Build();
 
+                _hubConnection.On("ReceivePriceInvalidation", () => RefreshAsync(CancellationToken.None));
                 _hubConnection.On<List<PriceChangedNotificationDto>>("ReceivePriceUpdates", HandlePriceUpdates);
 
                 _hubConnection.Reconnecting += ex =>

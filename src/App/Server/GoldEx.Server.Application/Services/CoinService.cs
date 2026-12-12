@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using GoldEx.Sdk.Common.DependencyInjections;
 using GoldEx.Sdk.Common.Exceptions;
 using GoldEx.Server.Application.Validators.Coins;
@@ -30,7 +30,7 @@ internal class CoinService(ICoinRepository repository,
     IMapper mapper,
     ILogger<CoinService> logger,
     CoinRequestDtoValidator validator,
-    DeleteCoinValidator deleteValidator) : ICoinService
+    DeleteCoinValidator deleteValidator, EffectivePriceResolver? effectivePrices = null) : ICoinService
 {
     public async Task<List<GetCoinResponse>> GetListAsync(bool? isActive, CancellationToken cancellationToken = default)
     {
@@ -71,6 +71,7 @@ internal class CoinService(ICoinRepository repository,
             .AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken);
 
+        if (effectivePrices is not null) await effectivePrices.ApplyAsync([baseItem], cancellationToken);
         if (baseItem?.PriceHistory == null)
             return null;
 
@@ -87,6 +88,8 @@ internal class CoinService(ICoinRepository repository,
                 .Include(pu => pu.Price)
                 .FirstOrDefaultAsync(cancellationToken);
 
+            if (effectivePrices is not null) await effectivePrices.ApplyAsync([conversionUnit?.Price], cancellationToken);
+            if (conversionUnit?.Price is not null && conversionUnit.Price.PriceHistory is null) return null;
             if (conversionUnit?.Price?.PriceHistory != null &&
                 conversionUnit.Price.PriceHistory.CurrentValue != 0)
             {

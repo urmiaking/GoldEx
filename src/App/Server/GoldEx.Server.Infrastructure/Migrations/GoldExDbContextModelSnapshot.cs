@@ -1800,6 +1800,64 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.ToTable("PriceProviderMappings", (string)null);
                 });
 
+            modelBuilder.Entity("GoldEx.Server.Domain.PriceProviderMappingAggregate.ProviderPriceQuote", b =>
+                {
+                    b.Property<int>("ProviderType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NormalizedSymbol")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<decimal>("CurrentValue")
+                        .HasPrecision(36, 10)
+                        .HasColumnType("decimal(36,10)");
+
+                    b.Property<string>("DailyChangeRate")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("LastUpdate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MarketType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("ProviderType", "NormalizedSymbol");
+
+                    b.ToTable("ProviderPriceQuotes", (string)null);
+                });
+
+            modelBuilder.Entity("GoldEx.Server.Domain.PriceProviderMappingAggregate.StorePriceProviderOverride", b =>
+                {
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PriceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProviderSymbol")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("ProviderType")
+                        .HasColumnType("int");
+
+                    b.HasKey("StoreId", "PriceId");
+
+                    b.HasIndex("PriceId");
+
+                    b.ToTable("StorePriceProviderOverrides", (string)null);
+                });
+
             modelBuilder.Entity("GoldEx.Server.Domain.PriceUnitAggregate.PriceUnit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4046,6 +4104,21 @@ namespace GoldEx.Server.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Price");
+                });
+
+            modelBuilder.Entity("GoldEx.Server.Domain.PriceProviderMappingAggregate.StorePriceProviderOverride", b =>
+                {
+                    b.HasOne("GoldEx.Server.Domain.PriceAggregate.Price", null)
+                        .WithMany()
+                        .HasForeignKey("PriceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GoldEx.Server.Domain.StoreAggregate.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GoldEx.Server.Domain.PriceUnitAggregate.PriceUnit", b =>

@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GoldEx.Server.Controllers;
 
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route(ApiRoutes.Price.Base)]
 public class PriceController(IPriceService priceService) : ApiControllerBase
 {
@@ -93,7 +94,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
         return price is not null ? Ok(price) : NotFound();
     }
 
-    [AllowAnonymous]
+    [Authorize(Roles = BuiltinRoles.Administrators)]
     [HttpGet(ApiRoutes.Price.GetSettings)]
     [DemoRead]
     public async Task<IActionResult> GetSettingsAsync(CancellationToken cancellationToken = default)
@@ -126,7 +127,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
     }
 
     [HttpPut(ApiRoutes.Price.UpdateStatus)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [Authorize(Roles = BuiltinRoles.Administrators)]
     public async Task<IActionResult> UpdateStatusAsync(Guid id, UpdatePriceStatusRequest request, CancellationToken cancellationToken = default)
     {
         await priceService.SetStatusAsync(id, request, cancellationToken);
@@ -134,7 +135,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
     }
 
     [HttpPut(ApiRoutes.Price.SetPinned)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [Authorize(Roles = BuiltinRoles.Administrators)]
     public async Task<IActionResult> SetPinnedAsync(Guid id, bool isPinned, CancellationToken cancellationToken = default)
     {
         await priceService.SetPinnedAsync(id, isPinned, cancellationToken);
@@ -143,7 +144,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
 
     [RequestSizeLimit(2_000_000)]
     [HttpPut(ApiRoutes.Price.UpdateSetting)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [Authorize(Roles = BuiltinRoles.Administrators)]
     public async Task<IActionResult> UpdateSettingAsync(Guid id, UpdatePriceSettingRequest request, CancellationToken cancellationToken = default)
     {
         await priceService.UpdateAsync(id, request, cancellationToken);

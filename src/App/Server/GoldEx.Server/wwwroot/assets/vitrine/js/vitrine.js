@@ -596,8 +596,9 @@ function initializeVitrineSearch(panel) {
           details.append(element('span', 'vitrine-dropdown-product-sub', product.isAvailable ? 'بخشی فروخته شده' : 'فروخته شد'));
         }
         const price = element('span', 'vitrine-dropdown-product-price');
-        price.append(element('span', 'vitrine-dropdown-price-val', prices.format(product.estimatedPrice)),
+        if (Number(product.estimatedPrice) > 0) price.append(element('span', 'vitrine-dropdown-price-val', prices.format(product.estimatedPrice)),
           element('span', 'vitrine-dropdown-price-unit', ' تومان'));
+        else price.append(element('span', 'vitrine-dropdown-price-val', 'استعلام قیمت'));
         link.append(imageFrame, details, price);
         list.append(link);
       });
