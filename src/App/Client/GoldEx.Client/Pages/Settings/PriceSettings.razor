@@ -6,14 +6,7 @@
 <PageTitle>مدیریت نمادها</PageTitle>
 
 <div class="price-settings-page" dir="rtl">
-    <div class="price-settings-header">
-        <div class="price-settings-heading">
-            <span class="price-settings-icon"><ShellIcon Name="chart-bar" /></span>
-            <div>
-                <MudText Typo="Typo.h6">مدیریت نمادها</MudText>
-                <MudText Typo="Typo.body2" Class="price-settings-muted">منابع دریافت نرخ طلا، سکه و ارز</MudText>
-            </div>
-        </div>
+    <SettingsHeading Icon="chart-bar" Title="نمادها و منابع نرخ">
         @if (_scopes.Count > 1)
         {
             <MudSelect T="string" Label="محدوده تنظیمات" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -25,7 +18,7 @@
                 }
             </MudSelect>
         }
-    </div>
+    </SettingsHeading>
 
     @if (_scopeError)
     {
@@ -42,21 +35,21 @@
         <div class="price-settings-context">
             <span class="price-settings-context-icon"><ShellIcon Name="@(_isGlobal ? "grid" : "store")" /></span>
             <div>
-                <strong>@(_isGlobal ? "پیش‌فرض سراسری گلدکس" : _scopes.FirstOrDefault(x => ScopeKey(x) == _scopeKey)?.Name)</strong>
+                <span class="st-name">@(_isGlobal ? "پیش‌فرض سراسری گلدکس" : _scopes.FirstOrDefault(x => ScopeKey(x) == _scopeKey)?.Name)</span>
                 <div class="price-settings-muted">@(_isGlobal ? "تغییر منابع عمومی فقط بر فروشگاه‌های بدون منبع اختصاصی اثر دارد." : "تغییر منابع در این بخش فقط برای همین فروشگاه اعمال می‌شود.")</div>
             </div>
         </div>
         @if (!_loading && !_listError && !_isGlobal)
         {
             <div class="price-settings-stats">
-                <div><span>نمادهای اختصاصی</span><strong>@PersianNumber(_rows.Count(x => x.IsOverride))</strong></div>
-                <div><span>پیروی از پیش‌فرض</span><strong>@PersianNumber(_rows.Count(x => !x.IsOverride))</strong></div>
+                <div><span>نمادهای اختصاصی</span><span class="st-name">@PersianNumber(_rows.Count(x => x.IsOverride))</span></div>
+                <div><span>پیروی از پیش‌فرض</span><span class="st-name">@PersianNumber(_rows.Count(x => !x.IsOverride))</span></div>
             </div>
         }
         <div class="price-settings-toolbar">
             <div class="price-settings-search">
-                <MudIcon Icon="@Icons.Material.Outlined.Search" Size="Size.Small" />
-                <input aria-label="جستجوی نماد" placeholder="جستجوی نماد یا منبع قیمت" @bind="_search" @bind:event="oninput" />
+                <ShellIcon Name="search" />
+                <input type="search" aria-label="جستجوی نماد" placeholder="جستجوی نماد یا منبع قیمت" @bind="_search" @bind:event="oninput" />
             </div>
             @if (!_isGlobal)
             {
@@ -82,19 +75,21 @@
         }
         else if (!FilteredRows.Any())
         {
-            <div class="price-settings-empty"><MudIcon Icon="@Icons.Material.Outlined.SearchOff" Size="Size.Large" /> نمادی یافت نشد.</div>
+            <div class="price-settings-empty"><MudIcon Icon="@Icons.Material.Outlined.SearchOff" Size="Size.Large" /> نمادی یافت نشد.
+                <button type="button" class="st-action" @onclick='() => { _filter = "all"; _search = ""; }'>پاک کردن فیلترها</button>
+            </div>
         }
         else
         {
             @foreach (var group in FilteredRows.GroupBy(x => x.Default.MarketType))
             {
                 <section class="price-settings-group">
-                    <header><strong>@group.Key.GetDisplayName()</strong><span>@PersianNumber(group.Count()) نماد</span></header>
+                    <header><span class="st-name">@group.Key.GetDisplayName()</span><span>@PersianNumber(group.Count()) نماد</span></header>
                     @foreach (var row in group)
                     {
                         <article class="price-settings-row" @key="row.Default.Id">
                             <div class="price-settings-symbol">
-                                <strong>@row.Default.Title</strong>
+                                <span class="st-name">@row.Default.Title</span>
                                 <div class="price-settings-meta">
                                     @if (!_isGlobal)
                                     {
@@ -112,7 +107,7 @@
                                 <div class="price-settings-rate">
                                     @if (row.CurrentValue.HasValue && row.LastUpdate.HasValue)
                                     {
-                                        <strong>@FormatRate(row.CurrentValue.Value, row.Unit)</strong>
+                                        <span class="st-name">@FormatRate(row.CurrentValue.Value, row.Unit)</span>
                                         <small class="price-settings-muted">آخرین نرخ: @FormatTime(row.LastUpdate.Value)</small>
                                     }
                                     else
@@ -126,11 +121,11 @@
                                 {
                                     <MudIconButton Icon="@(row.Default.IsActive ? Icons.Material.Outlined.CheckCircle : Icons.Material.Outlined.RemoveCircleOutline)"
                                                    Color="@(row.Default.IsActive ? Color.Success : Color.Default)" Size="Size.Small"
-                                                   title="فعال یا غیرفعال کردن نماد" Disabled="@IsBusy"
+                                                   aria-label="@($"فعال بودن {row.Default.Title}")" aria-pressed="@(row.Default.IsActive ? "true" : "false")" title="فعال یا غیرفعال کردن نماد" Disabled="@IsBusy"
                                                    OnClick="@(() => OnPriceItemSelectionChanged(row.Default.Id, !row.Default.IsActive))" />
                                     <MudIconButton Icon="@(row.Default.IsPinned ? Icons.Material.Filled.PushPin : Icons.Material.Outlined.PushPin)"
                                                    Color="@(row.Default.IsPinned ? Color.Primary : Color.Default)" Size="Size.Small"
-                                                   title="سنجاق کردن نماد" Disabled="@IsBusy"
+                                                   aria-label="@($"سنجاق کردن {row.Default.Title}")" aria-pressed="@(row.Default.IsPinned ? "true" : "false")" title="سنجاق کردن نماد" Disabled="@IsBusy"
                                                    OnClick="@(() => OnPinToggleAsync(row.Default.Id, row.Default.IsPinned))" />
                                 }
                                 <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"

@@ -1,16 +1,14 @@
-﻿using GoldEx.Client.Pages.Settings.ViewModels;
+using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Shared.DTOs.Prices;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace GoldEx.Client.Pages.Settings.Components.Prices;
 
 public partial class Editor
 {
     [Parameter, EditorRequired] public PriceSettingDto Price { get; set; } = default!;
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
     private PriceSettingVm _model = new();
 
@@ -108,7 +106,9 @@ public partial class Editor
         return Task.CompletedTask;
     }
 
-    private async Task Submit()
+    private Task Submit() => SaveOnceAsync(SaveCoreAsync);
+
+    private async Task SaveCoreAsync()
     {
         if (IsBusy)
             return;
@@ -129,6 +129,11 @@ public partial class Editor
         byte[] iconBytes;
         if (_model.IconFile is not null)
         {
+            if (_model.IconFile.Size > 2 * 1024 * 1024)
+            {
+                AddErrorToast("حجم تصویر باید حداکثر ۲ مگابایت باشد.");
+                return;
+            }
             await using var stream = _model.IconFile.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
             using var ms = new MemoryStream();
             await stream.CopyToAsync(ms);
@@ -148,12 +153,10 @@ public partial class Editor
             action: (svc, ct) => svc.UpdateAsync(Price.Id, request, ct),
             afterSend: () =>
             {
-                MudDialog.Close(DialogResult.Ok(true));
+                Session.Close(true);
                 return Task.CompletedTask;
             });
     }
 
-    private void Close() => MudDialog.Cancel();
-
-    
+    private void Close() => Session.Cancel();
 }

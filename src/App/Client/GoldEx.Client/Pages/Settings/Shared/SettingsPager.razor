@@ -1,0 +1,28 @@
+@typeparam TItem
+@{
+    var total = Table.GetFilteredItemsCount();
+    var start = total == 0 ? 0 : Table.CurrentPage * Table.RowsPerPage + 1;
+    var end = Math.Min((Table.CurrentPage + 1) * Table.RowsPerPage, total);
+    var pages = (total + Table.RowsPerPage - 1) / Table.RowsPerPage;
+}
+@if (total > 0)
+{
+    <nav class="st-pager" aria-label="صفحه‌بندی">
+        <span role="status">@PriceSettings.PersianDigits($"{start} تا {end} از {total}")</span>
+        @if (pages > 1)
+        {
+            <button class="st-action" type="button" aria-label="صفحه قبل" disabled="@(Table.CurrentPage == 0)" @onclick="() => Table.NavigateTo(Table.CurrentPage - 1)"><ShellIcon Name="previous" /></button>
+            <select aria-label="انتخاب صفحه" value="@Table.CurrentPage" @onchange="e => Table.NavigateTo(int.Parse(e.Value!.ToString()!))">
+                @for (var i = 0; i < pages; i++)
+                {
+                    <option value="@i">@PriceSettings.PersianDigits($"صفحه {i + 1}")</option>
+                }
+            </select>
+            <button class="st-action" type="button" aria-label="صفحه بعد" disabled="@(Table.CurrentPage + 1 >= pages)" @onclick="() => Table.NavigateTo(Table.CurrentPage + 1)"><ShellIcon Name="next" /></button>
+        }
+    </nav>
+}
+
+@code {
+    [Parameter, EditorRequired] public MudTable<TItem> Table { get; set; } = default!;
+}

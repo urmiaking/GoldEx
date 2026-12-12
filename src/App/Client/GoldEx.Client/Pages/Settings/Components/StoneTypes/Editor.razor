@@ -1,12 +1,12 @@
 @using GoldEx.Shared.Enums
-@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 
 <EditForm Model="Model" OnValidSubmit="Submit">
     <DataAnnotationsValidator />
 
-    <MudDialog>
+    <EditorDialogFrame>
         <DialogContent>
-            <MudGrid>
+            <MudGrid Spacing="3">
                 <MudItem xs="6">
                     <MudTextField @bind-Value="Model.Title"
                                    For="@(() => Model.Title)"
@@ -46,12 +46,9 @@
             </MudGrid>
         </DialogContent>
         <DialogActions>
-            <MudButton Color="Color.Error"
-                       OnClick="Close"
-                       StartIcon="@Icons.Material.Filled.Close"
-                       Variant="Variant.Filled">انصراف</MudButton>
+            <MudButton OnClick="Close">انصراف</MudButton>
 
-            <MudButton Class="m-2"
+            <MudButton
                        Color="Color.Primary"
                        Disabled="@IsBusy"
                        StartIcon="@Icons.Material.Filled.Save"
@@ -72,5 +69,5 @@
                 }
             </MudButton>
         </DialogActions>
-    </MudDialog>
+    </EditorDialogFrame>
 </EditForm>

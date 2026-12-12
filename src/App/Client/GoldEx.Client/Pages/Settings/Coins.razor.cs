@@ -1,19 +1,22 @@
-﻿using GoldEx.Client.Components.Services;
+using GoldEx.Client.Components.Components.Dialogs;
+using GoldEx.Client.Pages.Settings.Shared;
+using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Settings.Components.Coins;
 using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Shared.DTOs.Coins;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 using System.Globalization;
 
 namespace GoldEx.Client.Pages.Settings;
 
 public partial class Coins
 {
-    private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, FullScreen = false };
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private List<CoinVm> _coins = [];
     private bool _processing;
+    private bool _failed;
 
     [Inject] private HelpContext HelpContext { get; set; } = default!;
 
@@ -32,18 +35,20 @@ public partial class Coins
     private async Task LoadCoinsAsync()
     {
         _processing = true;
+        _failed = false;
         await SendRequestAsync<ICoinService, List<GetCoinResponse>>(
             action: (s, ct) => s.GetListAsync(null, ct),
             afterSend: response =>
             {
                 _coins = response.Select(CoinVm.CreateFrom).ToList();
-                _processing = false;
-            });
+            },
+            onFailure: () => _failed = true);
+        _processing = false;
     }
 
     private async Task OnCreate()
     {
-        var dialog = await DialogService.ShowAsync<Editor>("افزودن سکه جدید", _dialogOptions);
+        var dialog = Dialogs.Show<Editor>("افزودن سکه جدید");
 
         var result = await dialog.Result;
 
@@ -56,12 +61,12 @@ public partial class Coins
 
     private async Task OnEdit(CoinVm model)
     {
-        var parameters = new DialogParameters<Editor>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.Model, model }
+            [nameof(Editor.Model)] = EditorDraft.Copy(model)
         };
 
-        var dialog = await DialogService.ShowAsync<Editor>("ویرایش سکه", parameters, _dialogOptions);
+        var dialog = Dialogs.Show<Editor>("ویرایش سکه", parameters);
 
         var result = await dialog.Result;
 
@@ -90,12 +95,10 @@ public partial class Coins
     {
         var coinId = context.Id ?? throw new InvalidOperationException();
 
-        var result = await DialogService.ShowMessageBoxAsync(
+        var result = await SettingsConfirm.AskAsync(Dialogs,
             "حذف سکه",
             $"آیا از حذف سکه '{context.Title}' اطمینان دارید؟ این عملیات قابل بازگشت نیست.",
-            yesText: "حذف کن",
-            noText: "انصراف",
-            options: new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.ExtraSmall });
+            "حذف کن");
 
         if (result == true)
         {

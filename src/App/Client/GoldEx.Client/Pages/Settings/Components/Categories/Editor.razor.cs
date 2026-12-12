@@ -14,12 +14,12 @@ public partial class Editor
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
-        if (!Id.HasValue) 
+        if (!Id.HasValue)
             await LoadPrefixAsync();
 
-        await base.OnParametersSetAsync();
+        await base.OnInitializedAsync();
     }
 
     private async Task LoadPrefixAsync()
@@ -41,28 +41,28 @@ public partial class Editor
         Session?.SetBusy(true);
         try
         {
-        if (Id is null)
-        {
-            var request = ProductCategoryVm.ToCreateRequest(Model);
-            await SendRequestAsync<IProductCategoryService>(
-                action: (s, ct) => s.CreateAsync(request, ct),
-                afterSend: () =>
-                {
-                    Complete();
-                    return Task.CompletedTask;
-                });
-        }
-        else
-        {
-            var request = ProductCategoryVm.ToUpdateRequest(Model);
-            await SendRequestAsync<IProductCategoryService>(
-                action: (s, ct) => s.UpdateAsync(Model.Id, request, ct),
-                afterSend: () =>
-                {
-                    Complete();
-                    return Task.CompletedTask;
-                });
-        }
+            if (Id is null)
+            {
+                var request = ProductCategoryVm.ToCreateRequest(Model);
+                await SendRequestAsync<IProductCategoryService>(
+                    action: (s, ct) => s.CreateAsync(request, ct),
+                    afterSend: () =>
+                    {
+                        Complete();
+                        return Task.CompletedTask;
+                    });
+            }
+            else
+            {
+                var request = ProductCategoryVm.ToUpdateRequest(Model);
+                await SendRequestAsync<IProductCategoryService>(
+                    action: (s, ct) => s.UpdateAsync(Model.Id, request, ct),
+                    afterSend: () =>
+                    {
+                        Complete();
+                        return Task.CompletedTask;
+                    });
+            }
         }
         finally
         {

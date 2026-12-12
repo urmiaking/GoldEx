@@ -6,13 +6,13 @@ using GoldEx.Shared.DTOs.Prices;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace GoldEx.Client.Pages.Settings;
 
 public partial class PriceSettings
 {
-    private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Small };
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private List<PriceSettingsScopeDto> _scopes = [];
     private List<StorePriceSettingDto> _rows = [];
     private string _scopeKey = "";
@@ -90,11 +90,19 @@ public partial class PriceSettings
         _loading = false;
     }
 
-    private IEnumerable<StorePriceSettingDto> FilteredRows => _rows.Where(x =>
-        (_isGlobal || _filter == "all" || (_filter == "override" && x.IsOverride) || (_filter == "default" && !x.IsOverride)) &&
-        (string.IsNullOrWhiteSpace(_search) || x.Default.Title.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ||
-         ProviderLabel(x.EffectiveProviderType).Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ||
-         (x.EffectiveSymbol?.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)));
+    private IEnumerable<StorePriceSettingDto> FilteredRows
+    {
+        get
+        {
+            var query = _search.Trim().ToPersianChars().ToEnglishNumericsChars();
+            bool Matches(string? text) => text?.ToPersianChars().ToEnglishNumericsChars()
+                .Contains(query, StringComparison.OrdinalIgnoreCase) == true;
+
+            return _rows.Where(x =>
+                (_isGlobal || _filter == "all" || (_filter == "override" && x.IsOverride) || (_filter == "default" && !x.IsOverride)) &&
+                (query.Length == 0 || Matches(x.Default.Title) || Matches(ProviderLabel(x.EffectiveProviderType)) || Matches(x.EffectiveSymbol)));
+        }
+    }
 
     private string FilterClass(string key) => _filter == key ? "is-selected" : "";
     private static string ProviderLabel(PriceProviderType? type) => type?.GetDisplayName() ?? "بدون منبع خودکار";
@@ -125,22 +133,22 @@ public partial class PriceSettings
 
     private async Task OnEditPrice(StorePriceSettingDto row)
     {
-        IDialogReference dialog;
+        ResponsiveDialogSession dialog;
         if (_isGlobal)
         {
-            dialog = await DialogService.ShowAsync<Editor>($"تنظیمات نرخ {row.Default.Title}",
-                new DialogParameters<Editor> { { x => x.Price, row.Default } }, _dialogOptions);
+            dialog = Dialogs.Show<Editor>($"تنظیمات نرخ {row.Default.Title}",
+                new Dictionary<string, object> { [nameof(Editor.Price)] = row.Default });
         }
         else
         {
             if (!Guid.TryParse(_scopeKey, out var storeId)) return;
-            dialog = await DialogService.ShowAsync<StoreProviderEditor>($"منبع نرخ {row.Default.Title}",
-                new DialogParameters<StoreProviderEditor>
+            dialog = Dialogs.Show<StoreProviderEditor>($"منبع نرخ {row.Default.Title}",
+                new Dictionary<string, object>
                 {
-                    { x => x.StoreId, storeId },
-                    { x => x.StoreName, _scopes.First(x => ScopeKey(x) == _scopeKey).Name },
-                    { x => x.Price, row }
-                }, _dialogOptions);
+                    [nameof(StoreProviderEditor.StoreId)] = storeId,
+                    [nameof(StoreProviderEditor.StoreName)] = _scopes.First(x => ScopeKey(x) == _scopeKey).Name,
+                    [nameof(StoreProviderEditor.Price)] = row
+                });
         }
         if (await dialog.Result is { Canceled: false })
         {

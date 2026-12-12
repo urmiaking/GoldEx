@@ -2,7 +2,6 @@ using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Shared.DTOs.StoneTypes;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 using System;
 using System.Threading.Tasks;
 
@@ -12,9 +11,10 @@ public partial class Editor
 {
     [Parameter] public Guid? Id { get; set; }
     [Parameter] public StoneTypeVm Model { get; set; } = new();
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    private async Task Submit()
+    private Task Submit() => SaveOnceAsync(SaveCoreAsync);
+
+    private async Task SaveCoreAsync()
     {
         if (IsBusy)
             return;
@@ -26,7 +26,7 @@ public partial class Editor
                 action: (s, ct) => s.CreateAsync(request, ct),
                 afterSend: () =>
                 {
-                    MudDialog.Close(DialogResult.Ok(true));
+                    Session.Close(true);
                     return Task.CompletedTask;
                 });
         }
@@ -37,11 +37,11 @@ public partial class Editor
                 action: (s, ct) => s.UpdateAsync(Model.Id, request, ct),
                 afterSend: () =>
                 {
-                    MudDialog.Close(DialogResult.Ok(true));
+                    Session.Close(true);
                     return Task.CompletedTask;
                 });
         }
     }
 
-    private void Close() => MudDialog.Cancel();
+    private void Close() => Session.Cancel();
 }

@@ -1,0 +1,11 @@
+.st-empty {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 12px;
+    padding: 36px 14px;
+    color: var(--mud-palette-text-secondary);
+}
+.st-empty ::deep svg { width: 28px; height: 28px; }
+.st-skeleton { display: grid; gap: 16px; padding: var(--st-edge, 14px); }
+.st-form-loading > div { background: var(--mud-palette-surface); padding: 20px; border-radius: 16px; }

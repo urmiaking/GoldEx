@@ -1,4 +1,6 @@
-﻿using GoldEx.Client.Components.Services;
+using GoldEx.Sdk.Common.Extensions;
+using GoldEx.Client.Pages.Settings.Shared;
+using GoldEx.Client.Components.Services;
 using GoldEx.Shared.DTOs.LicensePayments;
 using GoldEx.Shared.DTOs.Licenses;
 using GoldEx.Shared.Enums;
@@ -9,9 +11,14 @@ namespace GoldEx.Client.Pages.Settings;
 
 public partial class LicenseRequests
 {
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     [Inject] public LicenseState LicenseState { get; set; } = default!;
 
     private List<LicensePaymentResponse> _requests = [];
+
+    private bool _loading = true;
+    private bool _failed;
 
     protected override async Task OnInitializedAsync()
     {
@@ -21,17 +28,21 @@ public partial class LicenseRequests
 
     private async Task LoadReportsAsync()
     {
+        _loading = true;
+        _failed = false;
         await SendRequestAsync<ILicensePaymentService, List<LicensePaymentResponse>>(
             action: (s, ct) => s.GetListAsync(ct),
-            afterSend: response => _requests = response);
+            afterSend: response => _requests = response,
+            onFailure: () => _failed = true);
+        _loading = false;
     }
 
     private async Task OnSetStatus(LicensePaymentResponse context, LicensePaymentStatus status)
     {
-        var result = await DialogService.ShowMessageBoxAsync(
+        var result = await SettingsConfirm.AskAsync(Dialogs,
             "هشدار",
-            "آیا مطمئن هستید؟",
-            yesText: "بله", cancelText: "لغو");
+            $"وضعیت درخواست با شماره پیگیری {context.PaymentReference} به «{status.GetDisplayName()}» تغییر کند؟",
+            "تأیید تغییر وضعیت");
 
         if (result is true)
         {

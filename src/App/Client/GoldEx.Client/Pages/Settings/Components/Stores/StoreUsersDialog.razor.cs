@@ -2,7 +2,6 @@ using GoldEx.Shared.DTOs.Stores;
 using GoldEx.Shared.DTOs.UserAccounts;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,10 +11,11 @@ namespace GoldEx.Client.Pages.Settings.Components.Stores;
 
 public partial class StoreUsersDialog
 {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public Guid StoreId { get; set; }
     [Parameter] public string StoreName { get; set; } = string.Empty;
 
+    private bool _loaded;
+    private bool _failed;
     private List<GetUserAccountResponse> _allUsers = [];
     private HashSet<Guid> _selectedUserIds = [];
     private string _searchQuery = string.Empty;
@@ -28,7 +28,8 @@ public partial class StoreUsersDialog
 
     private async Task LoadDataAsync()
     {
-        // 1. Fetch active users in the system
+        _failed = false;
+        _loaded = false;
         var users = await SendRequestAsync<IUserAccountService, List<GetUserAccountResponse>>(
             action: (service, token) => service.GetAccountsListAsync(token));
 
@@ -41,6 +42,8 @@ public partial class StoreUsersDialog
         var assigned = await SendRequestAsync<IStoreService, List<Guid>>(
             action: (service, token) => service.GetStoreUsersAsync(StoreId, token));
 
+        _failed = users is null || assigned is null;
+        _loaded = !_failed;
         if (assigned != null)
         {
             _selectedUserIds = assigned.ToHashSet();
@@ -81,8 +84,11 @@ public partial class StoreUsersDialog
             : _allUsers.Where(u => u.FullName.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase)
                                    || u.Username.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase));
 
-    private async Task SaveAsync()
+    private Task SaveAsync() => SaveOnceAsync(SaveCoreAsync);
+
+    private async Task SaveCoreAsync()
     {
+        if (!_loaded) return;
         var request = new AssignStoreUsersRequest(_selectedUserIds.ToList());
 
         await SendRequestAsync<IStoreService>(
@@ -90,10 +96,10 @@ public partial class StoreUsersDialog
             afterSend: () =>
             {
                 AddSuccessToast("تخصیص کاربران با موفقیت به‌روزرسانی شد.");
-                MudDialog.Close(DialogResult.Ok(true));
+                Session.Close(true);
                 return Task.CompletedTask;
             });
     }
 
-    private void Cancel() => MudDialog.Cancel();
+    private void Cancel() => Session.Cancel();
 }

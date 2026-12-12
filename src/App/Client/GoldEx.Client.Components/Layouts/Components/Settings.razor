@@ -13,13 +13,12 @@
 </button>
 
 <dialog id="gex-settings-sheet" @ref="_panel" class="gex-settings-sheet"
-        aria-labelledby="gex-settings-title" aria-describedby="gex-settings-description" dir="rtl">
+        aria-labelledby="gex-settings-title" dir="rtl">
     <div class="gex-settings-handle" aria-hidden="true"></div>
     <header class="gex-settings-sheet-header">
         <span class="gex-settings-sheet-symbol"><ShellIcon Name="settings" /></span>
         <div class="gex-settings-sheet-heading">
             <h2 id="gex-settings-title">تنظیمات برنامه</h2>
-            <p id="gex-settings-description">بخش موردنظر برای مدیریت فروشگاه را انتخاب کنید.</p>
         </div>
         <button type="button" class="gex-icon-button gex-settings-sheet-close"
                 aria-label="بستن تنظیمات" data-settings-close autofocus>
@@ -28,47 +27,7 @@
     </header>
 
     <nav class="gex-settings-sheet-scroll" aria-label="بخش‌های تنظیمات">
-        <section class="gex-settings-section" aria-labelledby="gex-settings-general">
-            <h3 id="gex-settings-general">عمومی و کالاها</h3>
-            <div class="gex-settings-links">
-                <SettingsSheetLink Href="@ClientRoutes.Settings.Index" Icon="display" Title="اطلاعات پایه" Description="تنظیمات اصلی برنامه" OnNavigate="CloseAsync" />
-                <StoreModuleGate Module="ai"><ChildContent>
-                <SettingsSheetLink Href="@ClientRoutes.Settings.PersonalAccessTokens" Icon="spark" Title="اتصال به هوش مصنوعی (MCP)" Description="کلیدهای دسترسی و اتصال" OnNavigate="CloseAsync" />
-                </ChildContent></StoreModuleGate>
-                <SettingsSheetLink Href="@ClientRoutes.ProductCategories.Index" Icon="grid" Title="دسته‌بندی اجناس" OnNavigate="CloseAsync" />
-                <SettingsSheetLink Href="@ClientRoutes.Settings.ProductAttributes" Icon="list" Title="ویژگی‌های توصیفی کالاها" OnNavigate="CloseAsync" />
-                <SettingsSheetLink Href="@ClientRoutes.Settings.StoneTypes" Icon="gem" Title="مدیریت سنگ‌ها" OnNavigate="CloseAsync" />
-            </div>
-        </section>
-        <section class="gex-settings-section" aria-labelledby="gex-settings-prices">
-            <h3 id="gex-settings-prices">قیمت‌ها و حسابداری</h3>
-            <div class="gex-settings-links">
-                <AuthorizeView Roles="@($"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")">
-                    <SettingsSheetLink Href="@ClientRoutes.Settings.PriceSettings" Icon="chart-bar" Title="مدیریت نمادها" OnNavigate="CloseAsync" />
-                    </AuthorizeView>
-<AuthorizeView Roles="@BuiltinRoles.Administrators">
-                    <SettingsSheetLink Href="@ClientRoutes.Settings.PriceUnits" Icon="wallet" Title="مدیریت واحدهای ارزی" OnNavigate="CloseAsync" />
-                </AuthorizeView>
-                <SettingsSheetLink Href="@ClientRoutes.Settings.Coins" Icon="gem" Title="مدیریت سکه‌ها" OnNavigate="CloseAsync" />
-                <SettingsSheetLink Href="@ClientRoutes.Settings.FinancialAccounts" Icon="wallet" Title="مدیریت حساب‌های مالی" OnNavigate="CloseAsync" />
-                <AuthorizeView Roles="@BuiltinRoles.Administrators">
-                    <SettingsSheetLink Href="@ClientRoutes.Settings.LedgerAccounts" Icon="grid" Title="مدیریت سرفصل‌های حسابداری" OnNavigate="CloseAsync" />
-                    <SettingsSheetLink Href="@ClientRoutes.Settings.Stores" Icon="store" Title="مدیریت فروشگاه‌ها" OnNavigate="CloseAsync" />
-                </AuthorizeView>
-            </div>
-        </section>
-        <section class="gex-settings-section" aria-labelledby="gex-settings-tools">
-            <h3 id="gex-settings-tools">ابزارها و خدمات</h3>
-            <div class="gex-settings-links">
-                <SettingsSheetLink Href="@ClientRoutes.Settings.BarcodeBuilder" Icon="package" Title="طراحی بارکد محصولات" OnNavigate="CloseAsync" />
-                <SettingsSheetLink Href="@ClientRoutes.Settings.SmsTemplates" Icon="mail" Title="مدیریت قالب‌های پیامکی" OnNavigate="CloseAsync" />
-                <SettingsSheetLink Href="@ClientRoutes.Settings.SmsLogs" Icon="history" Title="تاریخچه پیامک‌ها" OnNavigate="CloseAsync" />
-                <AuthorizeView Roles="@BuiltinRoles.Administrators">
-                    <SettingsSheetLink Href="@ClientRoutes.Settings.BackupRestore" Icon="refresh" Title="پشتیبان‌گیری و بازنشانی" OnNavigate="CloseAsync" />
-                    <SettingsSheetLink Href="@ClientRoutes.Settings.LicenseRequests" Icon="file" Title="درخواست‌های تمدید و ارتقاء" OnNavigate="CloseAsync" />
-                </AuthorizeView>
-            </div>
-        </section>
+        <SettingsSections Mobile="true" OnNavigate="CloseAsync" />
     </nav>
 </dialog>
 

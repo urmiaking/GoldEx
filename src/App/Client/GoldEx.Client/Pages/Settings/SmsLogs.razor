@@ -1,4 +1,4 @@
-﻿@using GoldEx.Shared.DTOs.SmsLogs
+@using GoldEx.Shared.DTOs.SmsLogs
 @inherits GoldExComponentBase
 
 @attribute [Route(ClientRoutes.Settings.SmsLogs)]
@@ -6,84 +6,33 @@
 
 <PageTitle>تاریخچه پیامک ها</PageTitle>
 
-<div class="d-flex align-center justify-space-between flex-wrap">
-    <MudText Typo="Typo.h6" GutterBottom="true">تاریخچه پیامک ها</MudText>
-    <MudSpacer />
-    <MudTextField T="string" Clearable="true" Immediate="true"
-                  ValueChanged="@(s => OnSearch(s))" Placeholder="جستجو ..."
-                  Adornment="Adornment.Start" Variant="Variant.Outlined" DebounceInterval="500"
-                  Margin="Margin.Dense" AdornmentIcon="@Icons.Material.Filled.Search"
-                  IconSize="Size.Small" Class="m-0" />
+<SettingsHeading Icon="history" Title="تاریخچه پیامک‌ها" />
+<div class="st-panel">
+    <div class="st-toolbar">
+        <MudTextField T="string" Immediate="true" Clearable="true" ValueChanged="OnSearch" Placeholder="جستجو در پیامک‌ها"
+                      aria-label="جستجو در پیامک‌ها" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                      Margin="Margin.Dense" Variant="Variant.Outlined" DebounceInterval="500" Class="ma-0" />
+        <button type="button" class="st-action" disabled="@IsBusy" title="به‌روزرسانی" aria-label="به‌روزرسانی" @onclick="() => _table.ReloadServerData()"><ShellIcon Name="refresh" /></button>
+    </div>
+    <MudTable T="SmsLogResponse" @ref="_table" ServerData="LoadSmsLogsAsync" RowsPerPage="10" Breakpoint="Breakpoint.None"
+              SelectOnRowClick="false" Dense="true" Elevation="0" Class="st-server">
+        <RowTemplate>
+            <MudTd>
+                <article class="st-message">
+                    <div class="st-row">
+                        <span class="st-name" dir="ltr">@context.Receiver</span>
+                        <small>@context.CreatedAt.ToString("f")</small>
+                        <span class="@(context.Delivered ? "st-ok" : "st-danger")">@(context.Delivered ? "ارسال شده" : "خطا در ارسال")</span>
+                    </div>
+                    <p>@context.Message</p>
+                </article>
+            </MudTd>
+        </RowTemplate>
+        <LoadingContent><SettingsState Loading="true" /></LoadingContent>
+        <NoRecordsContent>
+            <SettingsState Failed="_failed" Empty="true" Retry="() => _table.ReloadServerData()"
+                           Message="@(string.IsNullOrWhiteSpace(_searchString) ? "موردی برای نمایش وجود ندارد." : "موردی پیدا نشد. جستجو را تغییر دهید.")" />
+        </NoRecordsContent>
+        <PagerContent><SettingsPager TItem="SmsLogResponse" Table="_table" /></PagerContent>
+    </MudTable>
 </div>
-
-<MudDivider Class="my-2" />
-
-<MudTable T="SmsLogResponse" @ref="_table" Hover="true" FixedHeader="true" Dense="true"
-          ServerData="LoadSmsLogsAsync" SelectOnRowClick="false" Breakpoint="Breakpoint.Xs"
-          Elevation="24" RowsPerPage="10" Class="p-2 mt-4" ContainerClass="responsive-table-login">
-    <ColGroup>
-        <col />
-        <col span="2" />
-        <col />
-        <col />
-    </ColGroup>
-    <HeaderContent>
-        <MudTh>گیرنده</MudTh>
-        <MudTh>متن پیام</MudTh>
-        <MudTh>تاریخ ارسال</MudTh>
-        <MudTh>وضعیت</MudTh>
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd DataLabel="گیرنده">@context.Receiver</MudTd>
-        <MudTd DataLabel="متن پیام" Class="w-md-50">
-            <MudText Typo="Typo.body2">@context.Message</MudText>
-        </MudTd>
-        <MudTd DataLabel="تاریخ ارسال">@context.CreatedAt.ToString("D")</MudTd>
-        <MudTd DataLabel="وضعیت">
-            <div class="d-flex gap-2 align-center">
-                @if (context.Delivered)
-                {
-                    <MudIcon Color="Color.Success" Icon="@Icons.Material.Outlined.Check"/>
-                    <MudText Typo="Typo.body2">ارسال شده</MudText>
-                }
-                else
-                {
-                    <MudIcon Color="Color.Error" Icon="@Icons.Material.Outlined.Warning"/>
-                    <MudText Typo="Typo.body2">خطا در ارسال</MudText>
-                }
-            </div>
-        </MudTd>
-    </RowTemplate>
-    <NoRecordsContent>
-        <MudText>هیچ پیامکی یافت نشد</MudText>
-    </NoRecordsContent>
-    <LoadingContent>
-        <MudText>در حال بارگیری</MudText>
-    </LoadingContent>
-    <PagerContent>
-        @{
-            var totalItems = _table.GetFilteredItemsCount();
-            var startItem = totalItems == 0 ? 0 : _table.CurrentPage * _table.RowsPerPage + 1;
-            var endItem = Math.Min((_table.CurrentPage + 1) * _table.RowsPerPage, totalItems);
-            var pageCount = (totalItems + _table.RowsPerPage - 1) / _table.RowsPerPage;
-            var infoText = $"نمایش {startItem} تا {endItem} از {totalItems} ردیف";
-        }
-
-        <div class="d-flex flex-column flex-sm-row align-center justify-sm-space-between w-100 pa-4" style="gap: 1rem;">
-            <div class="mud-table-pagination-caption">
-                @infoText
-            </div>
-            <MudPagination SelectedChanged="PageChanged"
-                           Selected="@(_table.CurrentPage + 1)"
-                           Color="Color.Primary"
-                           Count="@pageCount"
-                           Class="justify-center"
-                           BoundaryCount="1"
-                           MiddleCount="3"/>
-
-            <div class="d-none d-sm-block mud-table-pagination-caption" style="visibility: hidden; pointer-events: none;">
-                @infoText
-            </div>
-        </div>
-    </PagerContent>
-</MudTable>

@@ -1,10 +1,10 @@
+using GoldEx.Client.Components.Components.Dialogs;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Settings.Components.StoneTypes;
 using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Shared.DTOs.StoneTypes;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,9 +14,11 @@ namespace GoldEx.Client.Pages.Settings;
 
 public partial class StoneTypes
 {
-    private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, FullScreen = false };
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private IEnumerable<StoneTypeVm> _stoneTypes = new List<StoneTypeVm>();
     private bool _processing;
+    private bool _failed;
 
     [Inject] private HelpContext HelpContext { get; set; } = default!;
 
@@ -35,6 +37,7 @@ public partial class StoneTypes
     private async Task LoadStoneTypesAsync()
     {
         _processing = true;
+        _failed = false;
 
         await SendRequestAsync<IStoneTypeService, List<GetStoneTypeResponse>>(
             action: (s, ct) => s.GetListAsync(new StoneTypeRequestFilter(null, null), ct),
@@ -45,15 +48,16 @@ public partial class StoneTypes
                     var vm = StoneTypeVm.CreateFrom(item);
                     vm.Index = index + 1;
                     return vm;
-                });
+                }).ToList();
 
-                _processing = false;
-            });
+            },
+            onFailure: () => _failed = true);
+        _processing = false;
     }
 
     private async Task OnCreate()
     {
-        var dialog = await DialogService.ShowAsync<Editor>("افزودن سنگ جدید", _dialogOptions);
+        var dialog = Dialogs.Show<Editor>("افزودن سنگ جدید");
 
         var result = await dialog.Result;
 
@@ -66,13 +70,13 @@ public partial class StoneTypes
 
     private async Task OnEdit(StoneTypeVm model)
     {
-        var parameters = new DialogParameters<Editor>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.Model, model },
-            { x => x.Id, model.Id }
+            [nameof(Editor.Model)] = EditorDraft.Copy(model),
+            [nameof(Editor.Id)] = model.Id
         };
 
-        var dialog = await DialogService.ShowAsync<Editor>("ویرایش سنگ", parameters, _dialogOptions);
+        var dialog = Dialogs.Show<Editor>("ویرایش سنگ", parameters);
 
         var result = await dialog.Result;
 
@@ -85,9 +89,11 @@ public partial class StoneTypes
 
     private async Task OnToggleStatus(StoneTypeVm model)
     {
-        await SendRequestAsync<IStoneTypeService>((s, ct) => s.ToggleStatusAsync(model.Id, ct));
-
-        AddSuccessToast("وضعیت سنگ با موفقیت تغییر کرد.");
-        await LoadStoneTypesAsync();
+        await SendRequestAsync<IStoneTypeService>((s, ct) => s.ToggleStatusAsync(model.Id, ct),
+            afterSend: async () =>
+            {
+                AddSuccessToast("وضعیت سنگ با موفقیت تغییر کرد.");
+                await LoadStoneTypesAsync();
+            });
     }
 }

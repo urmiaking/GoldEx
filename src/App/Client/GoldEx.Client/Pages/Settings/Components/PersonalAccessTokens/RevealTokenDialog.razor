@@ -1,13 +1,13 @@
 @using GoldEx.Shared.DTOs.PersonalAccessTokens
-@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 
-<MudDialog>
+<EditorDialogFrame>
     <DialogContent>
         <MudAlert Severity="Severity.Warning" Variant="Variant.Filled" Class="mb-4" Elevation="4">
-            <strong>توجه بسیار مهم:</strong> این کلید دسترسی فقط <strong>یک‌بار</strong> نمایش داده می‌شود! لطفاً آن را کپی کرده و در مکانی امن ذخیره فرمایید. در صورت مفقودی، باید کلید جدیدی صادر کنید.
+            <span class="st-name">توجه بسیار مهم:</span> این کلید دسترسی فقط <span class="st-name">یک‌بار</span> نمایش داده می‌شود! لطفاً آن را کپی کرده و در مکانی امن ذخیره فرمایید. در صورت مفقودی، باید کلید جدیدی صادر کنید.
         </MudAlert>
 
-        <MudText Typo="Typo.subtitle2" Class="mb-2">کلید دسترسی شخصی شما (Personal Access Token):</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">کلید دسترسی شخصی شما (Personal Access Token):</MudText>
 
         <div class="d-flex align-center gap-2 mb-4 p-2" style="background: rgba(var(--mud-palette-surface-rgb), 0.8); border: 1px solid var(--mud-palette-primary); border-radius: 8px;">
             <MudTextField Value="@Token"
@@ -21,8 +21,8 @@
                           OnAdornmentClick="CopyTokenToClipboard" />
         </div>
 
-        <MudText Typo="Typo.body2" Class="text-muted">
-            نام کلید: <strong>@Name</strong> | پیشوند: <code>@TokenPrefix</code>
+        <MudText Typo="Typo.body2">
+            نام کلید: <span class="st-name">@Name</span> | پیشوند: <code>@TokenPrefix</code>
         </MudText>
     </DialogContent>
     <DialogActions>
@@ -31,4 +31,4 @@
                    StartIcon="@Icons.Material.Filled.CheckCircle"
                    Variant="Variant.Filled">متوجه شدم و کلید را کپی کردم</MudButton>
     </DialogActions>
-</MudDialog>
+</EditorDialogFrame>

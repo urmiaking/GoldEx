@@ -1,34 +1,12 @@
-@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 
 <EditForm Model="Model" OnValidSubmit="Submit">
     <DataAnnotationsValidator />
 
-    <MudDialog Class="custom-editor-dialog">
+    <EditorDialogFrame>
         <DialogContent>
-            <style>
-                .preview-box {
-                    width: 100%;
-                    border-radius: 8px;
-                    border: 1px dashed rgba(255, 255, 255, 0.2);
-                    background: rgba(255, 255, 255, 0.03);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    overflow: hidden;
-                }
-                .logo-preview {
-                    height: 80px;
-                    width: 80px;
-                    border-radius: 12px;
-                }
-                .background-preview {
-                    height: 100px;
-                    width: 100%;
-                }
-            </style>
-
-            <MudGrid>
-                <MudItem xs="12" md="6">
+            <MudGrid Spacing="3">
+                <MudItem xs="12" sm="6">
                     <MudTextField @bind-Value="Model.Name"
                                   For="@(() => Model.Name)"
                                   Label="نام فروشگاه"
@@ -36,7 +14,7 @@
                                   Variant="Variant.Outlined" />
                 </MudItem>
 
-                <MudItem xs="12" md="6">
+                <MudItem xs="12" sm="6">
                     <MudTextField @bind-Value="Model.Slug"
                                   For="@(() => Model.Slug)"
                                   Label="شناسه انگلیسی (Slug)"
@@ -58,8 +36,8 @@
                 </MudItem>
 
                 <!-- Logo Section -->
-                <MudItem xs="12" md="6" Class="d-flex flex-column gap-2">
-                    <MudText Typo="Typo.subtitle2">لوگو فروشگاه</MudText>
+                <MudItem xs="12" sm="6" Class="d-flex flex-column gap-2">
+                    <MudText Typo="Typo.body2">لوگو فروشگاه</MudText>
                     <div class="preview-box pa-2" style="height: 100px;">
                         @if (!string.IsNullOrWhiteSpace(_logoPreviewUrl))
                         {
@@ -72,8 +50,8 @@
                     </div>
                     <MudFileUpload T="IBrowserFile" Accept=".png,.jpg,.jpeg" FilesChanged="OnLogoFileChanged">
                         <CustomContent Context="ctx">
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Success"
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
                                        FullWidth="true"
                                        OnClick="ctx.OpenFilePickerAsync"
                                        StartIcon="@Icons.Material.Filled.CloudUpload"
@@ -85,8 +63,8 @@
                 </MudItem>
 
                 <!-- Background Image Section -->
-                <MudItem xs="12" md="6" Class="d-flex flex-column gap-2">
-                    <MudText Typo="Typo.subtitle2">تصویر پس‌زمینه کارت فروشگاه</MudText>
+                <MudItem xs="12" sm="6" Class="d-flex flex-column gap-2">
+                    <MudText Typo="Typo.body2">تصویر پس‌زمینه کارت فروشگاه</MudText>
                     <div class="preview-box pa-2" style="height: 100px;">
                         @if (!string.IsNullOrWhiteSpace(_backgroundPreviewUrl))
                         {
@@ -99,8 +77,8 @@
                     </div>
                     <MudFileUpload T="IBrowserFile" Accept=".png,.jpg,.jpeg" FilesChanged="OnBackgroundFileChanged">
                         <CustomContent Context="ctx">
-                            <MudButton Variant="Variant.Filled"
-                                       Color="Color.Success"
+                            <MudButton Variant="Variant.Outlined"
+                                       Color="Color.Primary"
                                        FullWidth="true"
                                        OnClick="ctx.OpenFilePickerAsync"
                                        StartIcon="@Icons.Material.Filled.CloudUpload"
@@ -118,7 +96,7 @@
                 </MudItem>
                 <MudItem xs="12">
                     <MudPaper Outlined="true" Elevation="0" Class="pa-3 d-flex flex-column gap-2">
-                        <MudText Typo="Typo.subtitle2">ماژول‌های خریداری‌شده</MudText>
+                        <MudText Typo="Typo.body2">ماژول‌های خریداری‌شده</MudText>
                         <MudText Typo="Typo.caption" Color="Color.Secondary">امکانات را مستقل از هم فعال کنید. غیرفعال‌سازی اطلاعات قبلی را حذف نمی‌کند.</MudText>
                         <MudSwitch @bind-Value="Model.SmartTrayEnabled" Color="Color.Success" Label="سینی هوشمند" Disabled="@(Model.Slug == "demo")" />
                         <MudSwitch @bind-Value="Model.AiEnabled" Color="Color.Success" Label="هوش مصنوعی (MCP)" Disabled="@(Model.Slug == "demo")" />
@@ -128,13 +106,9 @@
             </MudGrid>
         </DialogContent>
         <DialogActions>
-            <MudButton Color="Color.Error"
-                        OnClick="Close"
-                        StartIcon="@Icons.Material.Filled.Close"
-                        Variant="Variant.Filled"
-                        Size="Size.Small">انصراف</MudButton>
+            <MudButton OnClick="Close">انصراف</MudButton>
 
-            <MudButton Class="m-2"
+            <MudButton
                         Color="Color.Primary"
                         Disabled="@IsBusy"
                         StartIcon="@Icons.Material.Filled.Save"
@@ -154,5 +128,5 @@
                 }
             </MudButton>
         </DialogActions>
-    </MudDialog>
+    </EditorDialogFrame>
 </EditForm>

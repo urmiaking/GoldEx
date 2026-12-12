@@ -3,19 +3,18 @@ using GoldEx.Shared.DTOs.ProductCategories;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace GoldEx.Client.Pages.Settings.Components.Categories;
 
 public partial class CategoryAttributesDialog
 {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
     [Parameter] public Guid CategoryId { get; set; }
     [Parameter] public string CategoryName { get; set; } = string.Empty;
 
     private bool _isLoading = true;
     private bool _isSaving;
+    private bool _failed;
 
     private List<ProductAttributeDto> _allAttributes = [];
     private List<CategoryAttributeDto> _currentAssigned = [];
@@ -39,6 +38,7 @@ public partial class CategoryAttributesDialog
         var assignedAttrs = await SendRequestAsync<IProductAttributeService, List<CategoryAttributeDto>>(
             action: (s, ct) => s.GetCategoryAttributesAsync(CategoryId, ct));
 
+        _failed = allAttrs is null || assignedAttrs is null;
         _currentAssigned = assignedAttrs ?? [];
 
         var assignedMap = _currentAssigned.ToDictionary(x => x.AttributeId);
@@ -66,8 +66,11 @@ public partial class CategoryAttributesDialog
         _isLoading = false;
     }
 
-    private async Task SaveAsync()
+    private Task SaveAsync() => SaveOnceAsync(SaveCoreAsync);
+
+    private async Task SaveCoreAsync()
     {
+        if (_failed || _isLoading) return;
         _isSaving = true;
         try
         {
@@ -87,7 +90,7 @@ public partial class CategoryAttributesDialog
                 afterSend: () =>
                 {
                     AddSuccessToast("ویژگی‌های دسته‌بندی با موفقیت ذخیره شدند.");
-                    MudDialog.Close(DialogResult.Ok(true));
+                    Session.Close(true);
                     return Task.CompletedTask;
                 });
         }
@@ -97,7 +100,7 @@ public partial class CategoryAttributesDialog
         }
     }
 
-    private void Cancel() => MudDialog.Cancel();
+    private void Cancel() => Session.Cancel();
 
     public class CategoryAttributeRowVm
     {

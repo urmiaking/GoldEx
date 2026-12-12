@@ -1,68 +1,42 @@
 @using GoldEx.Shared.DTOs.UserAccounts
-@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 
-<MudDialog Class="custom-store-users-dialog">
-    <TitleContent>
-        <div class="d-flex align-center gap-2">
-            <MudIcon Icon="@Icons.Material.Filled.GroupAdd" Color="Color.Info" />
-            <MudText Typo="Typo.h6">تخصیص کاربران به فروشگاه "@StoreName"</MudText>
-        </div>
-    </TitleContent>
+<EditorDialogFrame>
     <DialogContent>
-        <div class="d-flex align-center justify-space-between mb-4">
+        <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-4">
             <MudTextField T="string" Clearable="true" Immediate="true"
-                          ValueChanged="OnSearchChanged" Placeholder="جستجو در کاربران ..."
+                          ValueChanged="OnSearchChanged" Placeholder="جستجوی نام یا نام کاربری" aria-label="جستجوی کاربران"
                           Adornment="Adornment.Start" Variant="Variant.Outlined" DebounceInterval="300"
                           Margin="Margin.Dense" AdornmentIcon="@Icons.Material.Filled.Search"
                           IconSize="Size.Small" Class="m-0" Style="max-width: 300px;" />
             
             <MudCheckBox T="bool" Value="IsAllSelected" ValueChanged="OnSelectAllChanged"
-                         Color="Color.Primary" Label="انتخاب همه کاربران" />
+                         Color="Color.Primary" Label="انتخاب همه نتایج" Disabled="@(!_loaded || !FilteredUsers.Any())" />
         </div>
 
-        <div style="max-height: 400px; overflow-y: auto;">
-            <MudTable Items="FilteredUsers" Hover="true" Dense="true" Elevation="0" Loading="IsBusy">
-                <HeaderContent>
-                    <MudTh Style="width: 60px;"></MudTh>
-                    <MudTh>نام و نام خانوادگی</MudTh>
-                    <MudTh>نام کاربری</MudTh>
-                    <MudTh>نقش کاربری</MudTh>
-                </HeaderContent>
-                <RowTemplate>
-                    <MudTd>
-                        <MudCheckBox T="bool" Value="IsUserSelected(context.Id)"
-                                     ValueChanged="v => OnUserSelectionToggled(context.Id, v)"
-                                     Color="Color.Primary" />
-                    </MudTd>
-                    <MudTd>@context.FullName</MudTd>
-                    <MudTd>@context.Username</MudTd>
-                    <MudTd>
-                        <MudChip T="string" Color="Color.Default" Size="Size.Small" Variant="Variant.Text">
-                            @context.Role
-                        </MudChip>
-                    </MudTd>
-                </RowTemplate>
-                <NoRecordsContent>
-                    <MudText>هیچ کاربری یافت نشد</MudText>
-                </NoRecordsContent>
-            </MudTable>
-        </div>
+        <SettingsState Loading="@(!_loaded && !_failed)" Failed="_failed" Retry="LoadDataAsync"
+                       Empty="@(!FilteredUsers.Any())" Message="کاربری با این مشخصات پیدا نشد.">
+            @foreach (var user in FilteredUsers)
+            {
+                <div class="d-flex align-center justify-space-between flex-wrap py-2 gap-2" @key="user.Id">
+                    <MudCheckBox T="bool" Value="IsUserSelected(user.Id)" Label="@user.FullName"
+                                 ValueChanged="v => OnUserSelectionToggled(user.Id, v)" Color="Color.Primary" />
+                    <small><bdi>@user.Username</bdi> · @user.Role</small>
+                </div>
+            }
+        </SettingsState>
     </DialogContent>
     <DialogActions>
-        <MudButton Color="Color.Error"
-                   OnClick="Cancel"
-                   StartIcon="@Icons.Material.Filled.Close"
-                   Variant="Variant.Filled"
-                   Size="Size.Small">انصراف</MudButton>
+        <MudButton OnClick="Cancel">انصراف</MudButton>
 
-        <MudButton Class="m-2"
+        <MudButton
                    Color="Color.Primary"
-                   Disabled="@IsBusy"
+                   Disabled="@(IsBusy || !_loaded)"
                    StartIcon="@Icons.Material.Filled.Save"
                    OnClick="SaveAsync"
                    Variant="Variant.Filled"
                    Size="Size.Small">
-            @if (IsBusy)
+            @if (Session.IsBusy)
             {
                 <MudProgressCircular Class="ms-n1"
                                      Size="Size.Small"
@@ -75,4 +49,4 @@
             }
         </MudButton>
     </DialogActions>
-</MudDialog>
+</EditorDialogFrame>

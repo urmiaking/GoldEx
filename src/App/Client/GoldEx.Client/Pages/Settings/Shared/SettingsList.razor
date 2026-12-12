@@ -1,0 +1,42 @@
+@typeparam TItem
+
+@{
+    var query = _query.Trim().ToPersianChars().ToEnglishNumericsChars();
+    var matches = query.Length == 0 ? Items : Items.Where(item =>
+        Search(item).ToPersianChars().ToEnglishNumericsChars().Contains(query, StringComparison.OrdinalIgnoreCase));
+    var rows = matches.ToList();
+}
+<div class="st-panel st-directory">
+    <div class="st-toolbar">
+        <label class="st-search">
+            <ShellIcon Name="search" />
+            <input type="search" aria-label="@Placeholder" placeholder="@Placeholder" @bind="_query" @bind:event="oninput" />
+        </label>
+        @if (!Loading && !Failed)
+        {
+            <span class="st-muted" role="status">@PriceSettings.PersianDigits(rows.Count.ToString()) مورد</span>
+        }
+    </div>
+    <SettingsState Loading="Loading" Failed="Failed" Retry="Retry" Empty="@(rows.Count == 0)"
+                   Message="@(Items.Any() ? "موردی پیدا نشد. جستجو را تغییر دهید." : EmptyMessage)">
+        <div class="@ListClass">
+            @foreach (var row in rows)
+            {
+                @Row(row)
+            }
+        </div>
+    </SettingsState>
+</div>
+
+@code {
+    private string _query = "";
+    [Parameter, EditorRequired] public IEnumerable<TItem> Items { get; set; } = [];
+    [Parameter, EditorRequired] public Func<TItem, string> Search { get; set; } = default!;
+    [Parameter, EditorRequired] public string Placeholder { get; set; } = "";
+    [Parameter] public string EmptyMessage { get; set; } = "هنوز موردی ثبت نشده است. از دکمه افزودن استفاده کنید.";
+    [Parameter] public string ListClass { get; set; } = "st-list";
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Failed { get; set; }
+    [Parameter] public EventCallback Retry { get; set; }
+    [Parameter, EditorRequired] public RenderFragment<TItem> Row { get; set; } = default!;
+}

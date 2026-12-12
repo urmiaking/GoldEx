@@ -1,18 +1,20 @@
+using GoldEx.Client.Components.Components.Dialogs;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Settings.Components.Categories;
 using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Shared.DTOs.ProductCategories;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace GoldEx.Client.Pages.Settings;
 
 public partial class CategoriesList
 {
-    private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, FullScreen = false };
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private IEnumerable<ProductCategoryVm> _productCategories = new List<ProductCategoryVm>();
     private bool _processing;
+    private bool _failed;
 
     [Inject] private HelpContext HelpContext { get; set; } = default!;
 
@@ -31,6 +33,7 @@ public partial class CategoriesList
     private async Task LoadCategoriesAsync()
     {
         _processing = true;
+        _failed = false;
 
         await SendRequestAsync<IProductCategoryService, List<GetProductCategoryResponse>>(
             action: (s, ct) => s.GetListAsync(ct),
@@ -41,15 +44,16 @@ public partial class CategoriesList
                     var vm = ProductCategoryVm.CreateFrom(item);
                     vm.Index = index + 1;
                     return vm;
-                });
+                }).ToList();
 
-                _processing = false;
-            });
+            },
+            onFailure: () => _failed = true);
+        _processing = false;
     }
 
     private async Task OnCreateCategory()
     {
-        var dialog = await DialogService.ShowAsync<Editor>("افزودن دسته جدید", _dialogOptions);
+        var dialog = Dialogs.Show<Editor>("افزودن دسته جدید");
 
         var result = await dialog.Result;
 
@@ -62,13 +66,13 @@ public partial class CategoriesList
 
     private async Task OnEditCategory(ProductCategoryVm model)
     {
-        var parameters = new DialogParameters<Editor>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.Model, model },
-            { x => x.Id, model.Id }
+            [nameof(Editor.Model)] = EditorDraft.Copy(model),
+            [nameof(Editor.Id)] = model.Id
         };
 
-        var dialog = await DialogService.ShowAsync<Editor>("ویرایش دسته", parameters, _dialogOptions);
+        var dialog = Dialogs.Show<Editor>("ویرایش دسته", parameters);
 
         var result = await dialog.Result;
 
@@ -81,13 +85,13 @@ public partial class CategoriesList
 
     private async Task OnRemoveCategory(ProductCategoryVm model)
     {
-        var parameters = new DialogParameters<Remove>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.Id, model.Id },
-            { x => x.CategoryName, model.Title }
+            [nameof(Remove.Id)] = model.Id,
+            [nameof(Remove.CategoryName)] = model.Title
         };
 
-        var dialog = await DialogService.ShowAsync<Remove>("حذف دسته", parameters, _dialogOptions);
+        var dialog = Dialogs.Show<Remove>("حذف دسته", parameters);
 
         var result = await dialog.Result;
 
@@ -100,14 +104,13 @@ public partial class CategoriesList
 
     private async Task OnManageAttributes(ProductCategoryVm model)
     {
-        var parameters = new DialogParameters<CategoryAttributesDialog>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.CategoryId, model.Id },
-            { x => x.CategoryName, model.Title }
+            [nameof(CategoryAttributesDialog.CategoryId)] = model.Id,
+            [nameof(CategoryAttributesDialog.CategoryName)] = model.Title
         };
 
-        var dialogOptions = new DialogOptions { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Large };
-        var dialog = await DialogService.ShowAsync<CategoryAttributesDialog>($"ویژگی‌های دسته‌بندی {model.Title}", parameters, dialogOptions);
+        var dialog = Dialogs.Show<CategoryAttributesDialog>($"ویژگی‌های دسته‌بندی {model.Title}", parameters, wide: true);
         await dialog.Result;
     }
 }

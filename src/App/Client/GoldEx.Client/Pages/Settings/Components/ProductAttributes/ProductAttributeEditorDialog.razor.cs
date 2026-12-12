@@ -8,7 +8,6 @@ namespace GoldEx.Client.Pages.Settings.Components.ProductAttributes;
 
 public partial class ProductAttributeEditorDialog
 {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
     [Parameter] public ProductAttributeDto? Model { get; set; }
 
@@ -34,7 +33,9 @@ public partial class ProductAttributeEditorDialog
         }
     }
 
-    private async Task SaveAsync()
+    private Task SaveAsync() => SaveOnceAsync(SaveCoreAsync);
+
+    private async Task SaveCoreAsync()
     {
         await _form.ValidateAsync();
         if (!_form.IsValid) return;
@@ -56,7 +57,7 @@ public partial class ProductAttributeEditorDialog
                     afterSend: () =>
                     {
                         AddSuccessToast("ویژگی با موفقیت ویرایش شد.");
-                        MudDialog.Close(DialogResult.Ok(true));
+                        Session.Close(true);
                         return Task.CompletedTask;
                     });
             }
@@ -74,7 +75,7 @@ public partial class ProductAttributeEditorDialog
                     afterSend: () =>
                     {
                         AddSuccessToast("ویژگی جدید با موفقیت ایجاد شد.");
-                        MudDialog.Close(DialogResult.Ok(true));
+                        Session.Close(true);
                         return Task.CompletedTask;
                     });
             }
@@ -85,5 +86,5 @@ public partial class ProductAttributeEditorDialog
         }
     }
 
-    private void Cancel() => MudDialog.Cancel();
+    private void Cancel() => Session.Cancel();
 }

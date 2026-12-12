@@ -1,4 +1,6 @@
-﻿using GoldEx.Client.Components.Services;
+using GoldEx.Client.Components.Components.Dialogs;
+using GoldEx.Client.Pages.Settings.Shared;
+using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.FinancialAccounts.Components;
 using GoldEx.Client.Pages.FinancialAccounts.ViewModels;
 using GoldEx.Sdk.Common.Data;
@@ -13,29 +15,12 @@ namespace GoldEx.Client.Pages.Settings;
 
 public partial class FinancialAccounts
 {
-    private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, FullScreen = false };
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private MudTable<FinancialAccountVm> _table = new();
     private string? _searchString;
+    private bool _failed;
     private FinancialAccountType? _accountType;
-    public Color AccountTypeColor => _accountType switch
-    {
-        FinancialAccountType.Cash => Color.Info,
-        FinancialAccountType.Gold => Color.Secondary,
-        FinancialAccountType.LocalBankAccount => Color.Primary,
-        FinancialAccountType.InternationalBankAccount => Color.Success,
-        null => Color.Default,
-        _ => throw new ArgumentOutOfRangeException()
-    };
-    public string? AccountTypeIcon => _accountType switch
-    {
-        FinancialAccountType.Cash => Icons.Material.Filled.AttachMoney,
-        FinancialAccountType.Gold => Icons.Material.Filled._18UpRating,
-        FinancialAccountType.LocalBankAccount => Icons.Material.Filled.AccountBalance,
-        FinancialAccountType.InternationalBankAccount => Icons.Material.Filled.Public,
-        null => Icons.Material.Filled.ViewHeadline,
-        _ => throw new ArgumentOutOfRangeException()
-    };
-
     [Inject] private HelpContext HelpContext { get; set; } = default!;
 
     protected override void OnInitialized()
@@ -52,14 +37,14 @@ public partial class FinancialAccounts
 
     private async Task OnCreate()
     {
-        var parameters = new DialogParameters<FinancialAccountEditor>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.SubmitIndependently, true },
-            { x => x.IsSystemAccount, true }
+            [nameof(FinancialAccountEditor.SubmitIndependently)] = true,
+            [nameof(FinancialAccountEditor.IsSystemAccount)] = true
         };
 
-        var dialog = await DialogService.ShowAsync<FinancialAccountEditor>("افزودن حساب مالی جدید",
-            parameters, _dialogOptions);
+        var dialog = Dialogs.Show<FinancialAccountEditor>("افزودن حساب مالی جدید",
+            parameters);
 
         var result = await dialog.Result;
 
@@ -78,14 +63,14 @@ public partial class FinancialAccounts
             return;
         }
 
-        var parameters = new DialogParameters<FinancialAccountEditor>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.Model, model },
-            { x => x.SubmitIndependently, true },
-            { x => x.IsSystemAccount, true }
+            [nameof(FinancialAccountEditor.Model)] = EditorDraft.Copy(model),
+            [nameof(FinancialAccountEditor.SubmitIndependently)] = true,
+            [nameof(FinancialAccountEditor.IsSystemAccount)] = true
         };
 
-        var dialog = await DialogService.ShowAsync<FinancialAccountEditor>("ویرایش حساب مالی", parameters, _dialogOptions);
+        var dialog = Dialogs.Show<FinancialAccountEditor>("ویرایش حساب مالی", parameters);
 
         var result = await dialog.Result;
 
@@ -101,10 +86,10 @@ public partial class FinancialAccounts
         if (!model.Id.HasValue)
             return;
 
-        var result = await DialogService.ShowMessageBoxAsync(
+        var result = await SettingsConfirm.AskAsync(Dialogs,
             "هشدار",
             $"آیا برای حذف حساب مالی {model.FinancialAccountType.GetDisplayName()} مطمئن هستید؟",
-            yesText: "بله", cancelText: "لغو");
+            "بله");
 
         if (result is true)
         {
@@ -116,26 +101,18 @@ public partial class FinancialAccounts
 
     private async Task OnSearch(string text)
     {
-        _searchString = text;
+        _searchString = text?.Trim().ToPersianChars().ToEnglishNumericsChars();
 
         if (_table.CurrentPage != 0)
             _table.NavigateTo(0);
-
         else
             await _table.ReloadServerData();
-    }
-
-    private void PageChanged(int i)
-    {
-        if (i <= 0)
-            return;
-
-        _table.NavigateTo(i - 1);
     }
 
     private async Task<TableData<FinancialAccountVm>> LoadFinancialAccounts(TableState state,
         CancellationToken cancellationToken = default)
     {
+        _failed = false;
         var result = new TableData<FinancialAccountVm>();
 
         var financialAccountFilter = new FinancialAccountFilter(_accountType, true);
@@ -150,7 +127,11 @@ public partial class FinancialAccounts
             });
 
         await SendRequestAsync<IFinancialAccountService, PagedList<GetFinancialAccountResponse>>(
-            action: (service, token) => service.GetListAsync(filter, financialAccountFilter, token),
+            action: async (service, token) =>
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, cancellationToken);
+                return await service.GetListAsync(filter, financialAccountFilter, linked.Token);
+            },
             afterSend: response =>
             {
                 var items = response.Data.Select(FinancialAccountVm.CreateFrom).ToList();
@@ -160,16 +141,18 @@ public partial class FinancialAccounts
                     Items = items
                 };
             },
+            onFailure: () => { if (!cancellationToken.IsCancellationRequested) _failed = true; },
             createScope: true,
             cancelPrevious: true
         );
 
+        cancellationToken.ThrowIfCancellationRequested();
         return result;
     }
 
     private async Task SetAccountTypeFilterText(FinancialAccountType? accountType)
     {
         _accountType = accountType;
-        await RefreshDataAsync();
+        await OnSearch(_searchString ?? string.Empty);
     }
 }

@@ -2,6 +2,20 @@
 @import '../fonts/IRANSANS/IRANSANS-font-face.css';
 @import '../fonts/Google/google-fonts.css';
 
+/* The default IRANSans face maps normal to Medium. Settings use the regular file. */
+@font-face {
+    font-family: "GoldEx Settings";
+    src: url('../fonts/IRANSANS/woff2/IRANSansWeb(FaNum).woff2') format('woff2');
+    font-display: swap;
+}
+
+:is(.settings-workspace, .gex-settings-sheet, body:has(.settings-workspace) .gex-modal-layer),
+:is(.settings-workspace, .gex-settings-sheet, body:has(.settings-workspace) .gex-modal-layer)
+    :is(.gex-modal-header h2, .mud-typography, .mud-input, .mud-input-label, .mud-button, button, input, select, textarea) {
+    font-family: "GoldEx Settings", "IRANSans", sans-serif;
+    font-weight: normal;
+}
+
 a,
 .btn-link {
     color: #006bb7;

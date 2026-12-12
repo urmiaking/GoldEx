@@ -5,412 +5,283 @@
 
 <PageTitle>اطلاعات پایه</PageTitle>
 
-<MudText Typo="Typo.h6" GutterBottom="true">اطلاعات پایه</MudText>
-<MudDivider Class="my-4" />
-
-<MudCard Elevation="24" Class="p-4">
+<SettingsState Loading="_loading" Form="true" Failed="_failed" Retry="LoadSettingsAsync">
     <EditForm Model="_model" OnValidSubmit="OnGallerySettingsSubmitted">
         <DataAnnotationsValidator />
-        
-        <MudText Typo="Typo.h6" GutterBottom="true">اطلاعات گالری</MudText>
-        <hr />
-        <MudGrid Spacing="4">
-            <MudItem xs="12" md="8" Class="order-1 order-md-0">
-                <div>
-                    <MudText Typo="Typo.subtitle1" Class="mb-3">
-                        اطلاعات مجموعه
-                    </MudText>
-
-                    <MudGrid Spacing="3">
-                        <MudItem xs="12" md="6">
-                            <MudTextField @bind-Value="_model.InstitutionName"
-                                          Label="@_model.GetDisplayName(() => _model.InstitutionName)"
-                                          Variant="Variant.Outlined"
-                                          Margin="Margin.Dense"
-                                          Required
-                                          For="() => _model.InstitutionName"
-                                          Adornment="Adornment.Start"
-                                          AdornmentIcon="@Icons.Material.Filled.Store" />
-                        </MudItem>
-
-                        <MudItem xs="12" md="6">
-                            <MudTextField @bind-Value="_model.PhoneNumber"
-                                          Label="@_model.GetDisplayName(() => _model.PhoneNumber)"
-                                          Variant="Variant.Outlined"
-                                          Margin="Margin.Dense"
-                                          Required
-                                          For="() => _model.PhoneNumber"
-                                          Adornment="Adornment.Start"
-                                          AdornmentIcon="@Icons.Material.Filled.LocalPhone" />
-                        </MudItem>
-
-                        <MudItem xs="12">
-                            <MudTextField @bind-Value="_model.Address"
-                                          Label="@_model.GetDisplayName(() => _model.Address)"
-                                          Variant="Variant.Outlined"
-                                          Margin="Margin.Dense"
-                                          Required
-                                          Lines="3"
-                                          For="() => _model.Address"
-                                          Adornment="Adornment.Start"
-                                          AdornmentIcon="@Icons.Material.Filled.LocationOn" />
-                        </MudItem>
-                    </MudGrid>
-                </div>
-            </MudItem>
-            <MudItem xs="12" md="4">
-                <div class="text-center">
-                    <MudText Typo="Typo.subtitle1" Class="mb-6">
-                        لوگوی مجموعه
-                    </MudText>
-
-                    <MudFileUpload T="IBrowserFile" Accept=".png" @bind-Files="_model.IconFile" Class="align-center">
+        <SettingsHeading Title="اطلاعات پایه" Icon="store">
+            <button class="st-primary" type="submit" disabled="@(_saving || IsBusy)">
+                <ShellIcon Name="check" />@(_saving ? "در حال ذخیره" : "ذخیره تغییرات")
+            </button>
+        </SettingsHeading>
+        <div class="st-stack">
+            <section class="st-panel st-section">
+                <h2>مشخصات گالری</h2>
+                <div class="st-profile">
+                    <MudFileUpload T="IBrowserFile" Accept=".png" @bind-Files="_model.IconFile">
                         <CustomContent Context="ctx">
-                            <MudAvatar Size="Size.Large"
-                                       Style="cursor:pointer;width:110px;height:110px;"
-                                       @onclick="ctx.OpenFilePickerAsync"
-                                       Color="Color.Surface">
+                            <button type="button" class="st-upload" @onclick="ctx.OpenFilePickerAsync">
                                 @if (_model.HasIcon)
                                 {
-                                    <MudImage Src="@ApiUrls.Icons.Get(IconType.App, Guid.Empty)" />
+                                    <img src="@ApiUrls.Icons.Get(IconType.App, Guid.Empty)" alt="" />
                                 }
                                 else
                                 {
-                                    <MudIcon Icon="@Icons.Material.Filled.Image" Size="Size.Large" />
+                                    <ShellIcon Name="upload" />
                                 }
-                            </MudAvatar>
+                                <span>@(_model.IconFile?.Name ?? "انتخاب لوگو")</span>
+                                <small>PNG تا ۵ مگابایت</small>
+                            </button>
                         </CustomContent>
+                        <SelectedTemplate Context="file"></SelectedTemplate>
                     </MudFileUpload>
+                    <div class="st-identity">
+                        <MudTextField @bind-Value="_model.InstitutionName"
+                                      Label="@_model.GetDisplayName(() => _model.InstitutionName)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Required
+                                      For="() => _model.InstitutionName"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Store" />
+
+                        <MudTextField @bind-Value="_model.PhoneNumber"
+                                      Label="@_model.GetDisplayName(() => _model.PhoneNumber)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Required
+                                      For="() => _model.PhoneNumber"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.LocalPhone" />
+
+                        <MudTextField @bind-Value="_model.Address"
+                                      Label="@_model.GetDisplayName(() => _model.Address)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Required
+                                      Lines="2"
+                                      For="() => _model.Address"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.LocationOn" />
+                    </div>
                 </div>
-            </MudItem>
-        </MudGrid>
-
-        <MudText Class="mt-6" Typo="Typo.h6" GutterBottom="true">پیش فرض های برنامه</MudText>
-        <hr />
-        <MudGrid Spacing="4">
-            <MudItem xs="6" sm="4">
-                <MudNumericField Adornment="Adornment.End"
-                                 AdornmentText="درصد"
-                                 @bind-Value="_model.TaxPercent"
-                                 Format="G29"
-                                 Margin="Margin.Dense"
-                                 dir="ltr"
-                                 Variant="Variant.Outlined"
-                                 Label="@_model.GetDisplayName(() => _model.TaxPercent)"
-                                 HideSpinButtons="true"
-                                 For="() => _model.TaxPercent"></MudNumericField>
-            </MudItem>
-            <MudItem xs="6" sm="4">
-                <MudNumericField Adornment="Adornment.End"
-                                 AdornmentText="درصد"
-                                 @bind-Value="_model.GoldProfitPercent"
-                                 Variant="Variant.Outlined"
-                                 Margin="Margin.Dense"
-                                 Format="G29"
-                                 dir="ltr"
-                                 Label="@_model.GetDisplayName(() => _model.GoldProfitPercent)"
-                                 HideSpinButtons="true"
-                                 For="() => _model.GoldProfitPercent"></MudNumericField>
-            </MudItem>
-            <MudItem xs="6" sm="4">
-                <MudNumericField Adornment="Adornment.End"
-                                 AdornmentText="درصد"
-                                 @bind-Value="_model.JewelryProfitPercent"
-                                 Variant="Variant.Outlined"
-                                 Margin="Margin.Dense"
-                                 dir="ltr"
-                                 Format="G29"
-                                 Label="@_model.GetDisplayName(() => _model.JewelryProfitPercent)"
-                                 HideSpinButtons="true"
-                                 For="() => _model.JewelryProfitPercent"></MudNumericField>
-            </MudItem>
-            <MudItem xs="6" sm="4">
-                <MudNumericField Adornment="Adornment.End"
-                                 AdornmentText="درصد"
-                                 @bind-Value="_model.MoltenGoldCommissionPercent"
-                                 Variant="Variant.Outlined"
-                                 Margin="Margin.Dense"
-                                 dir="ltr"
-                                 Format="G29"
-                                 Label="@_model.GetDisplayName(() => _model.MoltenGoldCommissionPercent)"
-                                 HideSpinButtons="true"
-                                 For="() => _model.MoltenGoldCommissionPercent"></MudNumericField>
-            </MudItem>
-            <MudItem xs="6" sm="4">
-                <MudNumericField Adornment="Adornment.End"
-                                 AdornmentText="درصد"
-                                 Margin="Margin.Dense"
-                                 @bind-Value="_model.GoldSafetyMarginPercent"
-                                 Variant="Variant.Outlined"
-                                 dir="ltr"
-                                 Format="G29"
-                                 Label="@_model.GetDisplayName(() => _model.GoldSafetyMarginPercent)"
-                                 HideSpinButtons="true"
-                                 For="() => _model.GoldSafetyMarginPercent"></MudNumericField>
-            </MudItem>
-            <MudItem xs="6" sm="4">
-                <MudNumericField Adornment="Adornment.End"
-                                 AdornmentIcon="@Icons.Material.Outlined.Numbers"
-                                 @bind-Value="_model.UsedGoldFinenessDeductionRate"
-                                 Margin="Margin.Dense"
-                                 Variant="Variant.Outlined"
-                                 dir="ltr"
-                                 Format="G29"
-                                 Label="@_model.GetDisplayName(() => _model.UsedGoldFinenessDeductionRate)"
-                                 HideSpinButtons="true"
-                                 For="() => _model.UsedGoldFinenessDeductionRate"></MudNumericField>
-            </MudItem>
-            <MudItem xs="12" sm="4">
-                <MudNumericField Adornment="Adornment.End"
-                                 AdornmentIcon="@Icons.Material.Filled.CurrencyExchange"
-                                 @bind-Value="_model.GramPerMesghal"
-                                 Margin="Margin.Dense"
-                                 Variant="Variant.Outlined"
-                                 Format="G29"
-                                 dir="ltr"
-                                 Label="@_model.GetDisplayName(() => _model.GramPerMesghal)"
-                                 HideSpinButtons="true"
-                                 For="() => _model.GramPerMesghal"></MudNumericField>
-            </MudItem>
-            <MudItem xs="12" sm="4">
-                <MudTextField Adornment="Adornment.End"
-                              AdornmentIcon="@Icons.Material.Outlined.Timer"
-                              Margin="Margin.Dense"
-                              @bind-Value="_model.PriceUpdateInterval"
-                              Variant="Variant.Outlined"
-                              InputType="InputType.Time"
-                              Label="@(_model.GetDisplayName(() => _model.PriceUpdateInterval))"
-                              For="() => _model.PriceUpdateInterval"></MudTextField>
-            </MudItem>
-        </MudGrid>
-
-        <MudText Class="mt-6" Typo="Typo.h6" GutterBottom="true">اطلاعات ویترین آنلاین و راه‌های ارتباطی</MudText>
-        <hr />
-        <MudGrid Spacing="3">
-            <MudItem xs="12" sm="6" md="3">
-                <MudTextField @bind-Value="_model.InstagramUrl"
-                              Label="@_model.GetDisplayName(() => _model.InstagramUrl)"
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              Placeholder="https://instagram.com/..."
-                              Adornment="Adornment.Start"
-                              AdornmentIcon="@Icons.Custom.Brands.Instagram"
-                              For="() => _model.InstagramUrl" />
-            </MudItem>
-            <MudItem xs="12" sm="6" md="3">
-                <MudTextField @bind-Value="_model.TelegramUrl"
-                              Label="@_model.GetDisplayName(() => _model.TelegramUrl)"
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              Placeholder="https://t.me/..."
-                              Adornment="Adornment.Start"
-                              AdornmentIcon="@Icons.Custom.Brands.Telegram"
-                              For="() => _model.TelegramUrl" />
-            </MudItem>
-            <MudItem xs="12" sm="6" md="3">
-                <MudTextField @bind-Value="_model.BaleUrl"
-                              Label="@_model.GetDisplayName(() => _model.BaleUrl)"
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              Placeholder="https://ble.ir/..."
-                              Adornment="Adornment.Start"
-                              AdornmentIcon="@Icons.Material.Filled.Chat"
-                              For="() => _model.BaleUrl" />
-            </MudItem>
-            <MudItem xs="12" sm="6" md="3">
-                <MudTextField @bind-Value="_model.WhatsAppNumber"
-                              Label="@_model.GetDisplayName(() => _model.WhatsAppNumber)"
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              Placeholder="09123456789"
-                              Adornment="Adornment.Start"
-                              AdornmentIcon="@Icons.Custom.Brands.WhatsApp"
-                              For="() => _model.WhatsAppNumber" />
-            </MudItem>
-            <MudItem xs="12">
-                <MudTextField @bind-Value="_model.AboutText"
-                              Label="@_model.GetDisplayName(() => _model.AboutText)"
-                              Variant="Variant.Outlined"
-                              Margin="Margin.Dense"
-                              Lines="3"
-                              Placeholder="توضیحات کوتاه جهت نمایش در صفحه درباره ما و فوتر سایت ویترین..."
-                              Adornment="Adornment.Start"
-                              AdornmentIcon="@Icons.Material.Filled.Info"
-                              For="() => _model.AboutText" />
-            </MudItem>
-        </MudGrid>
-
-        <AuthorizeView Roles="@BuiltinRoles.Administrators" Context="authContext">
-            <!-- بخش طراحی و استایل ویترین آنلاین -->
-            <MudText Class="mt-8" Typo="Typo.h6" GutterBottom="true">
-                <MudIcon Icon="@Icons.Material.Filled.Palette" Class="me-2" Color="Color.Primary" />
-                طراحی، پالت رنگی و استایل اختصاصی ویترین آنلاین
-            </MudText>
-            <hr />
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
-                تم، پالت رنگی، استایل کارت‌ها و فونت ویترین فروشگاه خود را انتخاب کنید. تغییرات بلافاصله در کادر پیش‌نمایش زیر نمایش داده می‌شوند.
-            </MudText>
-
-            <!-- ۱. انتخاب تم‌های آماده لوکس -->
-            <MudText Typo="Typo.subtitle2" Class="fw-bold mb-2">۱. انتخاب تم و پالت رنگی آماده (۷ پریست اختصاصی طلا و جواهر):</MudText>
-            <MudGrid Spacing="2" Class="mb-4">
-                @foreach (var preset in ThemePresets)
-                {
-                    var isSelected = _model.VitrineThemePreset.Equals(preset.Key, StringComparison.OrdinalIgnoreCase);
-                    <MudItem xs="12" sm="6" md="4" lg="3">
-                        <div @onclick="() => SelectPreset(preset)"
-                             style="border: 2px solid @(isSelected ? "var(--mud-palette-primary)" : "rgba(0,0,0,0.1)");
-                                    background: @(preset.IsDark ? "#14171a" : "#ffffff");
-                                    color: @(preset.IsDark ? "#f1f3f5" : "#1a1e1d");
-                                    border-radius: 14px;
-                                    padding: 14px;
-                                    cursor: pointer;
-                                    transition: all 0.25s ease;
-                                    box-shadow: @(isSelected ? "0 4px 16px rgba(0,0,0,0.15)" : "none");"
-                             class="d-flex flex-column gap-2 h-100 position-relative">
-                            @if (isSelected)
-                            {
-                                <span class="position-absolute top-0 end-0 m-2 badge bg-primary text-white rounded-circle p-1" style="font-size: 0.75rem;">
-                                    <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" Style="color: white;" />
-                                </span>
-                            }
-                            <div class="d-flex align-items-center gap-2">
-                                <span style="display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: @preset.PrimaryColor; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"></span>
-                                <span style="display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: @preset.AccentColor; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"></span>
-                                <strong style="font-size: 0.95rem;">@preset.Title</strong>
-                            </div>
-                            <small style="opacity: 0.8; font-size: 0.8rem;">@preset.Subtitle</small>
-                        </div>
+            </section>
+            <section class="st-panel st-section">
+                <h2>پیش‌فرض‌های محاسبه و نرخ</h2>
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6" lg="4">
+                        <MudNumericField Adornment="Adornment.End"
+                                         AdornmentText="درصد"
+                                         @bind-Value="_model.TaxPercent"
+                                         Format="G29"
+                                         Margin="Margin.Dense"
+                                         dir="ltr"
+                                         Variant="Variant.Outlined"
+                                         Label="@_model.GetDisplayName(() => _model.TaxPercent)"
+                                         HideSpinButtons="true"
+                                         For="() => _model.TaxPercent"></MudNumericField>
                     </MudItem>
-                }
-            </MudGrid>
-
-            <!-- ۲. استایل کارت‌ها، شعاع گوشه‌ها و فونت -->
-            <MudGrid Spacing="3" Class="mb-4">
-                <MudItem xs="12" sm="4">
-                    <MudSelect @bind-Value="_model.VitrineCardStyle"
-                               Label="استایل نمایش کارت‌ها"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               Adornment="Adornment.Start"
-                               AdornmentIcon="@Icons.Material.Filled.ViewAgenda">
-                        <MudSelectItem Value="@("minimal")">کلاسیک مینیمال (Minimal Bordered)</MudSelectItem>
-                        <MudSelectItem Value="@("glass")">شیشه‌ای مات (Glassmorphism Frosted)</MudSelectItem>
-                        <MudSelectItem Value="@("elevated")">شناور برجسته (Elevated Shadow)</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect @bind-Value="_model.VitrineRadiusStyle"
-                               Label="انحنای گوشه‌ها (Border Radius)"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               Adornment="Adornment.Start"
-                               AdornmentIcon="@Icons.Material.Filled.RoundedCorner">
-                        <MudSelectItem Value="@("sharp")">شارپ لوکس (Sharp - ۴px)</MudSelectItem>
-                        <MudSelectItem Value="@("rounded")">نرم متعادل (Rounded - ۱۲px)</MudSelectItem>
-                        <MudSelectItem Value="@("pill")">کپسولی گرد (Pill - ۲۴px)</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="12" sm="4">
-                    <MudSelect @bind-Value="_model.VitrineFontStyle"
-                               Label="فونت و تایپوگرافی ویترین"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               Adornment="Adornment.Start"
-                               AdornmentIcon="@Icons.Material.Filled.FontDownload">
-                        <MudSelectItem Value="@("vazirmatn")">وزیرمتن (Vazirmatn)</MudSelectItem>
-                        <MudSelectItem Value="@("iransans")">ایران‌سنس (IRANSans)</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-            </MudGrid>
-
-            <!-- ۳. پیش‌نمایش زنده تعاملی (Live Interactive Preview Mockup) -->
-            <MudText Typo="Typo.subtitle2" Class="fw-bold mb-2">
-                <MudIcon Icon="@Icons.Material.Filled.Visibility" Size="Size.Small" Class="me-1" />
-                پیش‌نمایش زنده ظاهر ویترین فروشگاه شما:
-            </MudText>
-            <div style="background-color: @GetActiveBackgroundColor();
-                        color: @(IsActiveDark() ? "#f1f3f5" : "#1a1e1d");
-                        font-family: @(_model.VitrineFontStyle == "iransans" ? "IRANSans, sans-serif" : "Vazirmatn, sans-serif") !important;
-                        border: 2px dashed @GetActiveAccentColor();
-                        border-radius: 16px;
-                        padding: 24px;
-                        margin-bottom: 24px;
-                        transition: all 0.35s ease;">
-                
-                <!-- شبیه‌ساز نوار مظنه -->
-                <div style="background: @GetActivePrimaryColor();
-                            color: #ffffff;
-                            padding: 10px 16px;
-                            border-radius: @(_model.VitrineRadiusStyle == "sharp" ? "4px" : _model.VitrineRadiusStyle == "pill" ? "20px" : "10px");
-                            margin-bottom: 18px;"
-                     class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <div class="d-flex align-items-center gap-2">
-                        <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #3dd598; box-shadow: 0 0 8px #3dd598;"></span>
-                        <span style="font-size: 0.85rem;">نرخ زنده هر گرم طلای ۱۸ عیار:</span>
-                        <strong style="color: @GetActiveAccentColor(); font-size: 0.95rem;">۵,۲۰۰,۰۰۰ تومان</strong>
+                    <MudItem xs="12" sm="6" lg="4">
+                        <MudNumericField Adornment="Adornment.End"
+                                         AdornmentText="درصد"
+                                         @bind-Value="_model.GoldProfitPercent"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         Format="G29"
+                                         dir="ltr"
+                                         Label="@_model.GetDisplayName(() => _model.GoldProfitPercent)"
+                                         HideSpinButtons="true"
+                                         For="() => _model.GoldProfitPercent"></MudNumericField>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" lg="4">
+                        <MudNumericField Adornment="Adornment.End"
+                                         AdornmentText="درصد"
+                                         @bind-Value="_model.JewelryProfitPercent"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         dir="ltr"
+                                         Format="G29"
+                                         Label="@_model.GetDisplayName(() => _model.JewelryProfitPercent)"
+                                         HideSpinButtons="true"
+                                         For="() => _model.JewelryProfitPercent"></MudNumericField>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" lg="4">
+                        <MudNumericField Adornment="Adornment.End"
+                                         AdornmentText="درصد"
+                                         @bind-Value="_model.MoltenGoldCommissionPercent"
+                                         Variant="Variant.Outlined"
+                                         Margin="Margin.Dense"
+                                         dir="ltr"
+                                         Format="G29"
+                                         Label="@_model.GetDisplayName(() => _model.MoltenGoldCommissionPercent)"
+                                         HideSpinButtons="true"
+                                         For="() => _model.MoltenGoldCommissionPercent"></MudNumericField>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" lg="4">
+                        <MudNumericField Adornment="Adornment.End"
+                                         AdornmentText="درصد"
+                                         Margin="Margin.Dense"
+                                         @bind-Value="_model.GoldSafetyMarginPercent"
+                                         Variant="Variant.Outlined"
+                                         dir="ltr"
+                                         Format="G29"
+                                         Label="@_model.GetDisplayName(() => _model.GoldSafetyMarginPercent)"
+                                         HideSpinButtons="true"
+                                         For="() => _model.GoldSafetyMarginPercent"></MudNumericField>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" lg="4">
+                        <MudNumericField Adornment="Adornment.End"
+                                         AdornmentIcon="@Icons.Material.Outlined.Numbers"
+                                         @bind-Value="_model.UsedGoldFinenessDeductionRate"
+                                         Margin="Margin.Dense"
+                                         Variant="Variant.Outlined"
+                                         dir="ltr"
+                                         Format="G29"
+                                         Label="@_model.GetDisplayName(() => _model.UsedGoldFinenessDeductionRate)"
+                                         HideSpinButtons="true"
+                                         For="() => _model.UsedGoldFinenessDeductionRate"></MudNumericField>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" lg="4">
+                        <MudNumericField Adornment="Adornment.End"
+                                         AdornmentIcon="@Icons.Material.Filled.CurrencyExchange"
+                                         @bind-Value="_model.GramPerMesghal"
+                                         Margin="Margin.Dense"
+                                         Variant="Variant.Outlined"
+                                         Format="G29"
+                                         dir="ltr"
+                                         Label="@_model.GetDisplayName(() => _model.GramPerMesghal)"
+                                         HideSpinButtons="true"
+                                         For="() => _model.GramPerMesghal"></MudNumericField>
+                    </MudItem>
+                    <MudItem xs="12" sm="6" lg="4">
+                        <MudTextField Adornment="Adornment.End"
+                                      AdornmentIcon="@Icons.Material.Outlined.Timer"
+                                      Margin="Margin.Dense"
+                                      @bind-Value="_model.PriceUpdateInterval"
+                                      Variant="Variant.Outlined"
+                                      InputType="InputType.Time"
+                                      Label="@(_model.GetDisplayName(() => _model.PriceUpdateInterval))"
+                                      For="() => _model.PriceUpdateInterval"></MudTextField>
+                    </MudItem>
+                </MudGrid>
+            </section>
+            <section class="st-panel st-section">
+                <h2>راه‌های ارتباطی ویترین</h2>
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.InstagramUrl"
+                                      Label="@_model.GetDisplayName(() => _model.InstagramUrl)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Placeholder="https://instagram.com/..."
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Custom.Brands.Instagram"
+                                      For="() => _model.InstagramUrl" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.TelegramUrl"
+                                      Label="@_model.GetDisplayName(() => _model.TelegramUrl)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Placeholder="https://t.me/..."
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Custom.Brands.Telegram"
+                                      For="() => _model.TelegramUrl" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.BaleUrl"
+                                      Label="@_model.GetDisplayName(() => _model.BaleUrl)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Placeholder="https://ble.ir/..."
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Chat"
+                                      For="() => _model.BaleUrl" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.WhatsAppNumber"
+                                      Label="@_model.GetDisplayName(() => _model.WhatsAppNumber)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Placeholder="09123456789"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Custom.Brands.WhatsApp"
+                                      For="() => _model.WhatsAppNumber" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_model.AboutText"
+                                      Label="@_model.GetDisplayName(() => _model.AboutText)"
+                                      Variant="Variant.Outlined"
+                                      Margin="Margin.Dense"
+                                      Lines="3"
+                                      Placeholder="توضیحات کوتاه جهت نمایش در صفحه درباره ما و فوتر سایت ویترین..."
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Info"
+                                      For="() => _model.AboutText" />
+                    </MudItem>
+                </MudGrid>
+            </section>
+            <AuthorizeView Roles="@BuiltinRoles.Administrators" Context="authContext">
+                <section class="st-panel st-section">
+                    <h2>ظاهر ویترین آنلاین</h2>
+                    <div class="st-presets">
+                        @foreach (var preset in ThemePresets)
+                        {
+                            var active = string.Equals(_model.VitrineThemePreset, preset.Key, StringComparison.OrdinalIgnoreCase);
+                            <button type="button" aria-pressed="@(active ? "true" : "false")" @onclick="() => SelectPreset(preset)" title="@preset.Subtitle">
+                                <span style="background: linear-gradient(110deg, @preset.PrimaryColor 55%, @preset.AccentColor 55%);"></span>
+                                @preset.Title
+                                @if (active) { <ShellIcon Name="check" /> }
+                            </button>
+                        }
                     </div>
-                    <small style="opacity: 0.85; font-size: 0.8rem;">@_model.InstitutionName</small>
-                </div>
-
-                <!-- شبیه‌ساز کارت محصول -->
-                <div class="row justify-content-center">
-                    <div class="col-12 col-md-8 col-lg-6">
-                        <div style="background-color: @GetActiveSurfaceColor();
-                                    border: @(_model.VitrineCardStyle == "glass" ? $"1px solid {GetActiveAccentColor()}55" : _model.VitrineCardStyle == "minimal" ? "1px solid rgba(0,0,0,0.12)" : "1px solid transparent");
-                                    border-radius: @(_model.VitrineRadiusStyle == "sharp" ? "6px" : _model.VitrineRadiusStyle == "pill" ? "24px" : "14px");
-                                    box-shadow: @(_model.VitrineCardStyle == "elevated" ? "0 14px 30px rgba(0,0,0,0.12)" : "0 4px 14px rgba(0,0,0,0.05)");
-                                    padding: 18px;
-                                    backdrop-filter: @(_model.VitrineCardStyle == "glass" ? "blur(16px)" : "none");
-                                    -webkit-backdrop-filter: @(_model.VitrineCardStyle == "glass" ? "blur(16px)" : "none");"
-                             class="d-flex flex-column gap-3">
-                            
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="badge" style="background: @GetActiveAccentColor(); color: @(IsActiveDark() ? "#000000" : "#ffffff"); font-size: 0.75rem; border-radius: 6px; padding: 4px 8px;">
-                                    طلای ۱۸ عیار (۷۵۰)
-                                </span>
-                                <span style="font-size: 0.8rem; opacity: 0.7;">وزن: ۴.۲۵۰ گرم</span>
-                            </div>
-
-                            <div>
-                                <h6 style="color: @(IsActiveDark() ? "#ffffff" : "#1a1e1d"); font-weight: 700; margin-bottom: 4px;">
-                                    دستبند النگویی طرح کارتیه لاو
-                                </h6>
-                                <p style="font-size: 0.8rem; opacity: 0.75; margin: 0;">
-                                    کد بارکد: GEX-84920 | موجود در انبار گالری
-                                </p>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center pt-2" style="border-top: 1px solid rgba(0,0,0,0.08);">
-                                <div>
-                                    <small style="display: block; opacity: 0.7; font-size: 0.75rem;">قیمت نهایی لحظه‌ای:</small>
-                                    <strong style="color: @GetActiveAccentColor(); font-size: 1.1rem;">
-                                        ۲۵,۴۸۰,۰۰۰ تومان
-                                    </strong>
-                                </div>
-                                <button type="button"
-                                        class="btn btn-sm"
-                                        style="background: @GetActivePrimaryColor();
-                                               color: #ffffff;
-                                               border-radius: @(_model.VitrineRadiusStyle == "sharp" ? "4px" : _model.VitrineRadiusStyle == "pill" ? "20px" : "8px");
-                                               padding: 6px 14px;
-                                               font-size: 0.8rem;
-                                               border: 1px solid @GetActiveAccentColor();">
-                                    <MudIcon Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Small" Class="me-1" />
-                                    استعلام و خرید
-                                </button>
-                            </div>
-                        </div>
+                    <MudGrid Spacing="3" Class="mb-4">
+                        <MudItem xs="12" sm="4">
+                            <MudSelect @bind-Value="_model.VitrineCardStyle"
+                                       Label="استایل نمایش کارت‌ها"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Adornment="Adornment.Start"
+                                       AdornmentIcon="@Icons.Material.Filled.ViewAgenda">
+                                <MudSelectItem Value="@("minimal")">کلاسیک مینیمال</MudSelectItem>
+                                <MudSelectItem Value="@("glass")">شیشه‌ای مات</MudSelectItem>
+                                <MudSelectItem Value="@("elevated")">شناور برجسته</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudSelect @bind-Value="_model.VitrineRadiusStyle"
+                                       Label="انحنای گوشه‌ها"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Adornment="Adornment.Start"
+                                       AdornmentIcon="@Icons.Material.Filled.RoundedCorner">
+                                <MudSelectItem Value="@("sharp")">شارپ لوکس</MudSelectItem>
+                                <MudSelectItem Value="@("rounded")">نرم متعادل</MudSelectItem>
+                                <MudSelectItem Value="@("pill")">کپسولی گرد</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudSelect @bind-Value="_model.VitrineFontStyle"
+                                       Label="فونت و تایپوگرافی ویترین"
+                                       Variant="Variant.Outlined"
+                                       Margin="Margin.Dense"
+                                       Adornment="Adornment.Start"
+                                       AdornmentIcon="@Icons.Material.Filled.FontDownload">
+                                <MudSelectItem Value="@("vazirmatn")">وزیرمتن</MudSelectItem>
+                                <MudSelectItem Value="@("iransans")">ایران‌سنس</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+                    </MudGrid>
+                    <h3>پیش‌نمایش با اطلاعات نمونه</h3>
+                    <div class="st-preview" style="--brand:@GetActivePrimaryColor(); --accent:@GetActiveAccentColor(); --paper:@GetActiveSurfaceColor(); background:@GetActiveBackgroundColor(); --radius:@(_model.VitrineRadiusStyle == "sharp" ? "4px" : _model.VitrineRadiusStyle == "pill" ? "24px" : "12px"); font-family:@(_model.VitrineFontStyle == "iransans" ? "IRANSans" : "Vazirmatn"), sans-serif;">
+                        <div>@_model.InstitutionName</div>
+                        <article class="@_model.VitrineCardStyle">
+                            <span class="st-name">دستبند طلای ۱۸ عیار</span>
+                            <span>۴٫۲۵۰ گرم</span>
+                            <span>۲۵٬۴۸۰٬۰۰۰ تومان</span>
+                        </article>
                     </div>
-                </div>
-            </div>
-        </AuthorizeView>
-
-        <div class="d-flex justify-content-end">
-            <MudButton Class="mt-4" ButtonType="ButtonType.Submit"
-                       Variant="Variant.Filled"
-                       StartIcon="@Icons.Material.Filled.Save"
-                       Color="Color.Primary">ذخیره تنظیمات گالری و تم ویترین</MudButton>
+                </section>
+            </AuthorizeView>
         </div>
     </EditForm>
-</MudCard>
+</SettingsState>

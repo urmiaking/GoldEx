@@ -1,0 +1,19 @@
+.preview-box {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px dashed var(--mud-palette-lines-default);
+    background: var(--mud-palette-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.logo-preview {
+    height: 80px;
+    width: 80px;
+    border-radius: 12px;
+}
+.background-preview {
+    height: 100px;
+    width: 100%;
+}

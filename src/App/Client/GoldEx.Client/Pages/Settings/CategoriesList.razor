@@ -5,53 +5,18 @@
 
 <PageTitle>دسته بندی اجناس</PageTitle>
 
-
-<div class="d-flex align-center justify-space-between">
-    <MudText Typo="Typo.h6" GutterBottom="true">دسته بندی اجناس</MudText>
-    
-    <MudHidden Breakpoint="Breakpoint.SmAndDown">
-        <MudButton Color="Color.Success" EndIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Size="Size.Small" OnClick="_ => OnCreateCategory()">افزودن دسته جدید</MudButton>
-    </MudHidden>
-
-    <MudHidden Breakpoint="Breakpoint.MdAndUp">
-        <MudIconButton Color="Color.Success" Icon="@Icons.Material.Filled.Add" Size="Size.Small" Variant="Variant.Filled" OnClick="_ => OnCreateCategory()" />
-    </MudHidden>
-</div>
-<MudDivider Class="my-2" />
-
-<MudTable T="ProductCategoryVm" Hover="true" FixedHeader="true" Dense="true" Items="_productCategories" Loading="_processing"
-          SelectOnRowClick="false" Breakpoint="Breakpoint.None" Elevation="24" Class="p-2 mt-4" ContainerClass="responsive-table">
-    <HeaderContent>
-        <MudTh>ردیف</MudTh>
-        <MudTh>عنوان</MudTh>
-        <MudTh>پیش کد</MudTh>
-        <MudTh>عملیات</MudTh>
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd DataLabel="ردیف">@context.Index</MudTd>
-        <MudTd DataLabel="عنوان">@context.Title</MudTd>
-        <MudTd DataLabel="پیش کد">@context.PrefixCode</MudTd>
-        <MudTd DataLabel="عملیات">
-            <div class="d-flex gap-2">
-                <MudTooltip Text="مدیریت ویژگی‌های دسته">
-                    <MudIconButton Icon="@Icons.Material.Filled.Tune" Size="Size.Small" Variant="Variant.Filled"
-                                   Color="Color.Info" OnClick="_ => OnManageAttributes(context)"></MudIconButton>
-                </MudTooltip>
-                <MudTooltip Text="ویرایش">
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Variant="Variant.Filled"
-                                   Color="Color.Primary" OnClick="_ => OnEditCategory(context)"></MudIconButton>
-                </MudTooltip>
-                <MudTooltip Text="حذف">
-                    <MudIconButton OnClick="@(_ => OnRemoveCategory(context))" ClickPropagation="true"
-                                   Size="@Size.Small" Variant="@Variant.Filled" Icon="@Icons.Material.Filled.Delete" Color="@Color.Error"></MudIconButton>
-                </MudTooltip>
+<SettingsHeading Icon="grid" Title="دسته‌بندی اجناس" Create="OnCreateCategory" Action="افزودن دسته" />
+<SettingsList TItem="ProductCategoryVm" Items="_productCategories" Loading="_processing" Failed="_failed" Retry="LoadCategoriesAsync"
+              Search='x => $"{x.Title} {x.PrefixCode}"' Placeholder="جستجوی نام یا پیش‌کد">
+    <Row Context="item">
+        <article class="st-row">
+            <div class="st-info">
+                <span class="st-name">@item.Title</span>
+                <small>پیش‌کد <bdi>@item.PrefixCode</bdi></small>
             </div>
-        </MudTd>
-    </RowTemplate>
-    <NoRecordsContent>
-        <MudText>هیچ دسته ای وجود ندارد</MudText>
-    </NoRecordsContent>
-    <LoadingContent>
-        <MudText>در حال بارگیری</MudText>
-    </LoadingContent>
-</MudTable>
+            <SettingsActions Title="@item.Title" Edit="() => OnEditCategory(item)" Remove="() => OnRemoveCategory(item)" Disabled="IsBusy">
+                <button type="button" class="st-action" @onclick="() => OnManageAttributes(item)"><ShellIcon Name="list" />ویژگی‌ها</button>
+            </SettingsActions>
+        </article>
+    </Row>
+</SettingsList>

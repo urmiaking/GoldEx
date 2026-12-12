@@ -1,18 +1,20 @@
-﻿using GoldEx.Client.Components.Services;
+using GoldEx.Client.Components.Components.Dialogs;
+using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Settings.Components.PriceUnits;
 using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Shared.DTOs.PriceUnits;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace GoldEx.Client.Pages.Settings;
 
 public partial class PriceUnits
 {
-    private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, FullScreen = false };
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private IEnumerable<PriceUnitVm> _priceUnits = new List<PriceUnitVm>();
     private bool _processing;
+    private bool _failed;
 
     [Inject] private HelpContext HelpContext { get; set; } = default!;
 
@@ -31,6 +33,7 @@ public partial class PriceUnits
     private async Task LoadPriceUnitsAsync()
     {
         _processing = true;
+        _failed = false;
         await SendRequestAsync<IPriceUnitService, List<GetPriceUnitResponse>>(
             action: (s, ct) => s.GetAllAsync(ct),
             afterSend: response =>
@@ -40,15 +43,16 @@ public partial class PriceUnits
                     var vm = PriceUnitVm.CreateFrom(item);
                     vm.Index = index + 1;
                     return vm;
-                });
+                }).ToList();
 
-                _processing = false;
-            });
+            },
+            onFailure: () => _failed = true);
+        _processing = false;
     }
 
     private async Task OnCreate()
     {
-        var dialog = await DialogService.ShowAsync<Editor>("افزودن واحد ارزی جدید", _dialogOptions);
+        var dialog = Dialogs.Show<Editor>("افزودن واحد ارزی جدید");
 
         var result = await dialog.Result;
 
@@ -61,13 +65,13 @@ public partial class PriceUnits
 
     private async Task OnEdit(PriceUnitVm model)
     {
-        var parameters = new DialogParameters<Editor>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.Model, model },
-            { x => x.Id, model.Id }
+            [nameof(Editor.Model)] = EditorDraft.Copy(model),
+            [nameof(Editor.Id)] = model.Id
         };
 
-        var dialog = await DialogService.ShowAsync<Editor>("ویرایش واحد ارزی", parameters, _dialogOptions);
+        var dialog = Dialogs.Show<Editor>("ویرایش واحد ارزی", parameters);
 
         var result = await dialog.Result;
 
@@ -82,10 +86,12 @@ public partial class PriceUnits
     {
         var request = new UpdatePriceUnitStatusRequest(!model.IsActive);
 
-        await SendRequestAsync<IPriceUnitService>((s, ct) => s.UpdateStatusAsync(model.Id, request, ct));
-
-        AddSuccessToast("وضعیت واحد ارزی با موفقیت تغییر کرد.");
-        await LoadPriceUnitsAsync();
+        await SendRequestAsync<IPriceUnitService>((s, ct) => s.UpdateStatusAsync(model.Id, request, ct),
+            afterSend: async () =>
+            {
+                AddSuccessToast("وضعیت واحد ارزی با موفقیت تغییر کرد.");
+                await LoadPriceUnitsAsync();
+            });
     }
 
     private async Task OnSetAsDefault(Guid id)

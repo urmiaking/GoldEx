@@ -1,10 +1,11 @@
+using GoldEx.Client.Pages.Settings.Shared;
+using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Settings.Components.PersonalAccessTokens;
 using GoldEx.Shared.DTOs.PersonalAccessTokens;
 using GoldEx.Shared.Routings;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-using MudBlazor;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -12,9 +13,12 @@ namespace GoldEx.Client.Pages.Settings;
 
 public partial class PersonalAccessTokens
 {
-    private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Small };
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private List<PersonalAccessTokenDto> _tokens = [];
     private bool _processing;
+    private bool _failed;
+    private bool _moduleError;
     private bool _moduleEnabled;
     private bool _moduleChecked;
 
@@ -23,7 +27,14 @@ public partial class PersonalAccessTokens
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
+        await CheckModuleAsync();
+    }
+
+    private async Task CheckModuleAsync()
+    {
+        _moduleChecked = false;
         var stores = await SendRequestAsync<IStoreService, List<GoldEx.Shared.DTOs.Stores.UserStoreDto>>((s, ct) => s.GetUserStoresAsync(ct));
+        _moduleError = stores is null;
         _moduleEnabled = stores?.FirstOrDefault(s => s.IsCurrent)?.AiEnabled == true;
         _moduleChecked = true;
         if (_moduleEnabled) await LoadTokensAsync();
@@ -31,6 +42,7 @@ public partial class PersonalAccessTokens
 
     private async Task LoadTokensAsync()
     {
+        _failed = false;
         _processing = true;
 
         await SendRequestAsync<IPersonalAccessTokenService, List<PersonalAccessTokenDto>>(
@@ -38,38 +50,38 @@ public partial class PersonalAccessTokens
             afterSend: response =>
             {
                 _tokens = response ?? [];
-                _processing = false;
-                return Task.CompletedTask;
-            });
+            },
+            onFailure: () => _failed = true);
+        _processing = false;
     }
 
     private async Task OnCreateToken()
     {
-        var dialog = await DialogService.ShowAsync<CreateTokenDialog>("ایجاد کلید دسترسی هوش مصنوعی", _dialogOptions);
+        var dialog = Dialogs.Show<CreateTokenDialog>("ایجاد کلید دسترسی هوش مصنوعی");
         var result = await dialog.Result;
 
         if (result is { Canceled: false, Data: CreatePersonalAccessTokenResponse response })
         {
             await LoadTokensAsync();
 
-            var revealParams = new DialogParameters<RevealTokenDialog>
+            var revealParams = new Dictionary<string, object>
             {
-                { x => x.Token, response.RawToken },
-                { x => x.Name, response.Name },
-                { x => x.TokenPrefix, response.TokenPrefix }
+                [nameof(RevealTokenDialog.Token)] = response.RawToken,
+                [nameof(RevealTokenDialog.Name)] = response.Name,
+                [nameof(RevealTokenDialog.TokenPrefix)] = response.TokenPrefix
             };
 
-            await DialogService.ShowAsync<RevealTokenDialog>("کلید دسترسی با موفقیت صادر شد", revealParams, _dialogOptions);
+            if (IsDisposed) return;
+            Dialogs.Show<RevealTokenDialog>("کلید دسترسی با موفقیت صادر شد", revealParams);
         }
     }
 
     private async Task OnRevokeToken(PersonalAccessTokenDto token)
     {
-        var confirm = await DialogService.ShowMessageBoxAsync(
+        var confirm = await SettingsConfirm.AskAsync(Dialogs,
             "تایید ابطال کلید",
             $"آیا از ابطال کلید «{token.Name}» مطمئن هستید؟ پس از ابطال، دستیارهای متصل با این کلید دیگر قادر به اتصال نخواهند بود.",
-            yesText: "بله، باطل شود",
-            cancelText: "انصراف");
+            "بله، باطل شود");
 
         if (confirm == true)
         {
@@ -85,11 +97,10 @@ public partial class PersonalAccessTokens
 
     private async Task OnDeleteToken(PersonalAccessTokenDto token)
     {
-        var confirm = await DialogService.ShowMessageBoxAsync(
+        var confirm = await SettingsConfirm.AskAsync(Dialogs,
             "تایید حذف کلید",
             $"آیا از حذف کلید «{token.Name}» مطمئن هستید؟",
-            yesText: "بله، حذف شود",
-            cancelText: "انصراف");
+            "بله، حذف شود");
 
         if (confirm == true)
         {

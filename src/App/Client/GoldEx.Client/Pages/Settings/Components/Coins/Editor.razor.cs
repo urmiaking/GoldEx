@@ -1,21 +1,19 @@
-﻿using GoldEx.Client.Pages.Settings.ViewModels;
+using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Sdk.Common.Definitions;
 using GoldEx.Shared.DTOs.Prices;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace GoldEx.Client.Pages.Settings.Components.Coins;
 
 public partial class Editor
 {
     [Parameter] public CoinVm Model { get; set; } = new();
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
     private IEnumerable<GetPriceTitleResponse> _prices = [];
     private bool _processing;
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
         await LoadPricesAsync();
 
@@ -25,7 +23,7 @@ public partial class Editor
             StateHasChanged();
         }
 
-        await base.OnParametersSetAsync();
+        await base.OnInitializedAsync();
     }
 
     private async Task LoadPricesAsync()
@@ -35,9 +33,11 @@ public partial class Editor
             afterSend: response => _prices = response);
     }
 
-    private void Close() => MudDialog.Cancel();
+    private void Close() => Session.Cancel();
 
-    private async Task Submit()
+    private Task Submit() => SaveOnceAsync(SaveCoreAsync);
+
+    private async Task SaveCoreAsync()
     {
         if (_processing)
             return;
@@ -51,7 +51,7 @@ public partial class Editor
             afterSend: () =>
             {
                 _processing = false;
-                MudDialog.Close(DialogResult.Ok(true));
+                Session.Close(true);
                 return Task.CompletedTask;
             },
             onFailure: () =>

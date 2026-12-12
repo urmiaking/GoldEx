@@ -1,0 +1,28 @@
+<EditorDialogFrame>
+    <DialogContent>
+        <div class="gex-delete-confirm">
+            <ShellIcon Name="warning" />
+            <p>@Message</p>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Session.Cancel">انصراف</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="() => Session.Close(true)">@ConfirmText</MudButton>
+    </DialogActions>
+</EditorDialogFrame>
+
+@code {
+    [CascadingParameter] public ResponsiveDialogSession Session { get; set; } = default!;
+    [Parameter, EditorRequired] public string Message { get; set; } = "";
+    [Parameter, EditorRequired] public string ConfirmText { get; set; } = "";
+
+    public static async Task<bool> AskAsync(ResponsiveDialogService dialogs, string title, string message, string confirmText)
+    {
+        var dialog = dialogs.Show<SettingsConfirm>(title, new()
+        {
+            [nameof(Message)] = message,
+            [nameof(ConfirmText)] = confirmText
+        });
+        return await dialog.Result is { Canceled: false, Data: true };
+    }
+}

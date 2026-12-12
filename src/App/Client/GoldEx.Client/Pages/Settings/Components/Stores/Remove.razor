@@ -1,13 +1,13 @@
-@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 
-<MudDialog>
+<EditorDialogFrame>
     <DialogContent>
         <MudText>آیا از حذف فروشگاه "@StoreName" مطمئن هستید؟</MudText>
         <MudText Color="Color.Error" Typo="Typo.caption" Class="mt-2 d-block">توجه: حذف فیزیکی فقط در صورتی امکان‌پذیر است که هیچ سندی با این فروشگاه ثبت نشده باشد. در غیر این صورت می‌توانید وضعیت را به غیرفعال تغییر دهید.</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">لغو</MudButton>
-        <MudButton Class="m-3"
+        <MudButton
                    Color="Color.Error"
                    Disabled="@IsBusy"
                    StartIcon="@Icons.Material.Filled.Delete"
@@ -26,4 +26,4 @@
             }
         </MudButton>
     </DialogActions>
-</MudDialog>
+</EditorDialogFrame>

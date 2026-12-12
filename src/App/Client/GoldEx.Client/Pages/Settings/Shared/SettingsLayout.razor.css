@@ -1,0 +1,284 @@
+.settings-workspace {
+    --st-line: var(--mud-palette-lines-default);
+    --st-quiet: var(--mud-palette-text-secondary);
+    --st-paper: var(--mud-palette-surface);
+    --st-tint: color-mix(in srgb, var(--mud-palette-primary) 7%, var(--st-paper));
+    --st-edge: clamp(14px, 1.6vw, 24px);
+    margin-inline: auto;
+    max-width: 1480px;
+    display: grid;
+    grid-template-columns: clamp(225px, 19vw, 265px) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(14px, 1.5vw, 26px);
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.settings-rail {
+    --rail-top: max(var(--gex-directory-sticky-top), var(--gex-content-offset));
+    position: sticky;
+    top: var(--rail-top);
+    max-height: calc(var(--gex-viewport-height) - var(--rail-top) - 14px);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--st-line) transparent;
+    overscroll-behavior: contain;
+    border-radius: 18px;
+}
+
+.goldex-settings-content {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding-bottom: 24px;
+    container: settings / inline-size;
+}
+
+.goldex-settings-content ::deep :is(.st-heading,.st-row,.st-actions,.st-toolbar,.st-pager,.st-filters,.st-params,.st-modules,.st-measures) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.goldex-settings-content ::deep .st-heading {
+    justify-content: space-between;
+    margin-bottom: 14px;
+    min-height: 46px;
+}
+
+.goldex-settings-content ::deep :is(h1,h2,h3,p) { margin: 0; }
+.goldex-settings-content ::deep .st-heading h1 {
+    font-size: 19px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: normal;
+    line-height: 1.65;
+}
+
+.goldex-settings-content ::deep .st-heading h1 svg { color: var(--mud-palette-primary); width: 23px; height: 23px; }
+.goldex-settings-content ::deep h2 { font-size: 16px; font-weight: normal; }
+.goldex-settings-content ::deep h3 { font-size: 14px; font-weight: normal; }
+.goldex-settings-content ::deep :is(.st-muted,small) { font-size: 13px; color: var(--st-quiet); }
+.goldex-settings-content ::deep .st-info .st-name,
+.goldex-settings-content ::deep .st-row .st-name { font-size: 15px; font-weight: normal; }
+.goldex-settings-content ::deep .st-accent { color: var(--mud-palette-primary); }
+.goldex-settings-content ::deep :where(.st-primary,.st-action,.st-toggle,.st-filters button,.st-presets button,.st-pager select,.st-upload) {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    min-height: 40px;
+    min-width: 40px;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    cursor: pointer;
+    padding: 6px 10px;
+    transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+.goldex-settings-content ::deep .st-primary {
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+    padding-inline: 16px;
+    font-weight: normal;
+    width: fit-content;
+    text-decoration: none;
+}
+
+.goldex-settings-content ::deep :is(.st-action,.st-primary,.st-empty,.st-presets,.st-upload) svg { width: 19px; height: 19px; }
+.goldex-settings-content ::deep :is(.st-action,.st-pager select) { border-color: var(--st-line); background: var(--st-paper); }
+.goldex-settings-content ::deep .st-action:has(svg:only-child) { padding-inline: 9px; }
+.goldex-settings-content ::deep .st-toggle { color: var(--st-quiet); gap: 6px; }
+.goldex-settings-content ::deep .st-toggle span {
+    display: flex;
+    align-items: center;
+    width: 30px;
+    height: 18px;
+    background: var(--st-quiet);
+    padding: 3px;
+    border-radius: 16px;
+}
+.goldex-settings-content ::deep .st-toggle span::after {
+    content: "";
+    background: white;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    transition: transform .16s ease;
+}
+.goldex-settings-content ::deep .st-toggle[aria-pressed=true] span { background: var(--mud-palette-success); }
+.goldex-settings-content ::deep .st-toggle[aria-pressed=true] span::after { transform: translateX(-12px); }
+.goldex-settings-content ::deep .st-ok { color: var(--mud-palette-success); }
+.goldex-settings-content ::deep .st-danger { color: var(--mud-palette-error); }
+.goldex-settings-content ::deep button:disabled { cursor: default; opacity: .55; }
+.settings-workspace ::deep :is(a,button,select):focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+.goldex-settings-content ::deep :is(button,input,textarea,select,a) { scroll-margin-block: calc(var(--gex-directory-sticky-top) + 75px) 115px; }
+@media (hover: hover) {
+    .goldex-settings-content ::deep :is(.st-action,.st-toggle,.st-filters button,.st-presets button,.st-upload):hover:not(:disabled) {
+        background: var(--st-tint);
+        border-color: currentColor;
+    }
+    .goldex-settings-content ::deep .st-primary:hover:not(:disabled) { filter: brightness(.92); }
+    .goldex-settings-content ::deep .st-list > article:hover { background: var(--st-tint); }
+}
+
+.goldex-settings-content ::deep .st-panel {
+    background: var(--st-paper);
+    border: 1px solid var(--st-line);
+    border-radius: 18px;
+    min-width: 0;
+}
+.goldex-settings-content ::deep :is(.st-stack,.st-section) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+.goldex-settings-content ::deep .st-section { padding: var(--st-edge); }
+.goldex-settings-content ::deep .st-toolbar {
+    padding: 14px var(--st-edge);
+    border-bottom: 1px solid var(--st-line);
+    justify-content: space-between;
+}
+.goldex-settings-content ::deep .st-toolbar .mud-input-control { flex: 1; min-width: 0; }
+.goldex-settings-content ::deep .st-search {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    padding-inline: 12px;
+    gap: 9px;
+    background: var(--mud-palette-background);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--st-quiet);
+}
+.goldex-settings-content ::deep .st-search svg { width: 18px; height: 18px; }
+.goldex-settings-content ::deep .st-search input {
+    font: inherit;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    color: var(--mud-palette-text-primary);
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    outline: none;
+}
+.goldex-settings-content ::deep .st-search input::placeholder { color: var(--st-quiet); }
+.goldex-settings-content ::deep .st-search:focus-within { border-color: var(--mud-palette-primary); }
+.goldex-settings-content ::deep .st-row { justify-content: space-between; }
+.goldex-settings-content ::deep .st-row > * { min-width: 0; max-width: 100%; }
+.goldex-settings-content ::deep .st-info { display: grid; gap: 3px; flex: 1 1 140px; }
+.goldex-settings-content ::deep .st-list > .st-row,
+.goldex-settings-content ::deep .st-server article { padding: 12px var(--st-edge); }
+.goldex-settings-content ::deep .st-list > .st-row + .st-row { border-top: 1px solid var(--st-line); }
+.goldex-settings-content ::deep .st-actions { gap: 6px; margin-inline-start: auto; }
+.goldex-settings-content ::deep .st-measures { flex: 1 1 165px; gap: 16px; }
+.goldex-settings-content ::deep .st-measures > span { display: grid; }
+.goldex-settings-content ::deep .st-label {
+    display: inline-block;
+    padding: 2px 9px;
+    font-size: 12px;
+    background: var(--st-tint);
+    border-radius: 8px;
+}
+.goldex-settings-content ::deep .st-tiles {
+    padding: var(--st-edge);
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,295px),1fr));
+    gap: 12px;
+}
+.goldex-settings-content ::deep .st-tile { padding: 14px; border: 1px solid var(--st-line); border-radius: 14px; }
+.goldex-settings-content ::deep .st-tile p { margin-top: 8px; }
+.goldex-settings-content ::deep .st-tree { padding: var(--st-edge); }
+.goldex-settings-content ::deep .st-tree .mud-treeview-item-content { margin-block: 6px; padding-inline: 0; }
+.goldex-settings-content ::deep .st-tree .st-row { flex: 1; min-width: 0; }
+.goldex-settings-content ::deep .st-tree .mud-treeview-item-group { border-inline-start: 1px solid var(--st-line); margin-inline-start: 14px; }
+.goldex-settings-content ::deep .st-filters { padding: 10px var(--st-edge); gap: 4px; }
+.goldex-settings-content ::deep :is(.st-filters button,.st-presets button)[aria-pressed=true] { color: var(--mud-palette-primary); background: var(--st-tint); border-color: currentColor; }
+.goldex-settings-content ::deep .st-server .mud-table-root { table-layout: fixed; width: 100%; }
+.goldex-settings-content ::deep .st-server .mud-table-cell { padding: 0; }
+.goldex-settings-content ::deep .st-server { border-radius: 0 0 18px 18px; }
+.goldex-settings-content ::deep .st-logo { width: 42px; height: 42px; object-fit: contain; border-radius: 10px; }
+.goldex-settings-content ::deep .st-cover { width: 84px; height: 52px; object-fit: cover; border-radius: 10px; }
+.goldex-settings-content ::deep .st-modules span { display: inline-flex; align-items: center; font-size: 12px; gap: 3px; }
+.goldex-settings-content ::deep .st-modules svg { width: 14px; height: 14px; }
+.goldex-settings-content ::deep .st-message p { white-space: pre-wrap; margin-top: 6px; }
+.goldex-settings-content ::deep .st-pager { padding: 12px; justify-content: center; font-size: 13px; }
+.goldex-settings-content ::deep .st-pager span { margin-inline-end: auto; }
+.goldex-settings-content ::deep .st-identity { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.goldex-settings-content ::deep .st-identity > :last-child { grid-column: 1 / -1; }
+.goldex-settings-content ::deep .st-profile {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 155px;
+    gap: 18px;
+    align-items: center;
+}
+.goldex-settings-content ::deep .st-profile > :first-child { order: 1; }
+.goldex-settings-content ::deep .st-upload {
+    flex-direction: column;
+    width: 100%;
+    border: 1px dashed var(--st-line);
+    padding: 10px;
+    color: var(--mud-palette-primary);
+}
+.goldex-settings-content ::deep .st-upload img { width: 64px; height: 64px; object-fit: contain; background: white; border-radius: 12px; }
+.goldex-settings-content ::deep .st-presets { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,185px),1fr)); gap: 8px; }
+.goldex-settings-content ::deep .st-presets button { border-color: var(--st-line); justify-content: flex-start; min-height: 52px; }
+.goldex-settings-content ::deep .st-presets button span { width: 26px; height: 26px; border-radius: 50%; flex: none; }
+.goldex-settings-content ::deep .st-presets button svg { margin-inline-start: auto; }
+.goldex-settings-content ::deep .st-preview { padding: 16px; border-radius: 14px; color: var(--brand); border: 1px solid var(--accent); }
+.goldex-settings-content ::deep .st-preview > div { padding: 10px 16px; border-radius: var(--radius); background: var(--brand); color: white; }
+.goldex-settings-content ::deep .st-preview article { margin: 14px auto 0; display: grid; gap: 5px; max-width: 350px; background: var(--paper); border-radius: var(--radius); padding: 16px; border: 1px solid var(--accent); }
+.goldex-settings-content ::deep .st-preview article.elevated { box-shadow: 0 8px 18px #0002; border-color: transparent; }
+.goldex-settings-content ::deep .st-preview article.glass { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.goldex-settings-content ::deep form > .st-heading {
+    position: sticky;
+    top: var(--gex-directory-sticky-top);
+    background: var(--mud-palette-background);
+    padding-block: 6px;
+    z-index: 3;
+}
+.goldex-settings-content ::deep .st-section .st-row + .st-row { border-top: 1px solid var(--st-line); padding-top: 12px; }
+.goldex-settings-content ::deep .st-restore { border-inline-start: 3px solid var(--mud-palette-warning); }
+@media (max-width:959.98px) {
+    .settings-workspace { grid-template-columns: minmax(0,1fr); margin-inline: 12px; }
+    .settings-rail { display:none; }
+    .goldex-settings-content ::deep :where(.st-primary,.st-action,.st-toggle,.st-pager select,.st-filters button) { min-width: 44px; min-height: 44px; }
+}
+@container settings (max-width: 640px) {
+    .goldex-settings-content ::deep .st-profile { grid-template-columns: minmax(0,1fr); gap: 8px; }
+    .goldex-settings-content ::deep .st-upload { flex-direction: row; flex-wrap: wrap; }
+    .goldex-settings-content ::deep .st-upload img { width: 40px; height: 40px; }
+    .goldex-settings-content ::deep .st-heading h1 { font-size: 17px; gap: 6px; }
+    .goldex-settings-content ::deep .st-primary { padding-inline: 10px; }
+    .goldex-settings-content ::deep .st-measures { flex: 0 1 auto; }
+    .goldex-settings-content ::deep .st-store .st-actions,
+    .goldex-settings-content ::deep .st-coin .st-actions { width: 100%; justify-content: flex-end; }
+    .goldex-settings-content ::deep .st-coin .st-toggle { margin-inline-end: auto; }
+    .goldex-settings-content ::deep .st-params { gap: 6px; }
+}
+@container settings (max-width: 460px) {
+    .goldex-settings-content ::deep .st-identity { grid-template-columns: minmax(0,1fr); }
+}
+@container settings (max-width: 400px) {
+    .goldex-settings-content ::deep .st-heading h1 svg { display: none; }
+    .goldex-settings-content ::deep .st-heading { gap: 6px; }
+    .goldex-settings-content ::deep .st-row .st-info { flex-basis: 100px; }
+    .goldex-settings-content ::deep .st-pager span { width:100%; text-align: center; }
+    .goldex-settings-content ::deep .st-coin .st-measures { gap: 8px; }
+    .goldex-settings-content ::deep .st-actions { gap: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-workspace, .settings-workspace ::deep * { transition: none !important; animation: none !important; }
+}

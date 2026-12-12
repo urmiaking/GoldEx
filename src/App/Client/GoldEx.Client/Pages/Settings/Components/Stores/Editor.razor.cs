@@ -3,7 +3,6 @@ using GoldEx.Shared.DTOs.Stores;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
-using MudBlazor;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -14,7 +13,6 @@ public partial class Editor
 {
     [Parameter] public Guid? Id { get; set; }
     [Parameter] public StoreVm Model { get; set; } = new();
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
     private string? _logoPreviewUrl;
     private string? _backgroundPreviewUrl;
@@ -69,7 +67,9 @@ public partial class Editor
         }
     }
 
-    private async Task Submit()
+    private Task Submit() => SaveOnceAsync(SaveCoreAsync);
+
+    private async Task SaveCoreAsync()
     {
         if (IsBusy)
             return;
@@ -132,7 +132,7 @@ public partial class Editor
                 action: (s, ct) => s.CreateStoreAsync(request, ct),
                 afterSend: () =>
                 {
-                    MudDialog.Close(DialogResult.Ok(true));
+                    Session.Close(true);
                     return Task.CompletedTask;
                 });
         }
@@ -142,11 +142,11 @@ public partial class Editor
                 action: (s, ct) => s.UpdateStoreAsync(Id.Value, request, ct),
                 afterSend: () =>
                 {
-                    MudDialog.Close(DialogResult.Ok(true));
+                    Session.Close(true);
                     return Task.CompletedTask;
                 });
         }
     }
 
-    private void Close() => MudDialog.Cancel();
+    private void Close() => Session.Cancel();
 }

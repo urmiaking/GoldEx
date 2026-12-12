@@ -1,17 +1,19 @@
+using GoldEx.Client.Pages.Settings.Shared;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Settings.Components.ProductAttributes;
 using GoldEx.Shared.DTOs.ProductAttributes;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace GoldEx.Client.Pages.Settings;
 
 public partial class ProductAttributes
 {
-    private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, MaxWidth = MaxWidth.Medium };
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private List<ProductAttributeDto> _attributes = [];
     private bool _processing;
+    private bool _failed;
 
     [Inject] private HelpContext HelpContext { get; set; } = default!;
 
@@ -30,19 +32,21 @@ public partial class ProductAttributes
     private async Task LoadAttributesAsync()
     {
         _processing = true;
+        _failed = false;
 
         await SendRequestAsync<IProductAttributeService, List<ProductAttributeDto>>(
             action: (s, ct) => s.GetListAsync(ct),
             afterSend: response =>
             {
                 _attributes = response ?? [];
-                _processing = false;
-            });
+            },
+            onFailure: () => _failed = true);
+        _processing = false;
     }
 
     private async Task OnCreateAttribute()
     {
-        var dialog = await DialogService.ShowAsync<ProductAttributeEditorDialog>("تعریف ویژگی جدید", _dialogOptions);
+        var dialog = Dialogs.Show<ProductAttributeEditorDialog>("تعریف ویژگی جدید");
         var result = await dialog.Result;
 
         if (result is { Canceled: false })
@@ -53,12 +57,12 @@ public partial class ProductAttributes
 
     private async Task OnEditAttribute(ProductAttributeDto item)
     {
-        var parameters = new DialogParameters<ProductAttributeEditorDialog>
+        var parameters = new Dictionary<string, object>
         {
-            { x => x.Model, item }
+            [nameof(ProductAttributeEditorDialog.Model)] = item
         };
 
-        var dialog = await DialogService.ShowAsync<ProductAttributeEditorDialog>("ویرایش ویژگی", parameters, _dialogOptions);
+        var dialog = Dialogs.Show<ProductAttributeEditorDialog>("ویرایش ویژگی", parameters);
         var result = await dialog.Result;
 
         if (result is { Canceled: false })
@@ -69,11 +73,10 @@ public partial class ProductAttributes
 
     private async Task OnDeleteAttribute(ProductAttributeDto item)
     {
-        var confirmed = await DialogService.ShowMessageBoxAsync(
+        var confirmed = await SettingsConfirm.AskAsync(Dialogs,
             "حذف ویژگی",
             $"آیا از حذف ویژگی «{item.Title}» اطمینان دارید؟",
-            yesText: "بله، حذف شود",
-            noText: "انصراف");
+            "بله، حذف شود");
 
         if (confirmed == true)
         {

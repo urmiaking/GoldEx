@@ -1,20 +1,20 @@
 @using GoldEx.Shared.DTOs.PersonalAccessTokens
-@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 
 <EditForm Model="Model" OnValidSubmit="Submit">
     <DataAnnotationsValidator />
 
-    <MudDialog>
+    <EditorDialogFrame>
         <DialogContent>
-            <MudText Typo="Typo.body2" Class="mb-4 text-muted">
+            <MudText Typo="Typo.body2" Class="mb-4" Color="Color.Default">
                 با ایجاد کلید دسترسی شخصی (Personal Access Token)، می‌توانید دستیارهای هوش مصنوعی مانند ChatGPT، Gemini، Claude Desktop و Cursor را به گلدکس متصل کنید.
             </MudText>
 
-            <MudGrid>
+            <MudGrid Spacing="2">
                 <MudItem xs="12">
                     <MudTextField @bind-Value="Model.Name"
                                   For="@(() => Model.Name)"
-                                  Label="نام یا کاربرد کلید (مثلاً: چت‌بات جمینای / کرسر)"
+                                  Label="نام یا کاربرد کلید"
                                   Placeholder="مثال: دستیار فروشگاه"
                                   Margin="Margin.Dense"
                                   Variant="Variant.Outlined"
@@ -39,12 +39,9 @@
             </MudGrid>
         </DialogContent>
         <DialogActions>
-            <MudButton Color="Color.Error"
-                       OnClick="Close"
-                       StartIcon="@Icons.Material.Filled.Close"
-                       Variant="Variant.Filled">انصراف</MudButton>
+            <MudButton OnClick="Close">انصراف</MudButton>
 
-            <MudButton Class="m-2"
+            <MudButton
                        Color="Color.Primary"
                        Disabled="@IsBusy"
                        StartIcon="@Icons.Material.Filled.AddCircle"
@@ -63,5 +60,5 @@
                 }
             </MudButton>
         </DialogActions>
-    </MudDialog>
+    </EditorDialogFrame>
 </EditForm>

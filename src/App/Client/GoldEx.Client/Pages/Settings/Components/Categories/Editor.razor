@@ -6,7 +6,7 @@
 
     <EditorDialogFrame>
         <DialogContent>
-            <MudGrid>
+            <MudGrid Spacing="2">
                 <MudItem xs="6">
                     <MudTextField @bind-Value="Model.Title"
                                   For="@(() => Model.Title)"
@@ -25,10 +25,7 @@
             </MudGrid>
         </DialogContent>
         <DialogActions>
-            <MudButton Color="Color.Error"
-                       OnClick="Close"
-                       StartIcon="@Icons.Material.Filled.Close"
-                       Variant="Variant.Filled">انصراف</MudButton>
+            <MudButton OnClick="Close">انصراف</MudButton>
 
             <MudButton Class="m-2"
                        Color="Color.Primary"

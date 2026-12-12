@@ -1,58 +1,53 @@
-﻿using GoldEx.Shared.DTOs.Backups;
-using GoldEx.Shared.Routings;
+using GoldEx.Client.Pages.Settings.Shared;
+using GoldEx.Client.Components.Services;
+using GoldEx.Shared.DTOs.Backups;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.JSInterop;
 
 namespace GoldEx.Client.Pages.Settings;
 
 public partial class BackupRestore
 {
+    [Inject] private ResponsiveDialogService Dialogs { get; set; } = default!;
+
     private IBrowserFile? _databaseFile;
     private bool _processing;
 
-    [Inject] public IJSRuntime JsRuntime { get; set; } = default!;
-
-    private async Task DownloadBackup()
-    {
-        await JsRuntime.InvokeVoidAsync("eval", $"window.location.href = '{ApiUrls.Backups.GetFilePath()}'");
-    }
-
     private async Task RestoreFile()
     {
-        if (_databaseFile is null)
-            return;
-
-        var result = await DialogService.ShowMessageBoxAsync("آیا مطمئن هستید؟",
-            $"آیا برای بازنشانی دیتابیس با فایل '{_databaseFile.Name}' اطمینان دارید؟", "بله", "انصراف");
-
-        if (result == true)
+        const long limit = 2L * 1024 * 1024 * 1024;
+        if (_processing || _databaseFile is not { } file) return;
+        if (file.Size > limit || !file.Name.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
         {
-            _processing = true;
-            StateHasChanged();
-            var stream = _databaseFile.OpenReadStream(
-                maxAllowedSize: 2L * 1024 * 1024 * 1024);
+            AddErrorToast("فایل پشتیبان با پسوند bak و حجم حداکثر ۲ گیگابایت انتخاب کنید.");
+            return;
+        }
 
-            var request = new RestoreDatabaseRequest(
-                stream,
-                _databaseFile.Name);
+        if (!await SettingsConfirm.AskAsync(Dialogs, "تأیید بازنشانی",
+                $"تمام داده‌ها با اطلاعات فایل «{file.Name}» جایگزین می‌شوند. این عملیات بازگشت ندارد. ادامه می‌دهید؟",
+                "بازنشانی اطلاعات")) return;
 
+        _processing = true;
+        try
+        {
+            await using var stream = file.OpenReadStream(maxAllowedSize: limit);
+            var request = new RestoreDatabaseRequest(stream, file.Name);
             await SendRequestAsync<IBackupService>((s, ct) => s.RestoreDatabaseAsync(request, ct),
                 afterSend: () =>
                 {
                     AddSuccessToast("بازنشانی با موفقیت انجام شد");
                     _databaseFile = null;
-                    _processing = false;
-                    return Task.CompletedTask;
-                },
-                onFailure: () =>
-                {
-                    _processing = false;
                     return Task.CompletedTask;
                 });
-
-            StateHasChanged();
+        }
+        catch (IOException)
+        {
+            AddErrorToast("خواندن فایل پشتیبان انجام نشد. فایل را دوباره انتخاب کنید.");
+        }
+        finally
+        {
+            _processing = false;
         }
     }
 }

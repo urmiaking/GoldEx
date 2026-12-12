@@ -55,9 +55,12 @@
                             {
                                 <MudSelectItem Value="item">
                                     <MudStack Row AlignItems="AlignItems.Center" Spacing="2">
-                                        <MudAvatar Size="Size.Small">
-                                            <MudImage Src="@(ApiUrls.Icons.Get(IconType.PriceUnit, item.Id))" Alt="@item.Title" />
-                                        </MudAvatar>
+                                        @if (item.HasIcon)
+                                        {
+                                            <MudAvatar Size="Size.Small">
+                                                <MudImage Src="@(ApiUrls.Icons.Get(IconType.PriceUnit, item.Id))" Alt="@item.Title" />
+                                            </MudAvatar>
+                                        }
                                         <MudText>@item.Title</MudText>
                                     </MudStack>
                                 </MudSelectItem>

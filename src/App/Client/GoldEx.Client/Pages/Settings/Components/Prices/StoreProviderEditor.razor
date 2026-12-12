@@ -1,12 +1,12 @@
-@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 @using GoldEx.Shared.DTOs.Prices
 @using GoldEx.Shared.Services.Abstractions
 
-<MudDialog>
+<EditorDialogFrame>
     <DialogContent>
         <div class="d-flex flex-column gap-3" dir="rtl">
             <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
-                این تنظیم فقط برای فروشگاه <strong>@StoreName</strong> است.
+                این تنظیم فقط برای فروشگاه <span class="st-name">@StoreName</span> است.
             </MudAlert>
             <MudText Typo="Typo.body2">منبع پیش‌فرض: @(Price.Default.IsProviderEnabled == true ? Price.Default.ProviderType?.GetDisplayName() : "بدون منبع خودکار")</MudText>
             <MudSelect T="PriceProviderType" Label="ارائه‌دهنده قیمت" Variant="Variant.Outlined" Value="_provider"
@@ -44,7 +44,7 @@
                 {
                     <MudPaper Outlined="true" Elevation="0" Class="pa-3 d-flex flex-column gap-1">
                         <MudText Typo="Typo.caption">آخرین نرخ دریافتی از ارائه‌دهنده</MudText>
-                        <MudText Typo="Typo.h6">@PriceSettings.FormatRate(sample.Value, sample.Unit)</MudText>
+                        <MudText Typo="Typo.subtitle1">@PriceSettings.FormatRate(sample.Value, sample.Unit)</MudText>
                         <MudText Typo="Typo.caption">@PriceSettings.FormatTime(sample.LastUpdate)</MudText>
                     </MudPaper>
                 }
@@ -69,13 +69,12 @@
         <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_loading || IsBusy || _resetConfirm || SelectedOption is null)"
                    StartIcon="@Icons.Material.Outlined.Check" OnClick="SaveAsync">ذخیره منبع اختصاصی</MudButton>
     </DialogActions>
-</MudDialog>
+</EditorDialogFrame>
 
 @code {
     [Parameter, EditorRequired] public Guid StoreId { get; set; }
     [Parameter, EditorRequired] public string StoreName { get; set; } = "";
     [Parameter, EditorRequired] public StorePriceSettingDto Price { get; set; } = default!;
-    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
     private PriceProviderType _provider;
     private string? _symbol;
     private List<StorePriceProviderOptionDto> _options = [];
@@ -119,10 +118,10 @@
         _loading = false;
     }
 
-    private void Close() => Dialog.Cancel();
+    private void Close() => Session.Cancel();
     private Task SaveAsync() => SelectedOption is null ? Task.CompletedTask : ApplyAsync(new(_provider, _symbol));
     private Task ResetAsync() => ApplyAsync(new(null, null));
     private Task ApplyAsync(UpdateStorePriceProviderRequest request) =>
-        SendRequestAsync<IStorePriceSettingsService>((s, ct) => s.UpdateAsync(StoreId, Price.Default.Id, request, ct),
-            afterSend: () => { Dialog.Close(DialogResult.Ok(true)); return Task.CompletedTask; });
+        SaveOnceAsync(() => SendRequestAsync<IStorePriceSettingsService>((s, ct) => s.UpdateAsync(StoreId, Price.Default.Id, request, ct),
+            afterSend: () => { Session.Close(true); return Task.CompletedTask; }));
 }

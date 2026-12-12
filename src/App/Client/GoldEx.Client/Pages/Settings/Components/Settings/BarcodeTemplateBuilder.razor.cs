@@ -13,11 +13,12 @@ public partial class BarcodeTemplateBuilder
     private BarcodePrintSettingsVm _settings = new();
     private BarcodePositionItemVm? _selectedItem;
     private bool _isLoading;
+    private bool _loaded;
+    private bool _failed;
     private double _zoomLevel = 1.0;
     private int _activeMobileTab = 1; // 0 = Items, 1 = Preview, 2 = Properties
 
-    private const int PreviewWidth = 600;  // Fixed preview area reference width
-    private const int PreviewHeight = 400; // Fixed preview area reference height
+    private ElementReference _canvas;
 
     [Inject] public IJSRuntime JsRuntime { get; set; } = default!;
 
@@ -29,6 +30,7 @@ public partial class BarcodeTemplateBuilder
     private async Task LoadSettings()
     {
         _isLoading = true;
+        _failed = false;
 
         await SendRequestAsync<IBarcodePrintSettingsService, GetBarcodePrintSettingsResponse>(
             action: (s, ct) => s.GetAsync(ct),
@@ -36,10 +38,12 @@ public partial class BarcodeTemplateBuilder
             {
                 _settings = BarcodePrintSettingsVm.CreateFrom(response);
                 _selectedItem = null;
+                _loaded = true;
                 _isLoading = false;
             },
             onFailure: () =>
             {
+                _failed = true;
                 _isLoading = false;
             });
     }
@@ -180,13 +184,11 @@ public partial class BarcodeTemplateBuilder
         StateHasChanged();
     }
 
-    private void ResetZoom()
+    private async Task ResetZoom()
     {
-        var scaleX = (double)PreviewWidth / _settings.LabelWidth;
-        var scaleY = (double)PreviewHeight / _settings.LabelHeight;
-        _zoomLevel = Math.Min(Math.Min(scaleX, scaleY), 3.0);
-        if (_zoomLevel < 1.0) _zoomLevel = 1.0;
-        StateHasChanged();
+        await using var module = await JsRuntime.InvokeAsync<IJSObjectReference>(
+            "import", "./_content/GoldEx.Client.Components/js/barcode-preview.js");
+        _zoomLevel = await module.InvokeAsync<double>("fit", _canvas);
     }
 
     private string GetPositionLabel(BarcodePosition position)

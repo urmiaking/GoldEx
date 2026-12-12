@@ -1,9 +1,8 @@
-﻿using GoldEx.Client.Pages.Settings.ViewModels;
+using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Sdk.Common.Definitions;
 using GoldEx.Shared.DTOs.Prices;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
-using MudBlazor;
 
 namespace GoldEx.Client.Pages.Settings.Components.PriceUnits;
 
@@ -11,14 +10,13 @@ public partial class Editor
 {
     [Parameter] public Guid? Id { get; set; }
     [Parameter] public PriceUnitVm Model { get; set; } = new();
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
     private IEnumerable<PriceVm> _prices = [];
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
         await LoadPricesAsync();
-        await base.OnParametersSetAsync();
+        await base.OnInitializedAsync();
     }
 
     private async Task LoadPricesAsync()
@@ -28,7 +26,9 @@ public partial class Editor
             afterSend: response => _prices = response.Select(PriceVm.CreateFrom));
     }
 
-    private async Task Submit()
+    private Task Submit() => SaveOnceAsync(SaveCoreAsync);
+
+    private async Task SaveCoreAsync()
     {
         if (IsBusy)
             return;
@@ -37,6 +37,11 @@ public partial class Editor
 
         if (Model.IconFile is not null)
         {
+            if (Model.IconFile.Size > 2 * 1024 * 1024)
+            {
+                AddErrorToast("حجم تصویر باید حداکثر ۲ مگابایت باشد.");
+                return;
+            }
             await using var stream = Model.IconFile.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
             using var memoryStream = new MemoryStream();
             await stream.CopyToAsync(memoryStream);
@@ -50,7 +55,7 @@ public partial class Editor
                 action: (s, ct) => s.CreateAsync(request, ct),
                 afterSend: () =>
                 {
-                    MudDialog.Close(DialogResult.Ok(true));
+                    Session.Close(true);
                     return Task.CompletedTask;
                 });
         }
@@ -61,13 +66,13 @@ public partial class Editor
                 action: (s, ct) => s.UpdateAsync(Model.Id, request, ct),
                 afterSend: () =>
                 {
-                    MudDialog.Close(DialogResult.Ok(true));
+                    Session.Close(true);
                     return Task.CompletedTask;
                 });
         }
     }
 
-    private void Close() => MudDialog.Cancel();
+    private void Close() => Session.Cancel();
 
     private void OnPriceVmChanged(PriceVm? price)
     {

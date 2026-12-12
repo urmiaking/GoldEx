@@ -1,0 +1,19 @@
+<header class="st-heading">
+    <h1><ShellIcon Name="@Icon" />@Title</h1>
+    @if (Create.HasDelegate)
+    {
+        <button type="button" class="st-primary" @onclick="Create" disabled="@Disabled">
+            <ShellIcon Name="plus" />@Action
+        </button>
+    }
+    @ChildContent
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter] public string Action { get; set; } = "افزودن";
+    [Parameter] public EventCallback Create { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

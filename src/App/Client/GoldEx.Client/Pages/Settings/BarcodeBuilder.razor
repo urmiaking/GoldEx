@@ -1,4 +1,4 @@
-﻿@attribute [Route(ClientRoutes.Settings.BarcodeBuilder)]
+@attribute [Route(ClientRoutes.Settings.BarcodeBuilder)]
 @attribute [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
 
 @using GoldEx.Client.Pages.Settings.Components.Settings
@@ -6,10 +6,7 @@
 
 <PageTitle>طراحی قالب بارکد</PageTitle>
 
-<div class="d-flex align-center justify-space-between">
-    <MudText Typo="Typo.h6" GutterBottom="true">طراحی قالب بارکد</MudText>
-</div>
-<MudDivider Class="my-2" />
+<SettingsHeading Title="طراحی قالب بارکد" Icon="package" />
 
 <BarcodeTemplateBuilder />
 

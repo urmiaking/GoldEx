@@ -12,6 +12,9 @@ public partial class BaseInfo
     private SettingsVm _model = new();
     [Inject] private HelpContext HelpContext { get; set; } = default!;
 
+    private bool _loading = true;
+    private bool _failed;
+
     protected override void OnInitialized()
     {
         HelpContext.Slug = "settings-video";
@@ -26,6 +29,8 @@ public partial class BaseInfo
 
     private async Task LoadSettingsAsync()
     {
+        _loading = true;
+        _failed = false;
         await SendRequestAsync<ISettingService, GetSettingResponse?>(
             action: (s, ct) => s.GetAsync(ct),
             afterSend: response =>
@@ -36,28 +41,50 @@ public partial class BaseInfo
                 }
                 else
                 {
-                    AddErrorToast("فراخوانی تنظیمات با مشکل مواجه شد");
+                    _failed = true;
                 }
-            });
+            },
+            onFailure: () => _failed = true);
+        _loading = false;
     }
+
+    private bool _saving;
 
     private async Task OnGallerySettingsSubmitted(EditContext context)
     {
-        if (_model.IconFile is not null)
+        if (_saving || IsBusy) return;
+        _saving = true;
+        try
         {
-            await using var stream = _model.IconFile.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024); // 5 MB
-            using var memoryStream = new MemoryStream();
-            await stream.CopyToAsync(memoryStream);
-            _model.IconContent = memoryStream.ToArray();
+            if (_model.IconFile is { } file)
+            {
+                if (file.Size > 5 * 1024 * 1024)
+                {
+                    AddErrorToast("حجم لوگو باید حداکثر ۵ مگابایت باشد.");
+                    return;
+                }
+                await using var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+                using var memoryStream = new MemoryStream();
+                await stream.CopyToAsync(memoryStream);
+                _model.IconContent = memoryStream.ToArray();
+            }
+
+            await SendRequestAsync<ISettingService>(
+                action: (s, ct) => s.UpdateAsync(_model.ToRequest(), ct),
+                afterSend: async () =>
+                {
+                    AddSuccessToast("تنظیمات گالری با موفقیت ذخیره شد");
+                    await LoadSettingsAsync();
+                });
         }
-
-        await SendRequestAsync<ISettingService>(
-            action: (s, ct) => s.UpdateAsync(_model.ToRequest(), ct));
-
-        AddSuccessToast("تنظیمات گالری با موفقیت ذخیره شد");
-
-        await LoadSettingsAsync();
-        StateHasChanged();
+        catch (IOException)
+        {
+            AddErrorToast("خواندن لوگو انجام نشد. فایل را دوباره انتخاب کنید.");
+        }
+        finally
+        {
+            _saving = false;
+        }
     }
 
     public record ThemePresetItem(
@@ -123,10 +150,5 @@ public partial class BaseInfo
         if (!string.IsNullOrWhiteSpace(_model.VitrineSurfaceColor))
             return _model.VitrineSurfaceColor;
         return GetCurrentPreset().SurfaceColor;
-    }
-
-    private bool IsActiveDark()
-    {
-        return GetCurrentPreset().IsDark;
     }
 }

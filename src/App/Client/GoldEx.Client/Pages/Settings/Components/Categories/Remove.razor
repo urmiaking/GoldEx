@@ -1,12 +1,12 @@
-﻿@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 
-<MudDialog>
+<EditorDialogFrame>
     <DialogContent>
         <MudText>آیا از حذف دسته @CategoryName مطمئن هستید؟</MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">لغو</MudButton>
-        <MudButton Class="m-3"
+        <MudButton
                    Color="Color.Error"
                    Disabled="@IsBusy"
                    StartIcon="@Icons.Material.Filled.Delete"
@@ -27,4 +27,4 @@
             }
         </MudButton>
     </DialogActions>
-</MudDialog>
+</EditorDialogFrame>

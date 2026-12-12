@@ -1,0 +1,37 @@
+@if (Loading)
+{
+    <div class="st-skeleton @(Form ? "st-form-loading" : "")" role="status" aria-label="در حال دریافت اطلاعات">
+        @for (var i = 0; i < (Form ? 3 : 5); i++)
+        {
+            <div aria-hidden="true">
+                <MudSkeleton Width="32%" Height="28px" />
+                <MudSkeleton Width="@(Form ? "100%" : "55%")" Height="@(Form ? "70px" : "18px")" />
+            </div>
+        }
+    </div>
+}
+else if (Failed || Empty)
+{
+    <div class="st-empty" role="status">
+        <ShellIcon Name="@(Failed ? "warning" : "search")" />
+        <span>@(Failed ? "دریافت اطلاعات انجام نشد." : Message)</span>
+        @if (Failed && Retry.HasDelegate)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="Retry">تلاش دوباره</MudButton>
+        }
+    </div>
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Form { get; set; }
+    [Parameter] public bool Failed { get; set; }
+    [Parameter] public bool Empty { get; set; }
+    [Parameter] public string Message { get; set; } = "نتیجه‌ای یافت نشد. عبارت جستجو را تغییر دهید.";
+    [Parameter] public EventCallback Retry { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

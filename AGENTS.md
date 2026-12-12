@@ -650,7 +650,7 @@ GoldEx implements a unified, high-performance page and element transition choreo
    - Core keyframes: `gex-page-reveal` (subtle vertical rise + fade), `gex-section-reveal` (staggered cards & panels), `gex-soft-pop` (badges, chips, empty states), and `gex-dialog-pop` (modals).
 3. **Route Navigation Transitions**:
    - `MainLayout.razor` wraps `@Body` in `<div class="goldex-page-container page-transition">`.
-   - `SettingsLayout.razor` wraps `@Body` in `<div class="goldex-settings-content page-transition">`.
+   - `SettingsLayout.razor` wraps `@Body` in `<div class="goldex-settings-content">`.
    - `VitrineLayout.razor` wraps `@Body` in `<div class="vitrine-page-content page-transition">`.
    - `EmptyBoxLayout.razor` applies `.page-transition`.
    - `GoldEx.Calculator.Client` layout (`MainLayout.razor`) wraps `@Body` in `<div class="px-2 px-md-4 calc-page-container page-transition" @key="Navigation.Uri">` with `IDisposable` subscribing to `Navigation.LocationChanged` to auto-close drawers.
@@ -746,6 +746,12 @@ The user explicitly confirmed receiving a real device notification after enablin
 - NotificationList no longer has isolated CSS after the drawer redesign; its obsolete empty stylesheet was removed. Notification styling remains in the existing shared appearance stylesheet.
 
 
+### Enterprise settings workspace (#312)
+- The enterprise SettingsLayout uses a sticky right rail with its own scroll at 960px and above. Its top accounts for both the shell content offset and directory sticky offset. Below 960px the AppBar sheet takes over. Keep page content on the document scroll. The barcode preview has its own zoomable canvas.
+- Keep settings typography regular, including navigation, headings, actions and editors. The global IRANSans normal face maps to Medium, so enterprise app.css scopes the regular FaNum file to the settings workspace, its sheet and dialogs.
+- Pages/Settings/Shared owns the heading, list, loading/error/empty state, actions, pager, confirmation and editor base. Use EditorDraft.Copy for editable rows. Preserve ResponsiveDialogSession busy guards, explicit dismissal and destructive confirmations. Keep store-specific and global price scopes separate.
+- Stores, financial accounts and SMS logs use MudTable ServerData. Forward RequestFilter (including search and page offsets) and link the table cancellation token to the request. Verify with SettingsClientTester and browser checks using more than one page of test data.
+
 ### Mobile Settings Access (GoldEx Enterprise)
 - The redesigned enterprise shell renders its mobile settings entry in `src/App/Client/GoldEx.Client.Components/Layouts/Components/AppBar.razor` for authenticated users only; the profile avatar is not part of the top bar. Account management stays in `NavMenu.razor`.
 - `Layouts/Components/Settings.razor` owns the accessible native mobile bottom-sheet dialog; `SettingsSheetLink.razor` renders links, and `wwwroot/js/settings-sheet.js` handles modal focus, backdrop/Escape dismissal and viewport changes. CSS lives in `src/App/Client/GoldEx.Client.Components/wwwroot/css/appearance.css`.
@@ -758,7 +764,7 @@ The user explicitly confirmed receiving a real device notification after enablin
 
 ### Native navigation shell, reference to MeetFlow (2026-10-28)
 - The live GoldEx enterprise `NavMenu.razor` already uses native `<nav>` and built-in Blazor `NavLink` plus `ShellIcon`. It is **not** `MudNavMenu`. MeetFlow's active `Layout/MainLayout.razor` uses the same native navigation pattern; its old `Layout/Components/NavMenu.razor` with `MudNavMenu` is legacy code, not the active product sidebar.
-- The desktop settings submenu `src/App/Client/GoldEx.Client/Pages/Settings/Shared/SettingsNavMenu.razor` now also uses native `NavLink` / `ShellIcon`, preserving all 17 routes and administrator-only entries. Keep its destinations/permissions synchronized with the mobile settings sheet. Both menu styles live in the enterprise `appearance.css`.
+- Desktop SettingsNavMenu and the mobile Settings sheet both render Layouts/Components/SettingsSections.razor. Maintain all 16 destinations, role checks and the AI module gate there. The shared menu styles live in appearance.css.
 - Mobile top-bar logo spacing from the hamburger is `margin-inline-start: 2px` on `.gex-mobile-brand` only below 960px, using RTL logical properties.
 - The main NavMenu fetches accessible stores after the first interactive render (not while rendering the initial links); this avoids delaying the initial native navigation. The drawer calls the `navigation.js` update function only when its open state changes rather than on unrelated rerenders, preserving focus trap, inert background, Escape, and scrim behavior.
 

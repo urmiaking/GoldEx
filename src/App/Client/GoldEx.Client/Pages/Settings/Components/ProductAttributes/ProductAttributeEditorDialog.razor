@@ -1,21 +1,15 @@
-@inherits GoldExComponentBase
+@inherits SettingsEditorBase
 @using GoldEx.Shared.DTOs.ProductAttributes
 @using GoldEx.Shared.Enums
 @using GoldEx.Shared.Services.Abstractions
 
-<MudDialog>
-    <TitleContent>
-        <div class="d-flex align-center gap-2">
-            <MudIcon Icon="@(IsEdit ? Icons.Material.Filled.Edit : Icons.Material.Filled.AddCircle)" Color="Color.Primary" />
-            <MudText Typo="Typo.h6">@(IsEdit ? "ویرایش ویژگی" : "تعریف ویژگی جدید")</MudText>
-        </div>
-    </TitleContent>
+<EditorDialogFrame>
     <DialogContent>
         <MudForm @ref="_form">
             <MudGrid Spacing="3">
                 <MudItem xs="12" sm="6">
                     <MudTextField @bind-Value="_title"
-                                  Label="عنوان ویژگی *"
+                                  Label="عنوان ویژگی"
                                   Placeholder="مثال: قطر، سایز، طول زنجیر، رنگ طلا"
                                   Required="true"
                                   RequiredError="عنوان ویژگی الزامی است."
@@ -72,4 +66,4 @@
             ذخیره
         </MudButton>
     </DialogActions>
-</MudDialog>
+</EditorDialogFrame>

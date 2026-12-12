@@ -1,6 +1,7 @@
-﻿using GoldEx.Sdk.Common.Data;
+using GoldEx.Sdk.Common.Data;
 using GoldEx.Sdk.Common.DependencyInjections;
 using GoldEx.Sdk.Common.Exceptions;
+using GoldEx.Sdk.Common.Extensions;
 using GoldEx.Shared.DTOs.SmsLogs;
 using GoldEx.Shared.Routings;
 using GoldEx.Shared.Services.Abstractions;
@@ -14,7 +15,7 @@ internal class SmsLogService(HttpClient client, JsonSerializerOptions jsonOption
 {
     public async Task<PagedList<SmsLogResponse>> GetListAsync(RequestFilter filter, CancellationToken cancellationToken = default)
     {
-        using var response = await client.GetAsync(ApiUrls.SmsLogs.GetList(), cancellationToken);
+        using var response = await client.GetAsync(ApiUrls.SmsLogs.GetList().AppendQueryString(filter), cancellationToken);
 
         if (!response.IsSuccessStatusCode)
             throw HttpRequestFailedException.GetException(response.StatusCode, response);

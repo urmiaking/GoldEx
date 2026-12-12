@@ -1,0 +1,62 @@
+@using GoldEx.Sdk.Common
+@using GoldEx.Shared.Routings
+
+@foreach (var group in Groups)
+{
+    <section class="@(Mobile ? "gex-settings-section" : "gex-settings-navigation-section")" aria-label="@group.Title">
+        <h3>@group.Title</h3>
+        <div class="@(Mobile ? "gex-settings-links" : "settings-links")">
+            @foreach (var item in group.Links)
+            {
+                @if (item.Roles is not null)
+                {
+                    <AuthorizeView Roles="@item.Roles">@Link(item)</AuthorizeView>
+                }
+                else if (item.Module is not null)
+                {
+                    <StoreModuleGate Module="@item.Module"><ChildContent>@Link(item)</ChildContent></StoreModuleGate>
+                }
+                else
+                {
+                    @Link(item)
+                }
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public bool Mobile { get; set; }
+    [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private RenderFragment Link(Destination item) => @<SettingsSheetLink Href="@item.Route" Icon="@item.Icon"
+        Title="@item.Title" Mobile="@Mobile" OnNavigate="@OnNavigate" />;
+
+    private record Destination(string Route, string Icon, string Title, string? Roles = null, string? Module = null);
+
+    private static readonly (string Title, Destination[] Links)[] Groups =
+    [
+        ("فروشگاه و کالا", [
+            new(ClientRoutes.Settings.Index, "store", "اطلاعات پایه"),
+            new(ClientRoutes.ProductCategories.Index, "grid", "دسته‌بندی اجناس"),
+            new(ClientRoutes.Settings.ProductAttributes, "list", "ویژگی‌های کالا"),
+            new(ClientRoutes.Settings.Coins, "coin", "سکه‌ها"),
+            new(ClientRoutes.Settings.StoneTypes, "gem", "سنگ‌ها"),
+            new(ClientRoutes.Settings.BarcodeBuilder, "package", "طراحی بارکد")
+        ]),
+        ("نرخ و حسابداری", [
+            new(ClientRoutes.Settings.PriceSettings, "chart-bar", "نمادها و منابع نرخ", $"{BuiltinRoles.Administrators},{BuiltinRoles.Owners}"),
+            new(ClientRoutes.Settings.PriceUnits, "wallet", "واحدهای ارزی", BuiltinRoles.Administrators),
+            new(ClientRoutes.Settings.FinancialAccounts, "briefcase", "حساب‌های مالی"),
+            new(ClientRoutes.Settings.LedgerAccounts, "scale", "سرفصل‌های حسابداری", BuiltinRoles.Administrators)
+        ]),
+        ("خدمات و مدیریت", [
+            new(ClientRoutes.Settings.SmsTemplates, "mail", "قالب‌های پیامکی"),
+            new(ClientRoutes.Settings.SmsLogs, "history", "تاریخچه پیامک‌ها"),
+            new(ClientRoutes.Settings.PersonalAccessTokens, "spark", "اتصال به هوش مصنوعی", Module: "ai"),
+            new(ClientRoutes.Settings.Stores, "building", "فروشگاه‌ها", BuiltinRoles.Administrators),
+            new(ClientRoutes.Settings.BackupRestore, "refresh", "پشتیبان‌گیری و بازنشانی", BuiltinRoles.Administrators),
+            new(ClientRoutes.Settings.LicenseRequests, "file", "درخواست‌های تمدید و ارتقا", BuiltinRoles.Administrators)
+        ])
+    ];
+}
