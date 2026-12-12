@@ -282,3 +282,30 @@
 @media (prefers-reduced-motion: reduce) {
     .settings-workspace, .settings-workspace ::deep * { transition: none !important; animation: none !important; }
 }
+
+/* Keep search available while scrolling results, below the existing shell. */
+.goldex-settings-content ::deep .st-toolbar {
+    position: sticky;
+    top: var(--gex-directory-sticky-top);
+    z-index: 4;
+    background: var(--st-paper);
+    border-radius: 18px 18px 0 0;
+}
+.goldex-settings-content ::deep .st-pager-pages {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+}
+.goldex-settings-content ::deep .st-pager .st-pager-gap { margin:0; width:auto; padding-inline:2px; }
+.goldex-settings-content ::deep .st-page-number[aria-current=page] {
+    color:var(--mud-palette-primary-text);
+    background:var(--mud-palette-primary);
+    border-color:var(--mud-palette-primary);
+}
+.goldex-settings-content ::deep .st-default-unit { padding-inline:9px; }
+.goldex-settings-content ::deep .st-default-unit.is-default { color:var(--mud-palette-primary); border-color:transparent; }
+@container settings (max-width: 460px) {
+    .goldex-settings-content ::deep .st-pager-count { width:100%; text-align:center; margin:0; }
+}

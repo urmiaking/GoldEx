@@ -24,21 +24,29 @@
         }
         else
         {
-            @foreach (var row in _attributeRows)
-            {
-                <div class="d-flex flex-wrap align-center gap-3 py-2" @key="row.AttributeId">
-                    <MudCheckBox T="bool" @bind-Value="row.IsSelected" Label="@row.Title" Color="Color.Primary" />
-                    <small>@(row.DataType switch { ProductAttributeDataType.Number => "عددی", ProductAttributeDataType.Select => "انتخابی", _ => "متنی" }) @row.Unit</small>
-                    @if (row.IsSelected)
-                    {
-                        <MudSwitch T="bool" @bind-Value="row.IsRequired" Color="Color.Primary" Label="اجباری" />
-                        <MudSwitch T="bool" @bind-Value="row.ShowInFilter" Color="Color.Primary" Label="فیلتر ویترین" />
-                        <MudNumericField @bind-Value="row.DisplayOrder" Margin="Margin.Dense" Label="ترتیب نمایش"
-                                         Style="max-width: 140px;" Variant="Variant.Outlined" Min="0" Max="100" />
-                    }
-                </div>
-                <MudDivider />
-            }
+            <div class="attribute-list">
+                @foreach (var row in _attributeRows)
+                {
+                    <section class="attribute-card @(row.IsSelected ? "is-selected" : "")" @key="row.AttributeId">
+                        <div class="attribute-head">
+                            <MudCheckBox T="bool" @bind-Value="row.IsSelected" Label="@row.Title" Color="Color.Primary" />
+                            <span class="attribute-type">@(row.DataType switch { ProductAttributeDataType.Number => "عددی", ProductAttributeDataType.Select => "انتخابی", _ => "متنی" }) @row.Unit</span>
+                        </div>
+                        <div class="attribute-expand" inert="@(!row.IsSelected)">
+                            <div class="attribute-expand-inner">
+                                <div class="attribute-options">
+                                    <MudSwitch T="bool" @bind-Value="row.IsRequired" Color="Color.Primary" Label="اجباری" />
+                                    <MudSwitch T="bool" @bind-Value="row.ShowInFilter" Color="Color.Primary" Label="فیلتر ویترین" />
+                                    <div class="attribute-order">
+                                        <MudNumericField @bind-Value="row.DisplayOrder" Margin="Margin.Dense" Label="ترتیب نمایش" dir="ltr"
+                                                         Variant="Variant.Outlined" Min="0" Max="100" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                }
+            </div>
         }
     </DialogContent>
     <DialogActions>

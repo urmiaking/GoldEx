@@ -19,9 +19,18 @@
                 @if (item.IsDefault) { <small class="st-accent">واحد پیش‌فرض</small> }
             </div>
             <SettingsActions Title="@item.Title" Active="item.IsActive" Toggle="() => OnStatusChanged(item)" Edit="() => OnEdit(item)" Disabled="IsBusy">
-                @if (item is { IsDefault: false, IsActive: true })
+                @if (item.IsDefault)
                 {
-                    <button type="button" class="st-action" disabled="@IsBusy" @onclick="() => OnSetAsDefault(item.Id)">انتخاب به‌عنوان پیش‌فرض</button>
+                    <span class="st-action st-default-unit is-default" role="img" aria-label="واحد پیش‌فرض" title="واحد پیش‌فرض">
+                        <MudIcon Icon="@Icons.Material.Filled.Star" />
+                    </span>
+                }
+                else if (item.IsActive)
+                {
+                    <button type="button" class="st-action st-default-unit" disabled="@IsBusy"
+                            aria-label="@($"انتخاب {item.Title} به‌عنوان پیش‌فرض")" title="انتخاب به‌عنوان پیش‌فرض" @onclick="() => OnSetAsDefault(item.Id)">
+                        <MudIcon Icon="@Icons.Material.Outlined.StarBorder" />
+                    </button>
                 }
             </SettingsActions>
         </article>
