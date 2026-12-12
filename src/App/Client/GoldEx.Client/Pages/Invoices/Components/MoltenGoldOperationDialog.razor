@@ -25,7 +25,68 @@
                             }
                         </div>
                     }
-                    @if (Operation == MoltenGoldOperation.Delivery)
+                    @if (BatchDelivery)
+                    {
+                        <div class="delivery-summary">
+                            <span>مانده قابل تحویل (معادل ۷۵۰)</span>
+                            <span class="delivery-value">@AvailableGold.ToString("0.000") گرم</span>
+                        </div>
+                        @foreach (var piece in _pieces)
+                        {
+                            <div class="delivery-piece" @key="piece">
+                                <div class="delivery-piece-heading">
+                                    <span>قطعه @(_pieces.IndexOf(piece) + 1)</span>
+                                    <MudIconButton Icon="@Icons.Material.Outlined.DeleteOutline" Color="Color.Error" Size="Size.Small"
+                                                   OnClick="@(() => RemovePiece(piece))" Disabled="@_saving" />
+                                </div>
+                                @if (TradeSide == InvoiceType.Sell)
+                                {
+                                    <MudAutocomplete T="MoltenGoldStockChoice" Label="انتخاب قطعه از انبار" Variant="Variant.Outlined"
+                                                     Margin="Margin.Dense" Value="piece.Stock" ValueChanged="@(x => SetPieceStock(piece, x))"
+                                                     SearchFunc="SearchStockAsync" ToStringFunc="StockName" DebounceInterval="200"
+                                                     ResetValueOnEmptyText="true" Disabled="@_saving" />
+                                }
+                                <div class="delivery-fields">
+                                    <MudNumericField Immediate="false" DebounceInterval="1" T="decimal" HideSpinButtons="true" @bind-Value="piece.Weight"
+                                                     Label="وزن واقعی" Format="G29" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                     Adornment="Adornment.End" AdornmentText="گرم"
+                                                     Min="0m" Disabled="@_saving" dir="ltr" />
+                                    <MudNumericField Immediate="false" DebounceInterval="1" T="decimal" HideSpinButtons="true" @bind-Value="piece.Fineness"
+                                                     Label="عیار" Format="G29" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                     Min="0m" Disabled="@(_saving || TradeSide == InvoiceType.Sell)" dir="ltr" />
+                                </div>
+                                @if (TradeSide == InvoiceType.Purchase)
+                                {
+                                    <MudTextField @bind-Value="piece.Assay" Label="شماره انگ" Variant="Variant.Outlined"
+                                                  Margin="Margin.Dense" MaxLength="100" Disabled="@_saving" dir="ltr" />
+                                }
+                                <div class="delivery-summary">
+                                    <span>معادل ۷۵۰</span>
+                                    <span class="delivery-value">@MoltenGoldTradePricing.Equivalent750(piece.Weight, piece.Fineness).ToString("0.000") گرم</span>
+                                </div>
+                            </div>
+                        }
+                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Add" FullWidth="true"
+                                   OnClick="AddPiece" Disabled="@(_saving || _pieces.Count >= 100)">افزودن قطعه</MudButton>
+                        @if (TradeSide == InvoiceType.Sell)
+                        {
+                            <AuthorizeView Roles="@($"{BuiltinRoles.Administrators},{BuiltinRoles.Owners},Demo")">
+                                <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.AddBox" OnClick="QuickStockAsync"
+                                           Disabled="@(_saving || _pieces.Count >= 100)">ثبت سریع قطعه در انبار</MudButton>
+                            </AuthorizeView>
+                        }
+                        <div class="delivery-totals">
+                            <div><span>تعداد قطعات</span><span class="delivery-value">@_pieces.Count</span></div>
+                            <div><span>وزن واقعی</span><span class="delivery-value">@PhysicalTotal.ToString("0.000") گرم</span></div>
+                            <div><span>مجموع معادل ۷۵۰</span><span class="delivery-value">@GoldTotal.ToString("0.000") گرم</span></div>
+                            <div><span>مانده بعد از ثبت</span><span class="delivery-value">@((AvailableGold - GoldTotal).ToString("0.000")) گرم</span></div>
+                        </div>
+                        @if (GoldTotal > AvailableGold)
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true">وزن معادل از مانده قابل تحویل بیشتر است.</MudAlert>
+                        }
+                    }
+                    else if (Operation == MoltenGoldOperation.Delivery)
                     {
                         @if (IsPaper && TradeSide == InvoiceType.Sell)
                         {
@@ -34,8 +95,8 @@
                                              ToStringFunc="StockName" DebounceInterval="200" ResetValueOnEmptyText="true" Disabled="@_saving"
                                              HelperText="قطعه‌های هم‌عیار با معامله نمایش داده می‌شوند." />
                         }
-                        <MudNumericField HideSpinButtons="true" @bind-Value="_amount" Immediate="true" Label="وزن واقعی این نوبت"
-                                         Format="0.##########" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0m"
+                        <MudNumericField Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_amount" Label="وزن واقعی این نوبت"
+                                         Format="G29" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0m"
                                          Max="@AvailableWeight" Adornment="Adornment.End" AdornmentText="گرم" dir="ltr" Disabled="@_saving" />
                         @if (TradeSide == InvoiceType.Purchase)
                         {
@@ -49,14 +110,14 @@
                                          Margin="Margin.Dense" @bind-Value="_goldSettlement" SearchFunc="SearchSettlementsAsync"
                                          ToStringFunc="SettlementName" OpenOnFocus="true" MinCharacters="0" DebounceInterval="200"
                                          ResetValueOnEmptyText="true" Disabled="@_saving" />
-                        <MudNumericField HideSpinButtons="true" @bind-Value="_amount" Immediate="true" Label="وزن تسویه به گرم طلای ۱۸ عیار"
-                                         Format="0.##########" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0m"
+                        <MudNumericField Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_amount" Label="وزن تسویه به گرم طلای ۱۸ عیار"
+                                         Format="G29" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0m"
                                          Max="@(Trade!.RemainingGoldWeight)" dir="ltr" Disabled="@_saving" />
                         <MudText Typo="Typo.caption" Color="Color.Secondary">ماندهٔ طلای هر دو معامله کم می‌شود. وجه هر معامله جداگانه تسویه می‌شود.</MudText>
                     }
                     else if (Operation is MoltenGoldOperation.Payment or MoltenGoldOperation.Transfer)
                     {
-                        <MudNumericField HideSpinButtons="true" @bind-Value="_amount" Immediate="true" Label="مبلغ این نوبت"
+                        <MudNumericField Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_amount" Label="مبلغ این نوبت"
                                          Format="#,##0.##" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0m" Max="@AvailableAmount"
                                          Adornment="Adornment.End" AdornmentText="تومان" dir="ltr" Disabled="@_saving" />
                         @if (Operation == MoltenGoldOperation.Payment)
@@ -135,13 +196,13 @@
                 {
                     <MudButton Color="Color.Error" OnClick="ClearInitial">حذف از این معامله</MudButton>
                 }
-                else if (Operation is MoltenGoldOperation.Payment or MoltenGoldOperation.Delivery or MoltenGoldOperation.GoldSettlement)
+                else if (!BatchDelivery && Operation is (MoltenGoldOperation.Payment or MoltenGoldOperation.Delivery or MoltenGoldOperation.GoldSettlement))
                 {
                     <MudButton OnClick="UseBalance" Disabled="@_saving">کل مانده</MudButton>
                 }
                 <MudButton Variant="Variant.Outlined" OnClick="Close" Disabled="@_saving">انصراف</MudButton>
                 <MudButton Variant="Variant.Filled" Color="@(Operation == MoltenGoldOperation.Cancel ? Color.Error : Color.Primary)"
-                           StartIcon="@Icons.Material.Outlined.Check" OnClick="SaveAsync" Disabled="@_saving">
+                           StartIcon="@Icons.Material.Outlined.Check" OnClick="SaveAsync" Disabled="@(_saving || BatchDelivery && !ValidBatch)">
                     @(_saving ? "در حال ثبت" : Trade is null ? "تأیید" : "تأیید و ثبت")
                 </MudButton>
             </DialogActions>

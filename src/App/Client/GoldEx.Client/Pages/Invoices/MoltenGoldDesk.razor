@@ -80,47 +80,48 @@
                     <MudIconButton Icon="@Icons.Material.Outlined.Add" Variant="Variant.Outlined" Color="Color.Primary"
                                    aria-label="افزودن طرف‌حساب" OnClick="AddCustomerAsync" Disabled="@_saving" />
                 </div>
-                <div class="desk-fields desk-primary-fields desk-enter" @key="_side">
-                    <MudNumericField HideSpinButtons="true" @bind-Value="_weight"
+                <div class="desk-fields desk-primary-fields">
+                    <MudNumericField Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_weight"
                                      Label="@(_fineness == 750m ? "وزن طلای ۷۵۰" : "وزن واقعی")"
-                                     Variant="Variant.Outlined" Immediate="true" Margin="Margin.Dense"
-                                     Format="0.###" Min="0m" Max="1000000m" Adornment="Adornment.End"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense"
+                                     Format="G29" Min="0m" Max="1000000m" Adornment="Adornment.End"
                                      AdornmentText="گرم" dir="ltr" Disabled="@EntryDisabled" />
-                    <MudNumericField HideSpinButtons="true" @bind-Value="_rate"
+                    <MudNumericField Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_rate"
                                      Label="نرخ هر گرم طلای ۱۸ عیار"
-                                     Variant="Variant.Outlined" Margin="Margin.Dense" Format="#,##0.##########"
-                                     Immediate="true" Min="0m" Max="1000000000000m"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" Format="#,##0.##########" Min="0m" Max="1000000000000m"
                                      Adornment="Adornment.End" AdornmentText="تومان" dir="ltr" Disabled="@EntryDisabled" />
                 </div>
-                <button type="button" class="desk-options-toggle" @onclick="ToggleAdvanced" aria-expanded="@_advancedOpen" disabled="@EntryDisabled">
-                    <span>عیار و کارمزد</span>
-                    <span>@(_advancedOpen ? "بستن" : $"عیار {_fineness:0.###} · کارمزد {_commission:0.###}٪")</span>
-                    <ShellIcon Name="chevron-down" />
-                </button>
-                <div class="@(_advancedOpen ? "desk-expand is-open" : "desk-expand")" aria-hidden="@(!_advancedOpen)" inert="@(!_advancedOpen)">
-                    <div class="desk-expand-inner">
-                        <div class="desk-fields desk-advanced-fields">
-                            <MudNumericField HideSpinButtons="true" @bind-Value="_fineness" Label="عیار واقعی"
-                                             Variant="Variant.Outlined" Margin="Margin.Dense" Format="0.######"
-                                             Min="0m" Max="1000m" Immediate="true" dir="ltr" Disabled="@EntryDisabled" />
-                            <MudNumericField HideSpinButtons="true" @bind-Value="_commission" Label="کارمزد"
-                                             Variant="Variant.Outlined" Margin="Margin.Dense" Format="G29"
-                                             Min="0m" Max="100m" Adornment="Adornment.End"
-                                             AdornmentText="درصد" dir="ltr" Disabled="@EntryDisabled" />
-                        </div>
-                    </div>
+                <div class="desk-fields desk-advanced-fields">
+                    <MudNumericField Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_fineness" Label="عیار واقعی"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" Format="G29"
+                                     Min="0m" Max="1000m" dir="ltr" Disabled="@EntryDisabled" />
+                    <MudNumericField Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_commission" Label="کارمزد"
+                                     Variant="Variant.Outlined" Margin="Margin.Dense" Format="G29"
+                                     Min="0m" Max="100m" Adornment="Adornment.End"
+                                     AdornmentText="درصد" dir="ltr" Disabled="@EntryDisabled" />
                 </div>
                 <div class="desk-total" aria-live="polite">
                     <div class="desk-total-row is-highlight">
                         <span>مبلغ نهایی معامله</span>
                         <span class="desk-number highlight-val">@Money(RawValue + CommissionValue)</span>
                     </div>
-                    <details class="desk-price-breakdown">
-                        <summary>جزئیات محاسبه</summary>
-                        <div class="desk-total-row"><span>اصل طلا</span><span class="desk-number">@Money(RawValue)</span></div>
-                        <div class="desk-total-row"><span>کارمزد</span><span class="desk-number">@Money(CommissionValue)</span></div>
-                        <div class="desk-total-row"><span>معادل ۷۵۰</span><span class="desk-number">@WeightText(_weight * _fineness / 750m)</span></div>
-                    </details>
+                    <div class="desk-price-breakdown">
+                        <button type="button" class="desk-options-toggle desk-breakdown-toggle" @onclick="ToggleBreakdown"
+                                aria-expanded="@_breakdownOpen" aria-controls="desk-breakdown-content">
+                            <span>جزئیات محاسبه</span>
+                            <ShellIcon Name="chevron-down" />
+                        </button>
+                        <div id="desk-breakdown-content" class="@(_breakdownOpen ? "desk-expand is-open" : "desk-expand")"
+                             aria-hidden="@(!_breakdownOpen)" inert="@(!_breakdownOpen)">
+                            <div class="desk-expand-inner">
+                                <div class="desk-breakdown-rows">
+                                    <div class="desk-total-row"><span>اصل طلا</span><span class="desk-number">@Money(RawValue)</span></div>
+                                    <div class="desk-total-row"><span>کارمزد</span><span class="desk-number">@Money(CommissionValue)</span></div>
+                                    <div class="desk-total-row"><span>معادل ۷۵۰</span><span class="desk-number">@WeightText(_weight * _fineness / 750m)</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     @if (_immediatePayment is not null)
                     {
                         <div class="desk-total-row is-sub-highlight">

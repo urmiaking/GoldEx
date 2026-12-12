@@ -56,6 +56,11 @@ The solution contains:
 
 ---
 
+### Paper molten-gold delivery
+- The paper desk supports one physical delivery event and one multi-line invoice per operation; the legacy single-piece DTO remains compatible. Actual piece weight is distinct from contract weight; settlement uses the sum of weight × fineness / 750 at the existing 10-decimal gold precision. Never apply physical grams directly to a different-fineness paper obligation.
+- Lock each selected stock product in stable order, verify its current purity and free quantity, reject duplicates and excess delivery, and post inventory, invoice and the gold settlement in the same existing serializable trade transaction. Quick entry is an independent, explicitly confirmed opening-stock adjustment via the existing inventory-entry service with historical cost/rate; newly purchased gold must use the purchase workflow.
+- Regression: `dotnet test src/Tests/GoldEx.Tests.Server/GoldEx.Tests.Server.csproj --filter FullyQualifiedName~MoltenGoldDeskSqlTester` covers both rial/toman base units, mixed assay pieces and idempotent invoice posting.
+
 ## Core Business Domain
 
 The project operates in the gold and jewelry industry and includes:
@@ -1202,7 +1207,7 @@ The user explicitly confirmed receiving a real device notification after enablin
 
 ## Molten gold paper quick-entry UX (2026-11-09)
 - MoltenGoldDesk supports two rate bases: 18K gram rate and 705-per-mesghal quote. Conversions must use MoltenGoldTradePricing.GramRate and the store's GramPerMesghal setting; switching the displayed unit preserves the effective gram rate.
-- Default simple entry is 750 fineness. Actual fineness and commission are progressive-disclosure inputs, and money/physical delivery at creation is explicitly optional; trade creation must continue to book paper gold and cash independently.
+- Default simple entry is 750 fineness. Actual fineness and commission are always-visible inputs, and money/physical delivery at creation is explicitly optional; trade creation must continue to book paper gold and cash independently.
 - Purchase defaults to zero commission, sale defaults to the store's molten-gold commission. Changing side resets commission to the applicable default, not the other side's setting.
 - Account summary must match PriceUnit.Id against configured GoldPriceUnitId and PriceUnitId. Never infer a second customer unit by substring/title or substitute a mesghal balance for money.
 - Unsettled includes any remaining payment or gold weight; backend and frontend must agree on those predicates. Preserve idempotent operations and transaction-based accounting.
@@ -1323,3 +1328,5 @@ StoreModuleAccess is the server-side authority for SmartTray, Ai and Vitrine; us
 - A received intact trade-in is a distinct acquisition even on a sale invoice. Preserve its product/barcode on unchanged edits; do not remove or revalue a source used by later movements. Use the original historical carrying cost for COGS and allocate by physical weight. Keep the actual inventory ledger of the acquisition.
 - Weighted profit uses each document's saved historical rate, in 750-equivalent grams, with allocated discounts and without tax. Never substitute live prices or add the hidden purity deduction again. Keep unsupported or ambiguous data outside valid totals and show coverage. Dashboard trend uses the same report rows.
 - Historical snapshots added in the two December 11 migrations are nullable; do not backfill or rewrite legacy accounting documents. See .matemcp/skills/weighted-gold-profit/SKILL.md for verification and edge-case conventions.
+
+- For molten gold (#308), all decimal numeric inputs follow the shared calculator pattern: Immediate=false, DebounceInterval=1, G29 for weight/fineness, LTR input. Keep fineness/commission visible; calculation details and simultaneous settlement use the animated desk-expand disclosure and respect reduced motion. Quick stock cost is total historical purchase cost expressed in 18K grams, not physical weight.

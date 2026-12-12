@@ -37,7 +37,7 @@ public partial class MoltenGoldDesk
     private decimal _weight;
     private decimal _fineness = 750m;
     private decimal _rate;
-    private bool _advancedOpen;
+    private bool _breakdownOpen;
     private bool _showImmediate;
     private DateTime? _rateUpdatedAt;
     private decimal _commission;
@@ -146,7 +146,7 @@ public partial class MoltenGoldDesk
         await LoadAsync();
     }
 
-    private void ToggleAdvanced() => _advancedOpen = !_advancedOpen;
+    private void ToggleBreakdown() => _breakdownOpen = !_breakdownOpen;
     private void ToggleImmediate() => _showImmediate = !_showImmediate;
 
     private void ChangeSide(InvoiceType side)
@@ -247,15 +247,15 @@ public partial class MoltenGoldDesk
     {
         if (EntryDisabled) return;
         if (_customer?.Id is not Guid customerId || _weight is <= 0 or > 1_000_000m || _rate is <= 0 or > 1_000_000_000_000m ||
-            _fineness is <= 0 or >= 1000m || _immediateDelivery?.Weight > _weight ||
+            _fineness is <= 0 or >= 1000m || (_immediateDelivery?.Items is { } items ? MoltenGoldTradePricing.Equivalent750(items.Sum(x => x.Weight * x.Fineness), 1) > MoltenGoldTradePricing.Equivalent750(_weight, _fineness) : _immediateDelivery?.Weight > _weight) ||
             _immediatePayment?.Amount > RawValue + CommissionValue)
         {
             Snackbar.Add("طرف‌حساب، وزن، عیار، نرخ و اطلاعات لازم معامله را کامل کنید.", Severity.Warning);
             return;
         }
-        var request = new CreateMoltenGoldTrade(_tradeId, _side, customerId, _immediateDelivery?.Stock?.Id, _weight, _fineness,
-            MoltenGoldRateBasis.Gram, _rate, _commission, _immediateDelivery?.AssayNumber, _immediateDelivery?.Weight ?? 0,
-            _immediatePayment?.AccountId, _immediatePayment?.Amount ?? 0, _immediatePayment?.Reference, IsPaper: true);
+        var request = new CreateMoltenGoldTrade(_tradeId, _side, customerId, _immediateDelivery?.Items is null ? _immediateDelivery?.Stock?.Id : null, _weight, _fineness,
+            MoltenGoldRateBasis.Gram, _rate, _commission, _immediateDelivery?.AssayNumber, _immediateDelivery?.Items is null ? _immediateDelivery?.Weight ?? 0 : 0,
+            _immediatePayment?.AccountId, _immediatePayment?.Amount ?? 0, _immediatePayment?.Reference, IsPaper: true, DeliveryItems: _immediateDelivery?.Items);
         _saving = true;
         try
         {
