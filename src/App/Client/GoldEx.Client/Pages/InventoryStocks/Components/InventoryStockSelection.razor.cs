@@ -27,6 +27,7 @@ public partial class InventoryStockSelection
     [Parameter] public bool ShowItemStatus { get; set; } = true;
     [Parameter] public bool SingleSelection { get; set; }
     [Parameter] public bool? ShowInVitrine { get; set; }
+    [Parameter] public bool ShowVitrineStatus { get; set; }
     [Parameter] public string? SearchQuery { get; set; }
     [Parameter] public Guid? InventoryEntryId { get; set; }
     [Parameter] public Guid? InventoryExitId { get; set; }
@@ -43,6 +44,7 @@ public partial class InventoryStockSelection
     private ItemStatus _status;
     private bool _initialized, _loading, _loadFailed;
     private int _pageIndex, _pageSize = 10, _totalItems;
+    private long _loadVersion;
     private int PageCount => Math.Max(1, (_totalItems + _pageSize - 1) / _pageSize);
     private int ActiveFilterCount => (_type != SelectableTypes.FirstOrDefault() ? 1 : 0) + (ShowItemStatus && _status != ItemStatus.Available ? 1 : 0) + (_categoryId.HasValue ? 1 : 0) + (_dateRange.Start.HasValue || _dateRange.End.HasValue ? 1 : 0) + (_sort != "CurrentQuantity" ? 1 : 0);
 
@@ -68,13 +70,15 @@ public partial class InventoryStockSelection
 
     private async Task LoadAsync()
     {
+        var version = ++_loadVersion;
         _loading = true;
         _loadFailed = false;
         await InvokeAsync(StateHasChanged);
         await Task.Yield();
         try
         {
-            var request = new RequestFilter(_pageIndex * _pageSize, _pageSize, _search, _sort,
+            if (IsDisposed || version != _loadVersion) return;
+            var request = new RequestFilter(_pageIndex * _pageSize, _pageSize, _search?.Trim(), _sort,
                 GoldEx.Sdk.Common.Definitions.SortDirection.Descending);
             var inventory = new InventoryFilter(
                 _status == ItemStatus.Available ? WarehouseActionType.In : WarehouseActionType.Out,
@@ -83,12 +87,13 @@ public partial class InventoryStockSelection
                 action: (service, ct) => service.GetListAsync(request, inventory, ct),
                 afterSend: result =>
                 {
+                    if (IsDisposed || version != _loadVersion) return;
                     _items = result.Data.Select(InventoryStockVm.CreateFrom).ToList();
                     _totalItems = result.Total;
                 },
-                onFailure: () => _loadFailed = true,
+                onFailure: () => { if (!IsDisposed && version == _loadVersion) _loadFailed = true; },
                 createScope: true, cancelPrevious: true);
-            if (!_loadFailed && _pageIndex >= PageCount)
+            if (!IsDisposed && version == _loadVersion && !_loadFailed && _pageIndex >= PageCount)
             {
                 _pageIndex = PageCount - 1;
                 await LoadAsync();
@@ -96,8 +101,11 @@ public partial class InventoryStockSelection
         }
         finally
         {
-            _loading = false;
-            await InvokeAsync(StateHasChanged);
+            if (!IsDisposed && version == _loadVersion)
+            {
+                _loading = false;
+                await InvokeAsync(StateHasChanged);
+            }
         }
     }
 

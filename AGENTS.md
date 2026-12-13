@@ -1342,3 +1342,6 @@ StoreModuleAccess is the server-side authority for SmartTray, Ai and Vitrine; us
 - SettingsPager uses bounded numbered navigation with first/last, adjacent pages, ellipses and previous/next. Preserve server-side MudTable pagination and existing filters/CRUD; variable-height settings rows do not require virtualization.
 - CategoryAttributesDialog keeps selected options in an animated, inert-when-collapsed region under each attribute, preserving the original model and save flow. PriceUnits uses compact star actions with active/default/busy guards. PriceSettings places its scope selector at the far inline end of the desktop heading.
 - Source regression: node --test scripts/tests/settings-ux-polish.test.mjs. Browser geometry checks are separate.
+
+## Inventory vitrine actions and search (2026-12-13)
+- Resolve current-store entitlements before InventoryDirectory starts its cancellable inventory requests, and keep the VitrineEnabled gate. The vitrine picker searches all available Gold/Jewelry, including already published items; show publication status rather than silently excluding published items. See .matemcp/skills/inventory-directory-ux/SKILL.md and scripts/tests/vitrine-inventory-regression.test.mjs.

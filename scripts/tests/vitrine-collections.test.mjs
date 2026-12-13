@@ -158,7 +158,7 @@ test('dashboard uses standard page gutters and calculator tabs, and opens an inv
     assert.doesNotMatch(dashboard, /محصولات و کالکشن‌های آنلاین|class="vm-add"/);
     assert.match(dashboard, /ResponsiveDialogs.Show<VitrineProductPicker>/);
     assert.match(picker, /<InventoryStockSelection/);
-    assert.match(picker, /SingleSelection="true" ShowInVitrine="false"/);
+    assert.match(picker, /SingleSelection="true" ShowVitrineStatus="true"/);
     assert.match(selector, /InventoryEntryId, InventoryExitId, ShowInVitrine\)/);
     assert.match(selector, /if \(SingleSelection\) _selected.Clear\(\)/);
 });
