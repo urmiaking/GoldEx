@@ -8,7 +8,11 @@
         <div class="@(Mobile ? "gex-settings-links" : "settings-links")">
             @foreach (var item in group.Links)
             {
-                @if (item.Roles is not null)
+                @if (item.PaidOnly)
+                {
+                    <AuthorizeView Policy="@GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name">@Link(item)</AuthorizeView>
+                }
+                else if (item.Roles is not null)
                 {
                     <AuthorizeView Roles="@item.Roles">@Link(item)</AuthorizeView>
                 }
@@ -32,7 +36,7 @@
     private RenderFragment Link(Destination item) => @<SettingsSheetLink Href="@item.Route" Icon="@item.Icon"
         Title="@item.Title" Mobile="@Mobile" OnNavigate="@OnNavigate" />;
 
-    private record Destination(string Route, string Icon, string Title, string? Roles = null, string? Module = null);
+    private record Destination(string Route, string Icon, string Title, string? Roles = null, string? Module = null, bool PaidOnly = false);
 
     private static readonly (string Title, Destination[] Links)[] Groups =
     [
@@ -45,7 +49,7 @@
             new(ClientRoutes.Settings.BarcodeBuilder, "package", "طراحی بارکد")
         ]),
         ("نرخ و حسابداری", [
-            new(ClientRoutes.Settings.PriceSettings, "chart-bar", "نمادها و منابع نرخ", $"{BuiltinRoles.Administrators},{BuiltinRoles.Owners}"),
+            new(ClientRoutes.Settings.PriceSettings, "chart-bar", "نمادها و منابع نرخ", PaidOnly: true),
             new(ClientRoutes.Settings.PriceUnits, "wallet", "واحدهای ارزی", BuiltinRoles.Administrators),
             new(ClientRoutes.Settings.FinancialAccounts, "briefcase", "حساب‌های مالی"),
             new(ClientRoutes.Settings.LedgerAccounts, "scale", "سرفصل‌های حسابداری", BuiltinRoles.Administrators)
@@ -55,7 +59,7 @@
             new(ClientRoutes.Settings.SmsLogs, "history", "تاریخچه پیامک‌ها"),
             new(ClientRoutes.Settings.PersonalAccessTokens, "spark", "اتصال به هوش مصنوعی", Module: "ai"),
             new(ClientRoutes.Settings.Stores, "building", "فروشگاه‌ها", BuiltinRoles.Administrators),
-            new(ClientRoutes.Settings.BackupRestore, "refresh", "پشتیبان‌گیری و بازنشانی", BuiltinRoles.Administrators),
+            new(ClientRoutes.Settings.BackupRestore, "refresh", "پشتیبان‌گیری و بازیابی", PaidOnly: true),
             new(ClientRoutes.Settings.LicenseRequests, "file", "درخواست‌های تمدید و ارتقا", BuiltinRoles.Administrators)
         ])
     ];

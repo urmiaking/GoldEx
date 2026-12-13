@@ -1,40 +1,129 @@
 @attribute [Route(ClientRoutes.Settings.BackupRestore)]
-@attribute [Authorize(Roles = $"{BuiltinRoles.Administrators}")]
-
+@attribute [Authorize(Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
 @inherits GoldExComponentBase
+@inject IJSRuntime JS
 
-<PageTitle>پشتیبان گیری و بازنشانی</PageTitle>
+<PageTitle>پشتیبان‌گیری و بازیابی</PageTitle>
+<SettingsHeading Icon="refresh" Title="پشتیبان‌گیری و بازیابی" />
 
-<SettingsHeading Icon="refresh" Title="پشتیبان‌گیری و بازنشانی" />
-<div class="st-stack">
-    <section class="st-panel st-section">
-        <h2>دریافت نسخه پشتیبان</h2>
-        <p>یک نسخه کامل از داده‌های سیستم تهیه کنید و فایل را در جای امن نگه دارید.</p>
-        <a class="st-primary" href="@ApiUrls.Backups.GetFilePath()" data-enhance-nav="false"><ShellIcon Name="download" />دریافت فایل پشتیبان</a>
-    </section>
-    <section class="st-panel st-section st-restore">
-        <h2>بازیابی اطلاعات</h2>
-        <MudAlert Severity="Severity.Warning" Dense="true">تمام اطلاعات فعلی با داده‌های فایل انتخابی جایگزین می‌شود. این عملیات برگشت‌پذیر نیست.</MudAlert>
-        <MudFileUpload T="IBrowserFile" Accept=".bak" @bind-Files="_databaseFile" Disabled="_processing">
-            <CustomContent Context="ctx">
-                <MudButton Variant="Variant.Outlined" Disabled="_processing" OnClick="ctx.OpenFilePickerAsync">انتخاب فایل پشتیبان</MudButton>
-            </CustomContent>
-            <SelectedTemplate Context="file"></SelectedTemplate>
-        </MudFileUpload>
-        <small>فایل ‎.bak تا ۲ گیگابایت</small>
-        @if (_databaseFile is not null)
-        {
-            <div class="st-row">
-                <bdi>@_databaseFile.Name</bdi>
-                <button type="button" class="st-action" aria-label="حذف انتخاب" disabled="@_processing" @onclick="() => _databaseFile = null"><ShellIcon Name="close" /></button>
-                <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="_processing" OnClick="RestoreFile">شروع بازنشانی</MudButton>
+<div class="backup-workspace st-stack" dir="rtl">
+    @if (_loading)
+    {
+        <section class="st-panel backup-skeleton" role="status" aria-label="در حال بارگذاری">
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="92px" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="42px" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="180px" />
+        </section>
+    }
+    else if (_status is { Enabled: true } status)
+    {
+        <section class="st-panel backup-summary">
+            <div class="backup-identity">
+                <div class="backup-icon hero-icon"><MudIcon Icon="@Icons.Material.Outlined.Security" /></div>
+                <div class="backup-summary-text">
+                    <span class="backup-muted">فضای پشتیبان فروشگاه</span>
+                    <h2>@status.StoreName</h2>
+                    <span class="backup-secure"><MudIcon Icon="@Icons.Material.Outlined.Lock" Size="Size.Small" /> فایل‌های اختصاصی رمزنگاری‌شده</span>
+                </div>
             </div>
+            <div class="backup-kpis">
+                <div><span>آخرین نسخه ذخیره‌شده</span><strong>@(status.Archives is { Length: > 0 } a ? DateText(a[0].SavedAt) : "هنوز ثبت نشده")</strong></div>
+                <div><span>نسخه‌های در دسترس</span><strong>@Fa((status.Archives?.Length ?? 0).ToString())</strong></div>
+            </div>
+        </section>
+        <div class="backup-toolbar" role="tablist" aria-label="عملیات پشتیبان">
+            <button type="button" role="tab" aria-selected="@(!_inspectTab)" class="@(!_inspectTab ? "selected" : "")" @onclick="() => ShowTab(false)" disabled="@_processing"><MudIcon Icon="@Icons.Material.Outlined.History" Size="Size.Small" /> نسخه‌های پشتیبان</button>
+            <button type="button" role="tab" aria-selected="@_inspectTab" class="@(_inspectTab ? "selected" : "")" @onclick="() => ShowTab(true)" disabled="@_processing"><MudIcon Icon="@Icons.Material.Outlined.FactCheck" Size="Size.Small" /> بررسی فایل</button>
+        </div>
+        @if (!_inspectTab)
+        {
+            <section class="st-panel backup-panel" role="tabpanel">
+                <header class="backup-panel-header">
+                    <div><h2>تاریخچه نسخه‌ها</h2><p>نسخه‌های ذخیره‌شده همین فروشگاه</p></div>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Refresh" OnClick="RefreshAsync" Disabled="@_processing" aria-label="بازخوانی نسخه‌ها" />
+                </header>
+                @if (status.Archives is { Length: > 0 } archives)
+                {
+                    <div class="backup-archive-list">
+                        @foreach (var archive in archives)
+                        {
+                            <div class="backup-archive" @key="archive.Name">
+                                <div class="backup-icon"><MudIcon Icon="@Icons.Material.Outlined.FolderZip" /></div>
+                                <div class="backup-archive-info"><strong>@DateText(archive.SavedAt)</strong><span>@(archive.Name.StartsWith("checkpoint-") ? "نسخه اضطراری" : "نسخه ذخیره‌شده") · @FileSize(archive.Size)</span></div>
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Download" Disabled="@_processing" OnClick="@(() => DownloadArchiveAsync(archive.Name))">دریافت</MudButton>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="backup-empty"><div class="backup-icon empty-icon"><MudIcon Icon="@Icons.Material.Outlined.FolderOpen" /></div><strong>هنوز نسخه‌ای ذخیره نشده</strong><p>پس از تهیه نسخه توسط سامانه، در این قسمت نمایش داده می‌شود.</p></div>
+                }
+                @if (status.Preview)
+                {
+                    <div class="backup-create">
+                        <div><strong>نسخه آزمایشی</strong><p>از اطلاعات فعلی فایل بگیرید؛ بدون تصاویر و پیوست‌ها.</p></div>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Download" Disabled="@_processing" OnClick="DownloadAsync">@(_downloading ? "در حال آماده‌سازی..." : "دریافت نسخه آزمایشی")</MudButton>
+                    </div>
+                }
+                @if (_lastDownload is not null)
+                {
+                    <div class="backup-receipt" role="status"><MudIcon Icon="@Icons.Material.Outlined.CheckCircle" Size="Size.Small" /><span>آخرین دریافت: @DateText(_lastDownload.DownloadedAt) · @FileSize(_lastDownload.Size)</span></div>
+                }
+            </section>
         }
-    </section>
+        else
+        {
+            <section class="st-panel backup-panel" role="tabpanel">
+                <header class="backup-panel-header"><div><h2>اعتبارسنجی نسخه پشتیبان</h2><p>محتویات فایل را بدون تغییر اطلاعات مشاهده کنید.</p></div></header>
+                <div class="backup-upload">
+                    <MudFileUpload T="IBrowserFile" Accept=".gexbackup" Files="_file" FilesChanged="SelectFile" Disabled="@_processing">
+                        <CustomContent Context="ctx">
+                            <button class="backup-upload-target" type="button" @onclick="ctx.OpenFilePickerAsync" disabled="@_processing">
+                                <span class="backup-icon"><MudIcon Icon="@Icons.Material.Outlined.CloudUpload" /></span>
+                                <strong>@(_file is null ? "انتخاب فایل پشتیبان" : "تغییر فایل انتخاب‌شده")</strong>
+                                <span>فرمت gexbackup · حداکثر ۴۸ مگابایت</span>
+                            </button>
+                        </CustomContent>
+                        <SelectedTemplate Context="file"></SelectedTemplate>
+                    </MudFileUpload>
+                    @if (_file is not null)
+                    {
+                        <div class="backup-file-row"><MudIcon Icon="@Icons.Material.Outlined.Description" /><div><bdi>@_file.Name</bdi><span>@FileSize(_file.Size)</span></div><MudIconButton Icon="@Icons.Material.Outlined.Close" OnClick="@(() => SelectFile(null))" Disabled="@_processing" aria-label="حذف فایل انتخاب‌شده" /></div>
+                        <div class="backup-inspect-action"><MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.FactCheck" Disabled="@_processing" OnClick="InspectAsync">بررسی اعتبار فایل</MudButton></div>
+                    }
+                </div>
+                @if (_inspection is { } inspection)
+                {
+                    <div class="backup-result" aria-live="polite">
+                        <div class="backup-receipt"><MudIcon Icon="@Icons.Material.Outlined.Verified" /> <strong>اعتبار فایل و مالکیت فروشگاه تأیید شد</strong></div>
+                        <p>@inspection.StoreName · @DateText(inspection.CreatedAt)</p>
+                        <p>@(inspection.FormatVersion == 2 ? $"همراه با {Fa(inspection.AssetCount.ToString())} فایل" : "فقط اطلاعات پایگاه داده")</p>
+                        <div class="backup-metrics">
+                            <div><strong>@Fa(inspection.Customers.ToString("N0"))</strong><span>مشتری</span></div>
+                            <div><strong>@Fa(inspection.Products.ToString("N0"))</strong><span>محصول</span></div>
+                            <div><strong>@Fa(inspection.Invoices.ToString("N0"))</strong><span>فاکتور</span></div>
+                            <div><strong>@Fa(inspection.Transactions.ToString("N0"))</strong><span>تراکنش</span></div>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+        @if (_processing)
+        {
+            <div class="st-panel backup-progress" role="status"><MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" /><span>@(_downloading ? "در حال تهیه و دریافت نسخه پشتیبان" : "در حال بررسی فایل")</span></div>
+        }
+        <section class="backup-notice">
+            <MudIcon Icon="@Icons.Material.Outlined.Info" Size="Size.Small" />
+            <div><strong>بازیابی اطلاعات</strong><p>برای بازیابی با پشتیبانی گلدکس هماهنگ کنید. دریافت و بررسی فایل هیچ تغییری در اطلاعات فعلی ایجاد نمی‌کند.</p></div>
+        </section>
+    }
+    else if (_error is null)
+    {
+        <section class="st-panel backup-empty"><div class="backup-icon empty-icon"><MudIcon Icon="@Icons.Material.Outlined.Lock" /></div><strong>پشتیبان‌گیری اختصاصی هنوز فعال نیست</strong><p>برای درخواست نسخه یا بازیابی اطلاعات با پشتیبانی تماس بگیرید.</p></section>
+    }
+    @if (_error is not null)
+    {
+        <div role="alert" class="backup-error"><MudIcon Icon="@Icons.Material.Outlined.ErrorOutline" /><span>@_error</span><MudButton Variant="Variant.Text" Color="Color.Error" Disabled="@_processing" OnClick="RefreshAsync">بازخوانی</MudButton></div>
+    }
 </div>
-@if (_processing)
-{
-    <MudOverlay Visible="true" DarkBackground="true" LockScroll="true" ZIndex="2000">
-        <div role="status" class="text-center"><MudProgressCircular Indeterminate="true" /><p>در حال بازنشانی اطلاعات</p></div>
-    </MudOverlay>
-}

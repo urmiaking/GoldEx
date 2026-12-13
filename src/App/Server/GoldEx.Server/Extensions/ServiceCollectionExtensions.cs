@@ -281,6 +281,7 @@ internal static class ServiceCollectionExtensions
         internal IServiceCollection AddAuth(IConfiguration configuration)
         {
             services.AddSingleton<IAuthorizationPolicyProvider, AuthorizationPolicyProvider>();
+            services.AddSingleton<IApplicationPolicyProvider, GoldEx.Shared.Constants.PaidStoreManagementPolicy>();
             services.AddCascadingAuthenticationState();
 
             // 1. Setup Identity First. This sets up the default cookies (Identity.Application).

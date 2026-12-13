@@ -9,7 +9,7 @@ namespace GoldEx.Server.Controllers;
 
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("/api/store-price-settings")]
-[Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+[Authorize(Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
 public sealed class StorePriceSettingsController(IStorePriceSettingsService service) : ApiControllerBase
 {
     [HttpGet("scopes")]
