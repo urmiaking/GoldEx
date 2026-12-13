@@ -1,7 +1,7 @@
 @inherits GoldExComponentBase
 @using GoldEx.Shared.DTOs.Prices
 @attribute [Route(ClientRoutes.Settings.PriceSettings)]
-@attribute [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+@attribute [Authorize(Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
 
 <PageTitle>مدیریت نمادها</PageTitle>
 

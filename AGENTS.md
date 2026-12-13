@@ -1345,3 +1345,6 @@ StoreModuleAccess is the server-side authority for SmartTray, Ai and Vitrine; us
 
 ## Inventory vitrine actions and search (2026-12-13)
 - Resolve current-store entitlements before InventoryDirectory starts its cancellable inventory requests, and keep the VitrineEnabled gate. The vitrine picker searches all available Gold/Jewelry, including already published items; show publication status rather than silently excluding published items. See .matemcp/skills/inventory-directory-ux/SKILL.md and scripts/tests/vitrine-inventory-regression.test.mjs.
+
+### Store backup safety
+- Keep shared SQL BAK routes retired. Review [.matemcp/skills/store-backup-safety/SKILL.md](.matemcp/skills/store-backup-safety/SKILL.md) before modifying backup or restore functionality.

@@ -94,9 +94,8 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
         return price is not null ? Ok(price) : NotFound();
     }
 
-    [Authorize(Roles = BuiltinRoles.Administrators)]
+    [Authorize(Roles = BuiltinRoles.Administrators, Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
     [HttpGet(ApiRoutes.Price.GetSettings)]
-    [DemoRead]
     public async Task<IActionResult> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
         var settings = await priceService.GetSettingsAsync(cancellationToken);
@@ -104,7 +103,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
     }
 
     [HttpGet(ApiRoutes.Price.ProviderCatalog)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [Authorize(Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
     public async Task<ActionResult<GetPriceProviderCatalogResponse>> GetProviderCatalogAsync(
         [FromQuery] PriceProviderType providerType,
         [FromQuery] MarketType? marketType,
@@ -115,7 +114,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
     }
 
     [HttpGet(ApiRoutes.Price.ProviderValidate)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
+    [Authorize(Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
     public async Task<ActionResult<ValidatePriceProviderResponse>> ValidateProviderSymbolAsync(
         Guid priceId,
         PriceProviderType providerType,
@@ -127,7 +126,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
     }
 
     [HttpPut(ApiRoutes.Price.UpdateStatus)]
-    [Authorize(Roles = BuiltinRoles.Administrators)]
+    [Authorize(Roles = BuiltinRoles.Administrators, Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
     public async Task<IActionResult> UpdateStatusAsync(Guid id, UpdatePriceStatusRequest request, CancellationToken cancellationToken = default)
     {
         await priceService.SetStatusAsync(id, request, cancellationToken);
@@ -135,7 +134,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
     }
 
     [HttpPut(ApiRoutes.Price.SetPinned)]
-    [Authorize(Roles = BuiltinRoles.Administrators)]
+    [Authorize(Roles = BuiltinRoles.Administrators, Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
     public async Task<IActionResult> SetPinnedAsync(Guid id, bool isPinned, CancellationToken cancellationToken = default)
     {
         await priceService.SetPinnedAsync(id, isPinned, cancellationToken);
@@ -144,7 +143,7 @@ public class PriceController(IPriceService priceService) : ApiControllerBase
 
     [RequestSizeLimit(2_000_000)]
     [HttpPut(ApiRoutes.Price.UpdateSetting)]
-    [Authorize(Roles = BuiltinRoles.Administrators)]
+    [Authorize(Roles = BuiltinRoles.Administrators, Policy = GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name)]
     public async Task<IActionResult> UpdateSettingAsync(Guid id, UpdatePriceSettingRequest request, CancellationToken cancellationToken = default)
     {
         await priceService.UpdateAsync(id, request, cancellationToken);

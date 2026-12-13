@@ -1,46 +1,20 @@
-﻿using GoldEx.Sdk.Common;
+using GoldEx.Sdk.Common;
 using GoldEx.Sdk.Server.Api;
-using GoldEx.Shared.DTOs.Backups;
 using GoldEx.Shared.Routings;
-using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GoldEx.Server.Controllers;
 
+// Legacy clients must never receive a shared-database backup or trigger a SQL restore.
 [Route(ApiRoutes.Backups.Base)]
 [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
-public class BackupsController(IBackupService service) : ApiControllerBase
+public class BackupsController : ApiControllerBase
 {
     [HttpGet(ApiRoutes.Backups.GetFile)]
-    public async Task<IActionResult> DownloadAsync()
-    {
-        var filePath = await service.GetBackupFilePathAsync();
+    public IActionResult DownloadAsync() => StatusCode(410);
 
-        if (filePath is null)
-            return NotFound();
-
-        return PhysicalFile(
-            filePath,
-            "application/octet-stream",
-            Path.GetFileName(filePath));
-    }
-
+    // Do not bind or persist an uploaded file for the retired endpoint.
     [HttpPost(ApiRoutes.Backups.Restore)]
-    [RequestSizeLimit(100_000_000)]
-    public async Task<IActionResult> RestoreAsync(IFormFile file, CancellationToken cancellationToken = default)
-    {
-        if (file.Length == 0)
-            return BadRequest();
-
-        await using var stream = file.OpenReadStream();
-
-        var request = new RestoreDatabaseRequest(
-            stream,
-            file.FileName);
-
-        await service.RestoreDatabaseAsync(request, cancellationToken);
-
-        return Accepted();
-    }
+    public IActionResult RestoreAsync() => StatusCode(410);
 }

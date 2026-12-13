@@ -114,6 +114,7 @@ public static class DependencyInjection
         public IServiceCollection AddAuthServices()
         {
             services.AddSingleton<IAuthorizationPolicyProvider, AuthorizationPolicyProvider>();
+            services.AddSingleton<IApplicationPolicyProvider, GoldEx.Shared.Constants.PaidStoreManagementPolicy>();
             services.AddAuthorizationCore();
             services.AddCascadingAuthenticationState();
             services.AddScoped<AuthenticationStateProvider, PersistentAuthenticationStateProvider>();
