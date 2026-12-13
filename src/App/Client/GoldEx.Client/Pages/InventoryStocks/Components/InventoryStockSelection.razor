@@ -55,7 +55,10 @@
                             var key = ItemKey(item);
                             <tr @key="key" class="@(_selected.ContainsKey(key) ? "is-selected" : "")">
                                 <td><MudCheckBox T="bool" Value="@_selected.ContainsKey(key)" ValueChanged="@(value => ToggleItem(item,value))" aria-label="@($"انتخاب {ItemTitle(item)}")" /></td>
-                                <td><strong>@ItemTitle(item)</strong><small>@ItemBarcode(item)</small></td>
+                                <td><strong>@ItemTitle(item)</strong><small>@ItemBarcode(item)</small>
+                                    @if (ShowVitrineStatus && item.Product is not null)
+                                    { <small>@(item.Product.ShowInVitrine ? "در ویترین" : "خارج از ویترین")</small> }
+                                </td>
                                 <td>@ItemDescription(item)</td>
                                 <td class="stock-selector-amount">@FormatAmount(item, item.CurrentAmount)</td>
                                 <td>@FormatAmount(item, item.SoldAmount)</td>
@@ -73,6 +76,8 @@
                         <div class="stock-selector-card-body">
                             <div class="stock-selector-card-heading"><strong>@ItemTitle(item)</strong><small>@ItemBarcode(item)</small></div>
                             <span class="stock-selector-card-description">@ItemDescription(item)</span>
+                            @if (ShowVitrineStatus && item.Product is not null)
+                            { <span class="stock-selector-card-description">@(item.Product.ShowInVitrine ? "در ویترین" : "خارج از ویترین")</span> }
                             <div class="stock-selector-card-numbers">
                                 <span>موجود: <strong>@FormatAmount(item,item.CurrentAmount)</strong></span>
                                 <span>فروخته: @FormatAmount(item,item.SoldAmount)</span>

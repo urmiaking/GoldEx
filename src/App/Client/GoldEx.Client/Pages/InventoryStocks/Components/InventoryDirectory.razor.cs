@@ -230,13 +230,19 @@ public partial class InventoryDirectory
         if (changed) await LoadDirectoryAsync();
     }
 
+    // Resolve entitlements before the first inventory request, which cancels previous component requests.
+    protected override async Task OnInitializedAsync()
+    {
+        await base.OnInitializedAsync();
+        var stores = await SendRequestAsync<IStoreService, List<UserStoreDto>>(
+            (service, token) => service.GetUserStoresAsync(token));
+        _currentStore = stores?.FirstOrDefault(s => s.IsCurrent);
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
         if (!firstRender) return;
-        var stores = await SendRequestAsync<IStoreService, List<UserStoreDto>>((service, token) => service.GetUserStoresAsync(token));
-        _currentStore = stores?.FirstOrDefault(s => s.IsCurrent);
-        if (!IsDisposed) StateHasChanged();
         await LoadCategoriesAsync();
         await LoadBarcodeSettingsAsync();
         try
