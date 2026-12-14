@@ -95,315 +95,158 @@ else if (_product == null)
 }
 else
 {
-    <div class="vitrine-container" style="padding-top: 30px; padding-bottom: 70px;">
-        <!-- Breadcrumb -->
-        <div class="d-flex align-items-center gap-2 mb-4" style="font-size: 0.86rem; color: var(--gray-600);">
-            <a href="@HomeUrl" style="color: var(--primary-color); text-decoration: none;">صفحه اصلی</a>
-            <i class="fa-solid fa-angle-left" style="font-size: 0.75rem;"></i>
-            <a href="@CatalogUrl" style="color: var(--primary-color); text-decoration: none;">کاتالوگ طلا</a>
-            @if (!string.IsNullOrEmpty(_product.CategoryTitle))
-            {
-                <i class="fa-solid fa-angle-left" style="font-size: 0.75rem;"></i>
-                <a href="@CategoryUrl" style="color: var(--primary-color); text-decoration: none;">@_product.CategoryTitle</a>
-            }
-            <i class="fa-solid fa-angle-left" style="font-size: 0.75rem;"></i>
-            <span style="color: var(--accent-color); font-weight: 700;">@_product.Name</span>
-        </div>
-
-        <div class="vitrine-product-layout animate-fade-in">
-            <!-- Mobile Header (Title First, Tags Below on Mobile) -->
-            <div class="d-block d-lg-none mb-3">
-                <h1 class="vitrine-product-title mb-2" style="font-size: 1.5rem;">@_product.Name</h1>
-                <div class="vitrine-product-tags mb-3">
-                    @if (!string.IsNullOrEmpty(_product.CategoryTitle))
-                    {
-                        <span class="vitrine-tag tag-primary">@_product.CategoryTitle</span>
-                    }
-                    @foreach (var collection in _collections) { <a class="vitrine-tag tag-primary" href="@CollectionUrl(collection.Slug)">@collection.Title</a> }
-                    <span class="vitrine-tag tag-fineness">عیار @(_product.Fineness > 0 ? _product.Fineness.ToString("G29") : "750")</span>
-                    @if (_product.IsPartiallySold)
-                    {
-                        <span class="vitrine-tag tag-partial">
-                            <i class="fa-solid fa-circle-half-stroke"></i> بخشی از محصول فروخته شده
-                        </span>
-                    }
-                    else if (_product.IsAvailable)
-                    {
-                        <span class="vitrine-tag tag-available">
-                            <i class="fa-solid fa-check"></i> موجود در گالری
-                        </span>
-                    }
-                    else
-                    {
-                        <span class="vitrine-tag tag-sold">
-                            <i class="fa-solid fa-xmark"></i> فروخته شد (ناموجود)
-                        </span>
-                    }
-                    <span class="vitrine-tag tag-code">
-                        کد: @_product.Barcode
-                    </span>
-                </div>
-            </div>
-
-            <!-- Gallery Column (Sticky Gallery) -->
-            <div class="vitrine-gallery-sticky-wrapper">
+    <div class="vitrine-container compact-detail" style="padding-top: 18px; padding-bottom: 45px;">
+        <VitrineBreadcrumb HomeUrl="@HomeUrl" ParentUrl="@CatalogUrl" ParentTitle="کاتالوگ" IntermediateUrl="@CategoryUrl" IntermediateTitle="@_product.CategoryTitle" Current="@_product.Name" />
+        <div class="vitrine-product-layout animate-fade-in product-focus-layout">
+            <div class="vitrine-gallery-sticky-wrapper product-focus-gallery" data-product-gallery>
                 <div class="vitrine-gallery-main">
+                    <div class="product-photo-actions">
+                        <button type="button" class="vitrine-favorite-button" data-vitrine-favorite="@_product.Id" aria-pressed="false" aria-label="افزودن به علاقه‌مندی‌ها"><i class="fa-regular fa-heart" aria-hidden="true"></i></button>
+                        <button type="button" class="product-photo-share" data-vitrine-share="@GetShareData()" aria-label="اشتراک‌گذاری محصول"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i></button>
+                    </div>
                     @if (_product.ImageUrls.Count > 0)
                     {
-                        <img id="vitrineMainImage" src="@_product.ImageUrls[0]" alt="@($"{_product.Name} عیار {(_product.Fineness > 0 ? _product.Fineness.ToString("G29") : "750")} وزن {_product.Weight:G29} گرم - {(_storeInfo?.Name ?? "گالری طلا")}")" fetchpriority="high" />
+                        <img id="vitrineMainImage" src="@_product.ImageUrls[0]" alt="@($"{_product.Name} - {_storeInfo?.Name}")" fetchpriority="high" />
+                        <button type="button" class="detail-zoom" data-vitrine-zoom aria-label="بزرگ‌نمایی تصویر"><i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i></button>
                     }
                     else
                     {
-                        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--gray-400); gap: 12px; min-height: 350px;">
-                            <i class="fa-solid fa-gem" style="font-size: 4rem; color: var(--accent-color);"></i>
-                            <span style="font-size: 1rem; color: var(--primary-color); font-weight: 700;">تصویر رسمی گالری ثبت نشده است</span>
-                        </div>
+                        <div class="product-photo-empty"><i class="fa-solid fa-gem" aria-hidden="true"></i><span>تصویر محصول ثبت نشده است</span></div>
+                    }
+                    @if (_product.ImageUrls.Count > 1)
+                    {
+                        <button type="button" class="product-photo-prev" data-product-gallery-step="-1" aria-label="تصویر قبلی"><i class="fa-solid fa-angle-right" aria-hidden="true"></i></button>
+                        <button type="button" class="product-photo-next" data-product-gallery-step="1" aria-label="تصویر بعدی"><i class="fa-solid fa-angle-left" aria-hidden="true"></i></button>
+                        <span class="product-photo-counter" data-product-gallery-counter aria-live="polite">۱ / @_product.ImageUrls.Count</span>
                     }
                 </div>
-
                 @if (_product.ImageUrls.Count > 1)
                 {
-                    <div class="vitrine-gallery-thumbs">
+                    <div class="vitrine-gallery-thumbs" aria-label="تصاویر محصول">
                         @for (int i = 0; i < _product.ImageUrls.Count; i++)
                         {
-                            var imgUrl = _product.ImageUrls[i];
                             var index = i;
-                            <div class="vitrine-thumb @(index == 0 ? "active" : "")"
-                                 onclick="goldexVitrine.changeMainImage('@imgUrl', this)">
-                                <img src="@imgUrl" alt="@_product.Name" />
-                            </div>
+                            <button type="button" class="vitrine-thumb @(index == 0 ? "active" : "")" data-vitrine-thumbnail="@_product.ImageUrls[index]" aria-label="@($"تصویر {index + 1}")" aria-pressed="@(index == 0 ? "true" : "false")">
+                                <img src="@_product.ImageUrls[index]" alt="@($"{_product.Name} - تصویر {index + 1}")" loading="lazy" />
+                            </button>
                         }
                     </div>
                 }
-
-                <!-- Trust Notice Under Gallery (Desktop Only) -->
-                <div class="d-none d-lg-flex p-3 rounded" style="background: var(--white); border: 1px solid var(--gray-200); align-items: center; gap: 14px; box-shadow: var(--shadow-subtle);">
-                    <i class="fa-solid fa-shield-halved" style="font-size: 1.8rem; color: var(--accent-color);"></i>
-                    <div style="font-size: 0.86rem; color: var(--gray-600); line-height: 1.6;">
-                        کلیه طلاهای این گالری دارای عیار استاندارد ۷۵۰ بوده و همراه با فاکتور رسمی معتبر گالری تقدیم می‌گردد.
-                    </div>
-                </div>
             </div>
 
-            <!-- Specs, Price Breakdown & CTAs Column -->
-            <div class="vitrine-info-box">
-                <!-- Desktop-Only Header (Title First, Tags Below) -->
-                <div class="d-none d-lg-block">
-                    <h1 class="vitrine-product-title mb-2">@_product.Name</h1>
-                    <div class="vitrine-product-tags">
-                        @if (!string.IsNullOrEmpty(_product.CategoryTitle))
-                        {
-                            <span class="vitrine-tag tag-primary">@_product.CategoryTitle</span>
-                        }
-                    @foreach (var collection in _collections) { <a class="vitrine-tag tag-primary" href="@CollectionUrl(collection.Slug)">@collection.Title</a> }
-                        <span class="vitrine-tag tag-fineness">عیار @(_product.Fineness > 0 ? _product.Fineness.ToString("G29") : "750")</span>
-                        @if (_product.IsPartiallySold)
-                        {
-                            <span class="vitrine-tag tag-partial">
-                                <i class="fa-solid fa-circle-half-stroke"></i> بخشی از محصول فروخته شده
-                            </span>
-                        }
-                        else if (_product.IsAvailable)
-                        {
-                            <span class="vitrine-tag tag-available">
-                                <i class="fa-solid fa-check"></i> موجود در گالری
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="vitrine-tag tag-sold">
-                                <i class="fa-solid fa-xmark"></i> فروخته شد (ناموجود)
-                            </span>
-                        }
-                        <span class="vitrine-tag tag-code">
-                            کد: @_product.Barcode
-                        </span>
+            <div class="vitrine-info-box product-focus-info">
+                <div class="product-focus-title">
+                    <h1 class="vitrine-product-title">@_product.Name</h1>
+                    <div class="product-focus-meta">
+                        <span class="product-availability @(_product.IsPartiallySold ? "is-partial" : _product.IsAvailable ? "is-available" : "is-sold")"><span aria-hidden="true"></span>@(_product.IsPartiallySold ? "بخشی فروخته شده" : _product.IsAvailable ? "موجود" : "فروخته شده")</span>
+                        <span class="product-focus-code">کد <bdi>@_product.Barcode</bdi></span>
                     </div>
                 </div>
-
-                <!-- Description -->
-                @if (!string.IsNullOrWhiteSpace(_product.Description))
+                <dl class="product-key-specs">
+                    <div><i class="fa-solid fa-weight-scale" aria-hidden="true"></i><dt>@(_product.IsPartiallySold ? "وزن باقی‌مانده" : "وزن")</dt><dd><bdi>@(_product.IsPartiallySold ? _product.RemainingWeight.ToString("G29") : _product.Weight.ToString("G29"))</bdi> <small>گرم</small></dd></div>
+                    <div><i class="fa-solid fa-gem" aria-hidden="true"></i><dt>عیار</dt><dd><bdi>@(_product.Fineness > 0 ? _product.Fineness.ToString("G29") : "750")</bdi></dd></div>
+                    @if (_product.Wage > 0)
+                    {
+                        <div><i class="fa-solid fa-percent" aria-hidden="true"></i><dt>اجرت ساخت</dt><dd>@(_product.WageType == WageType.Percent ? $"{_product.Wage:G29}٪" : _product.Wage.ToCurrencyFormat(_product.WagePriceUnitTitle))</dd></div>
+                    }
+                </dl>
+                @if (_product.IsPartiallySold)
                 {
-                    <div style="color: var(--gray-800); line-height: 1.9; font-size: 0.96rem; background: var(--white); padding: 18px 22px; border-radius: var(--border-radius-sm); border: 1px solid var(--gray-200); box-shadow: var(--shadow-subtle);">
-                        @_product.Description
-                    </div>
+                    <p class="product-focus-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> وزن اولیه <bdi>@_product.OriginalWeight.ToString("G29")</bdi> گرم بوده است؛ قیمت نمایش‌داده‌شده مربوط به بخش باقی‌مانده است.</p>
                 }
-
-                <!-- Price Hero Card -->
-                <div style="background: var(--gray-100); border: 1px solid var(--accent-color); border-radius: var(--border-radius-sm); padding: 16px 20px; box-shadow: var(--shadow-subtle);">
-                    @if (_product.IsPartiallySold)
+                <div class="product-inquiry-area">
+                    <div class="detail-mobile-bar product-purchase-panel">
+                        <div class="product-focus-price" data-product-price>
+                    <span>@(_product.IsPartiallySold ? "قیمت تقریبی بخش باقی‌مانده" : "قیمت تقریبی روز")</span>
+                    @if (_product.EstimatedPrice > 0)
                     {
-                        <div class="mb-3 p-3 rounded vitrine-partial-sale-notice">
-                            <i class="fa-solid fa-circle-half-stroke"></i>
-                            <span>
-                                بخشی از این محصول فروخته شده است. وزن اولیه
-                                <strong>@_product.OriginalWeight.ToString("G29") گرم</strong>
-                                بوده و اکنون
-                                <strong>@_product.RemainingWeight.ToString("G29") گرم</strong>
-                                باقی مانده است. وزن و قیمت زیر مربوط به بخش باقی‌مانده است.
-                            </span>
-                        </div>
-                    }
-                    else if (!_product.IsAvailable)
-                    {
-                        <div class="mb-3 p-3 rounded" style="background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.3); color: #dc2626; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                            <i class="fa-solid fa-circle-exclamation"></i>
-                            <span>این قطعه طلا قبلاً فروخته شده است. در صورت تمایل می‌توانید سفارش ساخت مجدد این مدل را ثبت فرمایید.</span>
-                        </div>
-                    }
-
-                    @if (_product.EstimatedPrice > 0) { <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-                        <div>
-                            <span style="font-size: 0.92rem; font-weight: 800; color: var(--primary-color); display: block;">@(_product.IsPartiallySold ? "قیمت تقریبی بخش باقی‌مانده:" : "قیمت نهایی قطعه:")</span>
-                            <span style="font-size: 0.78rem; color: var(--gray-600); margin-top: 2px; display: block;">
-                                نرخ هر گرم: <strong>@_product.GramPrice750.ToString("N0") تومان</strong>
-                            </span>
-                        </div>
-                        <div style="font-size: 1.85rem; font-weight: 900; color: var(--primary-color); line-height: 1; white-space: nowrap; display: flex; align-items: baseline; gap: 5px;">
-                            <span>@_product.EstimatedPrice.ToString("N0")</span>
-                            <small style="font-size: 0.92rem; color: var(--gray-600); font-weight: 700;">تومان</small>
-                        </div>
-                    </div> } else { <div role="status" class="py-3"><strong>استعلام قیمت</strong><div>نرخ معتبر فعلاً در دسترس نیست. لطفاً با فروشگاه تماس بگیرید.</div></div> }
-                </div>
-
-                <!-- Unified Product Specifications Card -->
-                <div style="background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--border-radius-sm); padding: 20px 24px; box-shadow: var(--shadow-subtle);">
-                    <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--primary-color); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-gem" style="color: var(--accent-color);"></i>
-                        <span>مشخصات و شناسنامه قطعه</span>
-                    </h4>
-
-                    @if (_product.IsPartiallySold)
-                    {
-                        <div class="vitrine-spec-row">
-                            <span style="color: var(--gray-600);">وزن اولیه محصول:</span>
-                            <strong style="color: var(--primary-color); font-size: 1.02rem;">@_product.OriginalWeight.ToString("G29") گرم</strong>
-                        </div>
-                        <div class="vitrine-spec-row">
-                            <span style="color: var(--gray-600);">وزن باقی‌مانده:</span>
-                            <strong style="color: #b45309; font-size: 1.02rem;">@_product.RemainingWeight.ToString("G29") گرم</strong>
-                        </div>
+                        <div class="product-focus-price-value"><bdi>@_product.EstimatedPrice.ToString("N0")</bdi><small>تومان</small></div>
                     }
                     else
                     {
-                        <div class="vitrine-spec-row">
-                            <span style="color: var(--gray-600);">وزن کل قطعه:</span>
-                            <strong style="color: var(--primary-color); font-size: 1.02rem;">@_product.Weight.ToString("G29") گرم</strong>
-                        </div>
+                        <strong class="product-focus-price-value">استعلام قیمت</strong>
                     }
-
-                    <!-- عیار استاندارد -->
-                    <div class="vitrine-spec-row">
-                        <span style="color: var(--gray-600);">عیار استاندارد:</span>
-                        <span style="font-weight: 700; color: var(--primary-color);">@(_product.Fineness > 0 ? _product.Fineness.ToString("G29") : "750 (۱۸ عیار)")</span>
+                </div>
+                        @PrimaryInquiry
                     </div>
-
-                    <!-- اجرت ساخت -->
-                    @if (_product.Wage > 0)
+                    @if (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber) || !string.IsNullOrWhiteSpace(_storeInfo?.BaleUrl) || !string.IsNullOrWhiteSpace(_storeInfo?.PhoneNumber))
                     {
-                        <div class="vitrine-spec-row">
-                            <span style="color: var(--gray-600);">اجرت ساخت:</span>
-                            @if (_product.WageType == WageType.Percent)
+                        <div class="product-secondary-inquiries">
+                            @if (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber) && !string.IsNullOrWhiteSpace(_storeInfo?.BaleUrl))
                             {
-                                <span style="color: var(--primary-color); font-weight: 700;">@_product.Wage.ToString("G29")٪</span>
+                                <a href="@_storeInfo.BaleUrl" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i> پیام در بله</a>
                             }
-                            else
+                            @if (!string.IsNullOrWhiteSpace(_storeInfo?.PhoneNumber) && (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber) || !string.IsNullOrWhiteSpace(_storeInfo?.BaleUrl)))
                             {
-                                <span style="color: var(--primary-color); font-weight: 700;">@_product.Wage.ToCurrencyFormat(_product.WagePriceUnitTitle)</span>
+                                <a href="@($"tel:{_storeInfo.PhoneNumber}")"><i class="fa-solid fa-phone" aria-hidden="true"></i> تماس تلفنی</a>
                             }
                         </div>
                     }
-
-                    <!-- ویژگی‌های توصیفی محصول -->
-                    @if (_product.Attributes != null && _product.Attributes.Any())
+                </div>
+                <div class="product-extra-details">
+                    @if ((_product.Attributes?.Any() ?? false) || _product.GemStones.Count > 0)
                     {
-                        @foreach (var attr in _product.Attributes.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Title))
-                        {
-                            <div class="vitrine-spec-row">
-                                <span style="color: var(--gray-600);">@attr.Title:</span>
-                                <strong style="color: var(--primary-color); font-size: 1rem; display: inline-flex; align-items: baseline; gap: 4px;">
-                                    <span>@attr.Value</span>
-                                    @if (!string.IsNullOrWhiteSpace(attr.Unit))
-                                    {
-                                        <span style="font-size: 0.88rem; font-weight: 500; color: var(--gray-600);">@attr.Unit</span>
-                                    }
-                                </strong>
+                        <details class="product-extra-section">
+                            <summary><span><i class="fa-solid fa-list-ul" aria-hidden="true"></i> جزئیات محصول</span> <i class="fa-solid fa-angle-down" aria-hidden="true"></i></summary>
+                            <div class="product-extra-body">
+                                @if (_product.Attributes != null)
+                                {
+                                    <dl class="product-extra-specs">
+                                        @foreach (var attr in _product.Attributes.OrderBy(x => x.DisplayOrder).ThenBy(x => x.Title))
+                                        {
+                                            <div><dt>@attr.Title</dt><dd>@attr.Value @attr.Unit</dd></div>
+                                        }
+                                    </dl>
+                                }
+                                @if (_product.GemStones.Count > 0)
+                                {
+                                    <h3>نگین‌ها و سنگ‌ها</h3>
+                                    <div class="product-stone-list">
+                                        @foreach (var stone in _product.GemStones)
+                                        {
+                                            <div><strong>@stone.Type</strong><span>@stone.Carat.ToString("G29") قیراط @(!string.IsNullOrWhiteSpace(stone.Color) ? $" · {stone.Color}" : "")</span></div>
+                                        }
+                                    </div>
+                                }
                             </div>
-                        }
+                        </details>
                     }
-
-                    <!-- تعداد نگین‌ها (در صورت وجود) -->
-                    @if (_product.GemStones.Count > 0)
+                    @if (!string.IsNullOrWhiteSpace(_product.Description))
                     {
-                        <div class="vitrine-spec-row">
-                            <span style="color: var(--gray-600);">تعداد نگین‌ها و سنگ‌ها:</span>
-                            <span style="color: var(--primary-color); font-weight: 700;">@_product.GemStones.Count عدد (@_product.GemStones.Sum(s => s.Carat).ToString("G29") قیراط)</span>
-                        </div>
+                        <details class="product-extra-section">
+                            <summary><span><i class="fa-regular fa-file-lines" aria-hidden="true"></i> درباره محصول</span> <i class="fa-solid fa-angle-down" aria-hidden="true"></i></summary>
+                            <div class="product-extra-body product-description-text">@_product.Description</div>
+                        </details>
                     }
-                </div>
-
-                <!-- Gemstones Breakdown -->
-                @if (_product.GemStones.Count > 0)
-                {
-                    <div style="background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--border-radius-sm); padding: 20px 24px; box-shadow: var(--shadow-subtle);">
-                        <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--primary-color); margin-bottom: 14px;">
-                            <i class="fa-solid fa-gem" style="color: var(--accent-color); margin-left: 6px;"></i> مشخصات نگین‌ها و سنگ‌های قیمتی
-                        </h4>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            @foreach (var stone in _product.GemStones)
-                            {
-                                <div class="d-flex align-items-center justify-content-between py-2 border-bottom" style="border-color: var(--gray-200) !important; font-size: 0.92rem;">
-                                    <span>نوع سنگ: <strong style="color: var(--primary-color);">@stone.Type</strong></span>
-                                    <span>وزن / قیراط: <strong style="color: var(--primary-color);">@stone.Carat.ToString("G29") قیراط</strong></span>
-                                    <span>رنگ: <strong style="color: var(--primary-color);">@(stone.Color ?? "-")</strong></span>
-                                </div>
-                            }
-                        </div>
-                    </div>
-                }
-
-                <!-- Action Buttons -->
-                <div style="display: flex; flex-direction: column; gap: 12px;">
-                    @if (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber))
+                    @if (_product.EstimatedPrice > 0 && _product.GramPrice750 > 0)
                     {
-                        var waUrl = GetWhatsAppInquiryUrl();
-                        <a href="@waUrl" target="_blank" class="btn-gisu btn-gisu-whatsapp" style="padding: 15px;">
-                            <i class="fa-brands fa-whatsapp" style="font-size: 1.2rem;"></i>
-                            <span>@(_product.IsPartiallySold ? "استعلام و رزرو بخش باقی‌مانده در واتساپ" : _product.IsAvailable ? "استعلام موجودی و رزرو قطعه در واتساپ" : "سفارش ساخت مجدد در واتساپ")</span>
-                        </a>
+                        <details class="product-extra-section">
+                            <summary><span><i class="fa-solid fa-calculator" aria-hidden="true"></i> مبنای قیمت‌گذاری</span> <i class="fa-solid fa-angle-down" aria-hidden="true"></i></summary>
+                            <div class="product-extra-body"><dl class="product-extra-specs"><div><dt>نرخ هر گرم طلای ۷۵۰</dt><dd><bdi>@_product.GramPrice750.ToString("N0")</bdi> تومان</dd></div></dl><p>قیمت برآوردی است؛ مبلغ نهایی را از گالری استعلام کنید.</p></div>
+                        </details>
                     }
-
-                    @if (!string.IsNullOrWhiteSpace(_storeInfo?.BaleUrl))
+                    @if (_collections.Count > 0)
                     {
-                        <a href="@_storeInfo.BaleUrl" target="_blank" class="btn-gisu btn-gisu-bale" style="padding: 15px;">
-                            <i class="fa-solid fa-comment"></i>
-                            <span>@(_product.IsPartiallySold ? "استعلام بخش باقی‌مانده در پیام‌رسان بله" : _product.IsAvailable ? "استعلام و پیام در پیام‌رسان بله" : "سفارش ساخت مجدد در پیام‌رسان بله")</span>
-                        </a>
+                        <div class="product-collection-links"><span>کالکشن</span>@foreach (var collection in _collections) { <a href="@CollectionUrl(collection.Slug)">@collection.Title <i class="fa-solid fa-angle-left" aria-hidden="true"></i></a> }</div>
                     }
-
-                    @if (!string.IsNullOrWhiteSpace(_storeInfo?.PhoneNumber))
-                    {
-                        <a href="@($"tel:{_storeInfo.PhoneNumber}")" class="btn-gisu btn-gisu-outline" style="padding: 14px;">
-                            <i class="fa-solid fa-phone"></i>
-                            <span>تماس تلفنی با گالری (@_storeInfo.PhoneNumber)</span>
-                        </a>
-                    }
-
-                    <button type="button" data-vitrine-share="@GetShareData()" class="btn-gisu btn-gisu-outline" style="padding: 14px;">
-                        <i class="fa-solid fa-share-nodes"></i>
-                        <span>اشتراک‌گذاری کالا</span>
-                    </button>
-                </div>
-
-                <!-- Trust Notice Under Actions (Mobile Only) -->
-                <div class="d-flex d-lg-none p-3 rounded" style="background: var(--white); border: 1px solid var(--gray-200); align-items: center; gap: 14px; box-shadow: var(--shadow-subtle);">
-                    <i class="fa-solid fa-shield-halved" style="font-size: 1.8rem; color: var(--accent-color);"></i>
-                    <div style="font-size: 0.86rem; color: var(--gray-600); line-height: 1.6;">
-                        کلیه طلاهای این گالری دارای عیار استاندارد ۷۵۰ بوده و همراه با فاکتور رسمی معتبر گالری تقدیم می‌گردد.
-                    </div>
                 </div>
             </div>
         </div>
+        @if (_relatedProducts.Count > 0)
+        {
+            <section class="boutique-section boutique-related" aria-label="محصولات مشابه">
+                <div class="boutique-section-title"><div><span class="boutique-kicker">انتخاب‌های بیشتر</span><h2>محصولات مشابه</h2></div><a href="@CategoryUrl">مشاهده همه <i class="fa-solid fa-angle-left" aria-hidden="true"></i></a></div>
+                <div class="boutique-shelf">@foreach (var product in _relatedProducts) { <VitrineEditorialProductCard @key="product.Id" Product="@product" Href="@(StoreContext.IsCustomDomain ? $"/p/{product.Barcode}" : $"/{EffectiveStoreSlug}/p/{product.Barcode}")" /> }</div>
+            </section>
+        }
+        @if (_product.ImageUrls.Count > 0)
+        {
+            <dialog class="detail-image-dialog" data-vitrine-image-dialog aria-label="تصویر محصول">
+                <button type="button" data-vitrine-zoom-close aria-label="بستن تصویر"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <img alt="@_product.Name" />
+            </dialog>
+        }
+
     </div>
 }
 
@@ -429,6 +272,7 @@ else
 
     private VitrineProductDetailDto? _product;
     private List<VitrineCollectionDto> _collections = [];
+    private List<VitrineProductSummaryDto> _relatedProducts = [];
     private string CollectionUrl(string slug) => StoreContext.IsCustomDomain ? $"/collections/{slug}" : $"/{EffectiveStoreSlug}/collections/{slug}";
     private bool _isLoading = true;
 
@@ -444,10 +288,16 @@ else
         {
             _product = await VitrineService.GetProductDetailAsync(EffectiveStoreSlug, Barcode);
             _collections = [];
+            _relatedProducts = [];
             if (_product != null)
             {
                 try { _collections = (await VitrineService.GetCollectionsAsync(EffectiveStoreSlug)).Where(c => c.ProductIds.Contains(_product.Id)).ToList(); }
                 catch { /* Collection metadata is optional. */ }
+                try {
+                    _relatedProducts = (await VitrineService.GetVitrineProductsAsync(EffectiveStoreSlug))
+                        .Where(p => p.Id != _product.Id && p.IsAvailable && (_product.CategoryId == null || p.CategoryId == _product.CategoryId))
+                        .OrderByDescending(p => p.CreatedAt).Take(4).ToList();
+                } catch { /* Recommendations must never prevent product access. */ }
             }
         }
         catch (Exception ex)
@@ -460,6 +310,29 @@ else
             _isLoading = false;
         }
     }
+
+    private RenderFragment PrimaryInquiry => @<text>
+        @if (_product != null)
+        {
+            var label = _product.IsAvailable ? "استعلام محصول" : "استعلام ساخت مجدد";
+            @if (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber))
+            {
+                <a href="@GetWhatsAppInquiryUrl()" target="_blank" rel="noopener noreferrer" class="product-primary-inquiry"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i><span>@label</span><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+            }
+            else if (!string.IsNullOrWhiteSpace(_storeInfo?.BaleUrl))
+            {
+                <a href="@_storeInfo.BaleUrl" target="_blank" rel="noopener noreferrer" class="product-primary-inquiry"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i><span>@label</span><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+            }
+            else if (!string.IsNullOrWhiteSpace(_storeInfo?.PhoneNumber))
+            {
+                <a href="@($"tel:{_storeInfo.PhoneNumber}")" class="product-primary-inquiry"><i class="fa-solid fa-phone" aria-hidden="true"></i><span>تماس با گالری</span><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+            }
+            else
+            {
+                <button type="button" data-vitrine-share="@GetShareData()" class="product-primary-inquiry"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i><span>اشتراک‌گذاری محصول</span></button>
+            }
+        }
+    </text>;
 
     private string GetWhatsAppInquiryUrl()
     {
@@ -496,19 +369,11 @@ else
             ["description"] = pageDesc,
             ["sku"] = _product.Barcode,
             ["category"] = "Apparel & Accessories > Jewelry",
-            ["material"] = $"طلا {finenessText} (۱۸ عیار)",
+            ["material"] = $"طلا با عیار {finenessText}",
             ["brand"] = new Dictionary<string, object>
             {
                 ["@type"] = "Brand",
                 ["name"] = storeName
-            },
-            ["aggregateRating"] = new Dictionary<string, object>
-            {
-                ["@type"] = "AggregateRating",
-                ["ratingValue"] = "5.0",
-                ["reviewCount"] = "18",
-                ["bestRating"] = "5",
-                ["worstRating"] = "1"
             },
             ["offers"] = new Dictionary<string, object?>
             {
@@ -520,48 +385,6 @@ else
                 ["itemCondition"] = "https://schema.org/NewCondition",
                 ["validFrom"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
                 ["priceValidUntil"] = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd"),
-                ["shippingDetails"] = new Dictionary<string, object>
-                {
-                    ["@type"] = "OfferShippingDetails",
-                    ["shippingRate"] = new Dictionary<string, object>
-                    {
-                        ["@type"] = "MonetaryAmount",
-                        ["value"] = "0",
-                        ["currency"] = "IRR"
-                    },
-                    ["shippingDestination"] = new Dictionary<string, object>
-                    {
-                        ["@type"] = "DefinedRegion",
-                        ["addressCountry"] = "IR"
-                    },
-                    ["deliveryTime"] = new Dictionary<string, object>
-                    {
-                        ["@type"] = "ShippingDeliveryTime",
-                        ["handlingTime"] = new Dictionary<string, object>
-                        {
-                            ["@type"] = "QuantitativeValue",
-                            ["minValue"] = 0,
-                            ["maxValue"] = 1,
-                            ["unitCode"] = "DAY"
-                        },
-                        ["transitTime"] = new Dictionary<string, object>
-                        {
-                            ["@type"] = "QuantitativeValue",
-                            ["minValue"] = 1,
-                            ["maxValue"] = 3,
-                            ["unitCode"] = "DAY"
-                        }
-                    }
-                },
-                ["hasMerchantReturnPolicy"] = new Dictionary<string, object>
-                {
-                    ["@type"] = "MerchantReturnPolicy",
-                    ["applicableCountry"] = "IR",
-                    ["returnPolicyCategory"] = "https://schema.org/MerchantReturnFiniteReturnWindow",
-                    ["merchantReturnDays"] = 7,
-                    ["returnMethod"] = "https://schema.org/ReturnInStore",
-                    ["returnFees"] = "https://schema.org/FreeReturn"
-                },
                 ["seller"] = new Dictionary<string, object>
                 {
                     ["@type"] = "JewelryStore",
@@ -584,7 +407,7 @@ else
         if (_product.EstimatedPrice <= 0) jsonObject.Remove("offers");
         return System.Text.Json.JsonSerializer.Serialize(jsonObject, new System.Text.Json.JsonSerializerOptions
         {
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
         });
     }
 
@@ -638,7 +461,7 @@ else
 
         return System.Text.Json.JsonSerializer.Serialize(jsonObject, new System.Text.Json.JsonSerializerOptions
         {
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
         });
     }
 

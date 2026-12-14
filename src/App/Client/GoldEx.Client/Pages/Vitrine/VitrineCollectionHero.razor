@@ -1,5 +1,5 @@
 @using GoldEx.Shared.DTOs.Vitrine
-<div class="collection-hero @(string.IsNullOrWhiteSpace(CoverUrl) ? "collection-hero-no-cover" : "")">
+<div class="collection-hero @(Href is null ? "collection-hero-detail" : "collection-hero-banner") @(string.IsNullOrWhiteSpace(CoverUrl) ? "collection-hero-no-cover" : "")">
     @if (!string.IsNullOrWhiteSpace(CoverUrl))
     {
         <div class="collection-hero-image"><img src="@CoverUrl" alt="@Collection.Title" loading="@(Href is null ? "eager" : "lazy")" decoding="async" /></div>

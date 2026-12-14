@@ -14,20 +14,31 @@
 <HeadContent>
     <link rel="canonical" href="@Navigation.ToAbsoluteUri(CollectionsUrl)" />
     <meta name="description" content="@($"مشاهده کالکشن‌های اختصاصی {_storeInfo?.Name ?? "گالری طلا و جواهر"}")" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:title" content="@($"کالکشن‌ها | {_storeInfo?.Name ?? "گالری طلا و جواهر"}")" />
+    <meta property="og:url" content="@Navigation.ToAbsoluteUri(CollectionsUrl)" />
+    <meta property="og:description" content="@($"مشاهده مجموعه‌های اختصاصی {_storeInfo?.Name ?? "گالری طلا و جواهر"}")" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@($"کالکشن‌ها | {_storeInfo?.Name ?? "گالری طلا و جواهر"}")" />
+    @if (_collections.FirstOrDefault() is { } first && GetCover(first) is { } image)
+    {
+        <meta property="og:image" content="@Navigation.ToAbsoluteUri(image)" />
+        <meta name="twitter:image" content="@Navigation.ToAbsoluteUri(image)" />
+    }
     @if (_failed) { <meta name="robots" content="noindex" /> }
+    else { <script type="application/ld+json">@((MarkupString)GetDirectoryJsonLd())</script> }
 </HeadContent>
 
-<div class="vitrine-container collection-page collection-directory-page">
-    <nav class="collection-breadcrumb" aria-label="مسیر صفحه">
-        <a href="@HomeUrl">صفحه اصلی</a><i class="fa-solid fa-angle-left" aria-hidden="true"></i><span aria-current="page">کالکشن‌ها</span>
-    </nav>
+<div class="boutique-frame collection-page collection-directory-page">
+    <VitrineBreadcrumb HomeUrl="@HomeUrl" Current="کالکشن‌ها" />
     <div class="collection-section-heading collection-directory-heading">
         <div><span class="collection-eyebrow">مجموعه‌های اختصاصی گالری</span><h1>کالکشن‌ها</h1></div>
         @if (!_loading && !_failed) { <span class="collection-section-count">@_collections.Count مجموعه</span> }
     </div>
     @if (_loading)
     {
-        <div class="collection-directory-list" aria-busy="true">
+        <div class="boutique-collection-banners" aria-busy="true">
             @for (var i = 0; i < 4; i++)
             {
                 <div class="collection-hero-skeleton skeleton-shimmer"></div>
@@ -44,7 +55,7 @@
     }
     else
     {
-        <div class="collection-directory-list">
+        <div class="boutique-collection-banners">
             @foreach (var collection in _collections)
             {
                 <VitrineCollectionHero @key="collection.Id" Collection="@collection" CoverUrl="@GetCover(collection)" Href="@CollectionUrl(collection.Slug)" />
@@ -67,6 +78,28 @@
     private string? GetCover(VitrineCollectionDto c) => !string.IsNullOrWhiteSpace(c.CoverImageUrl) ? c.CoverImageUrl :
         _products.FirstOrDefault(p => c.ProductIds.Contains(p.Id) && !string.IsNullOrWhiteSpace(p.MainImageUrl))?.MainImageUrl;
 
+    private string GetDirectoryJsonLd()
+    {
+        var items = _collections.Select((c, i) => new Dictionary<string, object?>
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 1,
+            ["url"] = Navigation.ToAbsoluteUri(CollectionUrl(c.Slug)).ToString(),
+            ["name"] = c.Title
+        }).ToArray();
+        return System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "CollectionPage",
+            ["name"] = $"کالکشن‌های {_storeInfo?.Name}",
+            ["url"] = Navigation.ToAbsoluteUri(CollectionsUrl).ToString(),
+            ["mainEntity"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "ItemList",
+                ["itemListElement"] = items
+            }
+        });
+    }
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;

@@ -12,7 +12,7 @@
 @inject NavigationManager Navigation
 @inject IStoreContext StoreContext
 
-<PageTitle>کاتالوگ و ویترین طلا و جواهرات - @(_storeInfo?.Name ?? "گالری طلا")</PageTitle>
+<PageTitle>@(Favorites != null ? "علاقه‌مندی‌ها" : _categories.FirstOrDefault(c => c.Id == _selectedCategoryId)?.Title ?? "محصولات طلا و جواهر") | @(_storeInfo?.Name ?? "گالری طلا")</PageTitle>
 
 <HeadContent>
     @{
@@ -20,12 +20,20 @@
             ? Navigation.ToAbsoluteUri("/catalog").ToString() 
             : Navigation.ToAbsoluteUri($"/{EffectiveStoreSlug}/catalog").ToString();
         var storeName = _storeInfo?.Name ?? "گالری طلا";
-        var pageTitle = $"کاتالوگ طلا و جواهرات | {storeName}";
-        var pageDesc = $"کاتالوگ رسمی طلا و جواهرات {storeName} با محاسبه آنلاین قیمت روز، مشاهده وزن، عیار ۷۵۰، فیلتر وزن و استعلام فوری کالاها.";
+        var categoryTitle = _categories.FirstOrDefault(c => c.Id == _selectedCategoryId)?.Title;
+        if (!string.IsNullOrWhiteSpace(categoryTitle))
+            canonicalUrl = Navigation.ToAbsoluteUri($"{CatalogUrl}?categoryId={_selectedCategoryId}").ToString();
+        var pageTitle = $"{(categoryTitle ?? "محصولات طلا و جواهر")} | {storeName}";
+        if (Favorites != null) pageTitle = $"علاقه‌مندی‌ها | {storeName}";
+        var pageDesc = $"مشاهده {categoryTitle ?? "محصولات طلا و جواهر"} در {storeName}، همراه با وزن، عیار، قیمت روز و راه‌های استعلام از گالری.";
         var logoUrl = !string.IsNullOrWhiteSpace(_storeInfo?.LogoUrl) ? Navigation.ToAbsoluteUri(_storeInfo.LogoUrl).ToString() : null;
     }
 
     <link rel="canonical" href="@canonicalUrl" />
+    @if (Favorites != null || !string.IsNullOrWhiteSpace(_searchTerm) || (_selectedCategoryId.HasValue && string.IsNullOrWhiteSpace(categoryTitle)) || ActiveFiltersCount > (_selectedCategoryId.HasValue ? 1 : 0))
+    {
+        <meta name="robots" content="noindex, follow" />
+    }
     <meta name="description" content="@pageDesc" />
     <meta name="keywords" content="@($"کاتالوگ طلا, محصولات طلا, {storeName}, خرید دستبند طلا, خرید انگشتر طلا, النگو طلا, گردنبند طلا, طلا 18 عیار")" />
 
@@ -64,38 +72,37 @@
 </HeadContent>
 
 <div class="vitrine-catalog" data-vitrine-catalog>
-<div class="vitrine-container" style="padding-top: 30px; padding-bottom: 70px;">
+<div class="boutique-frame boutique-catalog-frame">
     <!-- Breadcrumb & Header -->
-    <div style="margin-bottom: 24px;">
-        <div class="d-flex align-items-center gap-2 mb-2" style="font-size: 0.86rem; color: var(--gray-600);">
-            <a href="@HomeUrl" style="color: var(--primary-color); text-decoration: none;">صفحه اصلی</a>
-            <i class="fa-solid fa-angle-left" style="font-size: 0.75rem;"></i>
-            <span style="color: var(--accent-color); font-weight: 700;">کاتالوگ زیورآلات و طلا</span>
-        </div>
-        <h1 style="font-size: 2.2rem; font-weight: 900; margin: 0 0 6px; color: var(--primary-color);">
-            ویترین <span style="color: var(--accent-color);">طلا و جواهرات</span>
-        </h1>
-        <p style="color: var(--gray-600); font-size: 0.96rem; margin: 0;">
-            مشاهده تمام زیورآلات و طلاهای ساخته‌شده در گالری
-        </p>
+    <VitrineBreadcrumb HomeUrl="@HomeUrl" Current="@(Favorites != null ? "علاقه‌مندی‌ها" : "کاتالوگ")" />
+    <div class="vitrine-compact-heading">
+        <h1>@(Favorites != null ? "علاقه‌مندی‌ها" : _categories.FirstOrDefault(c => c.Id == _selectedCategoryId)?.Title ?? "تمام محصولات")</h1>
+        <p style="color:var(--gray-600);margin:0">@(Favorites != null ? "محصولات ذخیره‌شده در این مرورگر" : "مشاهده محصولات گالری با قیمت روز")</p>
     </div>
 
     <!-- Mobile Filter Bar (< 992px) -->
-    <div class="catalog-mobile-filter-bar">
-        <button type="button" class="catalog-mobile-filter-btn" data-vitrine-filter-open aria-expanded="false" aria-controls="vitrine-catalog-drawer">
-            <div class="d-flex align-items-center gap-2">
-                <i class="fa-solid fa-sliders catalog-mobile-filter-icon"></i>
-                <span class="catalog-mobile-filter-text">فیلترها و دسته‌بندی‌ها</span>
-                @if (ActiveFiltersCount > 0)
-                {
-                    <span class="active-filter-badge">@ActiveFiltersCount</span>
-                }
-            </div>
-            <div class="d-flex align-items-center gap-2" style="font-size: 0.82rem; color: var(--gray-600);">
-                <span>@FilteredProducts.Count کالا</span>
-                <i class="fa-solid fa-angle-left" style="font-size: 0.72rem;"></i>
-            </div>
+    <nav class="boutique-catalog-categories" aria-label="دسته‌بندی محصولات">
+        <a href="@(GetCatalogUrl("categoryId"))" data-vitrine-catalog-link aria-current="@(!_selectedCategoryId.HasValue ? "true" : null)">همه</a>
+        @foreach (var cat in _categories.Where(c => c.ProductCount > 0))
+        {
+            <a href="@(GetCatalogUrl("categoryId", cat.Id.ToString()))" data-vitrine-catalog-link aria-current="@(_selectedCategoryId == cat.Id ? "true" : null)">@cat.Title</a>
+        }
+    </nav>
+    <div class="catalog-mobile-filter-bar boutique-filter-bar">
+        <div class="boutique-search-filter-row">
+        <form class="search-box compact-catalog-search" action="@CatalogUrl" method="get" data-vitrine-catalog-search role="search">
+        @foreach (var (name, value) in GetCatalogParameters().Where(pair => pair.Key != "q"))
+        {
+            <input type="hidden" name="@name" value="@value" />
+        }
+        <input type="search" name="q" value="@_searchTerm" autocomplete="off" aria-label="جستجوی محصولات" placeholder="نام، مدل یا کد محصول" class="luxury-search-input" />
+        <button type="submit" class="search-btn" aria-label="جستجو"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+    </form>
+        <button type="button" class="catalog-mobile-filter-btn boutique-filter-icon-button" data-vitrine-filter-open aria-expanded="false" aria-controls="vitrine-catalog-drawer" aria-label="@($"فیلترها و دسته‌بندی‌ها ({ActiveFiltersCount} فیلتر فعال)")">
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+            @if (ActiveFiltersCount > 0) { <span class="active-filter-badge">@ActiveFiltersCount</span> }
         </button>
+    </div>
 
         @if (HasActiveFilters)
         {
@@ -164,69 +171,51 @@
         }
     </div>
 
-    <!-- Main Shop Layout: Sidebar Right, Products Left -->
-    <main class="shop-layout">
-        
-        <!-- ۱. سایدبار فیلترها (Right Filter Sidebar - Desktop) -->
-        <aside class="shop-sidebar">
-            @FilterWidgetsContent
+    <!-- Responsive product discovery -->
+    <div class="shop-layout">
+        <aside class="shop-sidebar boutique-desktop-filters" aria-label="فیلتر محصولات">
+            <div class="boutique-sidebar-heading">
+                <strong><i class="fa-solid fa-sliders" aria-hidden="true"></i> فیلتر محصولات</strong>
+                @if (HasActiveFilters)
+                {
+                    <a href="@ResetCatalogUrl" data-vitrine-catalog-link>حذف همه <span class="active-filter-badge">@ActiveFiltersCount</span></a>
+                }
+            </div>
+            <div class="boutique-sidebar-scroll">
+                @FilterWidgetsContent
+            </div>
         </aside>
 
-        <!-- ۲. بخش محصولات سمت چپ (Left Products Section) -->
+        <!-- نتایج محصولات -->
         <section class="shop-products" tabindex="-1">
-            
-            <!-- نوار ابزار بالای محصولات -->
-            <div class="shop-toolbar">
-                <div class="catalog-toolbar-summary">
-                    <div style="font-size: 0.92rem; color: var(--gray-600); font-weight: 700;">
-                        @if (FilteredProducts.Count > PageSize)
-                        {
-                            <span>نمایش <strong style="color: var(--primary-color); font-weight: 900; font-size: 1.05rem;">@Math.Min(_visibleCount, FilteredProducts.Count)</strong> از <strong style="color: var(--primary-color); font-weight: 900; font-size: 1.05rem;">@FilteredProducts.Count</strong> قطعه طلا و جواهر</span>
-                        }
-                        else
-                        {
-                            <span>نمایش <strong style="color: var(--primary-color); font-weight: 900; font-size: 1.05rem;">@FilteredProducts.Count</strong> قطعه طلا و جواهر</span>
-                        }
-                    </div>
-                    <div class="catalog-view-options" role="group" aria-label="نمایش محصولات">
-                        <a href="@(GetCatalogUrl("view", pages: Pages))" data-vitrine-catalog-link
-                           aria-label="نمای شبکه‌ای" aria-current="@(!IsListView ? "true" : null)">
-                            <i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>
-                        </a>
-                        <a href="@(GetCatalogUrl("view", "list", pages: Pages))" data-vitrine-catalog-link
-                           aria-label="نمای لیستی" aria-current="@(IsListView ? "true" : null)">
-                            <i class="fa-solid fa-list" aria-hidden="true"></i>
-                        </a>
-                    </div>
-                </div>
 
-                <div class="sort-tabs-container">
-                    <span style="font-size: 0.84rem; color: var(--gray-600); font-weight: 700; white-space: nowrap; flex-shrink: 0;">مرتب‌سازی:</span>
-                    <div class="sort-tabs">
-                        <a class="sort-tab @(_sortBy == "newest" ? "active" : "")" href="@(GetCatalogUrl("sort", "newest"))" data-vitrine-catalog-link>
-                            جدیدترین
-                        </a>
-                        <a class="sort-tab @(_sortBy == "wage_asc" ? "active" : "")" href="@(GetCatalogUrl("sort", "wage_asc"))" data-vitrine-catalog-link>
-                            کم‌اجرت‌ترین
-                        </a>
-                        <a class="sort-tab @(_sortBy == "price_asc" ? "active" : "")" href="@(GetCatalogUrl("sort", "price_asc"))" data-vitrine-catalog-link>
-                            ارزان‌ترین
-                        </a>
-                        <a class="sort-tab @(_sortBy == "price_desc" ? "active" : "")" href="@(GetCatalogUrl("sort", "price_desc"))" data-vitrine-catalog-link>
-                            گران‌ترین
-                        </a>
-                        <a class="sort-tab @(_sortBy == "weight_asc" ? "active" : "")" href="@(GetCatalogUrl("sort", "weight_asc"))" data-vitrine-catalog-link>
-                            سبک‌ترین
-                        </a>
-                        <a class="sort-tab @(_sortBy == "weight_desc" ? "active" : "")" href="@(GetCatalogUrl("sort", "weight_desc"))" data-vitrine-catalog-link>
-                            سنگین‌ترین
-                        </a>
-                        <a class="sort-tab @(_sortBy == "wage_desc" ? "active" : "")" href="@(GetCatalogUrl("sort", "wage_desc"))" data-vitrine-catalog-link>
-                            بیشترین اجرت
-                        </a>
+            <!-- نوار ابزار بالای محصولات -->
+            <div class="shop-toolbar boutique-catalog-toolbar">
+                @{
+                    var sortOptions = new[] { (Key: "newest", Title: "جدیدترین", Icon: "fa-clock"), (Key: "wage_asc", Title: "کم‌اجرت‌ترین", Icon: "fa-percent"), (Key: "price_asc", Title: "ارزان‌ترین", Icon: "fa-arrow-down-short-wide"), (Key: "price_desc", Title: "گران‌ترین", Icon: "fa-arrow-down-wide-short"), (Key: "weight_asc", Title: "سبک‌ترین", Icon: "fa-feather"), (Key: "weight_desc", Title: "سنگین‌ترین", Icon: "fa-weight-hanging"), (Key: "wage_desc", Title: "بیشترین اجرت", Icon: "fa-percent") };
+                    var selectedSort = sortOptions.FirstOrDefault(x => x.Key == _sortBy);
+                }
+                <details class="boutique-sort" data-boutique-sort>
+                    <summary aria-label="مرتب‌سازی محصولات">
+                        <i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i><span>@(selectedSort.Title ?? "جدیدترین")</span><i class="fa-solid fa-angle-down boutique-sort-chevron" aria-hidden="true"></i>
+                    </summary>
+                    <div class="boutique-sort-options" aria-label="گزینه‌های مرتب‌سازی">
+                        <span class="boutique-sort-heading">مرتب‌سازی بر اساس</span>
+                        @foreach (var option in sortOptions)
+                        {
+                            <a href="@(GetCatalogUrl("sort", option.Key))" data-vitrine-catalog-link data-boutique-sort-option aria-current="@(_sortBy == option.Key ? "true" : null)">
+                                <i class="fa-solid @option.Icon" aria-hidden="true"></i><span>@option.Title</span>
+                                @if (_sortBy == option.Key) { <i class="fa-solid fa-check boutique-sort-check" aria-hidden="true"></i> }
+                            </a>
+                        }
                     </div>
+                </details>
+                <div class="catalog-view-options" role="group" aria-label="نوع نمایش محصولات">
+                    <a href="@(GetCatalogUrl("view", pages: Pages))" data-vitrine-catalog-link aria-label="نمای شبکه‌ای" aria-current="@(!IsListView ? "true" : null)"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i></a>
+                    <a href="@(GetCatalogUrl("view", "list", pages: Pages))" data-vitrine-catalog-link aria-label="نمای لیستی" aria-current="@(IsListView ? "true" : null)"><i class="fa-solid fa-list" aria-hidden="true"></i></a>
                 </div>
             </div>
+
 
             <!-- وضعیت بارگذاری یا لیست خالی یا محصولات -->
             @if (_isLoading)
@@ -250,12 +239,12 @@
             {
                 <div class="text-center py-5 animate-catalog-filter" style="background: var(--white); border-radius: var(--border-radius-sm); border: 1px solid var(--gray-200); padding: 50px 20px; box-shadow: var(--shadow-subtle);">
                     <i class="fa-solid fa-magnifying-glass mb-3" style="font-size: 3rem; color: var(--accent-color); display: block;"></i>
-                    <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--primary-color); margin-bottom: 8px;">موردی با مشخصات انتخابی یافت نشد</h3>
+                    <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--primary-color); margin-bottom: 8px;">@(Favorites != null ? "محصول ذخیره‌شده‌ای یافت نشد" : "موردی با مشخصات انتخابی یافت نشد")</h3>
                     <p style="color: var(--gray-600); max-width: 450px; margin: 0 auto 24px; font-size: 0.92rem; line-height: 1.8;">
                         لطفاً فیلترهای اعمال‌شده، دسته‌بندی یا عبارت جستجو را تغییر دهید.
                     </p>
-                    <a class="btn-gisu btn-gisu-outline" style="display: inline-flex;" href="@ResetCatalogUrl" data-vitrine-catalog-link>
-                        <span>نمایش تمام محصولات</span>
+                    <a class="btn-gisu btn-gisu-outline" style="display: inline-flex;" href="@CatalogUrl" data-vitrine-catalog-link>
+                        <span>مشاهده تمام محصولات</span>
                     </a>
                 </div>
             }
@@ -264,105 +253,7 @@
                 <div class="@CatalogResultsClass animate-catalog-filter" style="padding-top: 0;">
                     @foreach (var product in VisibleProducts)
                     {
-                        <a @key="product.Id" href="@GetProductUrl(product.Barcode)" class="product-card @(!product.IsAvailable ? "is-sold" : "")">
-                            <div class="product-image">
-                                @if (product.IsPartiallySold)
-                                {
-                                    <span class="product-badge badge-partial">بخشی فروخته شده</span>
-                                }
-                                @if (!product.IsAvailable)
-                                {
-                                    <span class="product-badge badge-sold">فروخته شد</span>
-                                    <span class="product-badge badge-top-left">عیار @(product.Fineness > 0 ? product.Fineness.ToString("G29") : "750")</span>
-                                    <span class="product-badge badge-bottom-right">@(product.Weight.ToString("G29")) گرم</span>
-                                    @if (product.IsFeatured)
-                                    {
-                                        <span class="product-badge badge-featured">⭐ ویژه</span>
-                                    }
-                                }
-                                else
-                                {
-                                    <span class="product-badge badge-top-right">@(product.Weight.ToString("G29")) گرم</span>
-                                    <span class="product-badge badge-top-left">عیار @(product.Fineness > 0 ? product.Fineness.ToString("G29") : "750")</span>
-                                    @if (product.IsFeatured)
-                                    {
-                                        <span class="product-badge badge-featured">⭐ ویژه</span>
-                                    }
-                                    else if (product.ProductType == ProductType.Jewelry)
-                                    {
-                                        <span class="product-badge badge-bottom-left">💎 جواهر</span>
-                                    }
-                                }
-
-                                @if (!string.IsNullOrWhiteSpace(product.MainImageUrl))
-                                {
-                                    <img src="@product.MainImageUrl" alt="@product.Name" loading="lazy" />
-                                }
-                                else
-                                {
-                                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--gray-400);">
-                                        <i class="fa-solid fa-gem" style="font-size: 3rem; color: var(--accent-color); margin-bottom: 8px;"></i>
-                                        <span style="font-size: 0.78rem; color: var(--gray-600);">گالری طلا</span>
-                                    </div>
-                                }
-                            </div>
-
-                            <div class="product-info">
-                                <span class="product-category">@(!string.IsNullOrEmpty(product.CategoryTitle) ? product.CategoryTitle : "زیورآلات طلا")</span>
-                                @if (IsListView)
-                                {
-                                    <span class="catalog-list-fineness">عیار <bdi>@((product.Fineness > 0 ? product.Fineness : 750m).ToString("G29"))</bdi></span>
-                                }
-
-                                <h3 class="product-title" title="@product.Name">@product.Name</h3>
-
-                                @if (IsListView)
-                                {
-                                    <div class="catalog-list-specs">
-                                        <span class="catalog-list-spec">
-                                            @(product.IsPartiallySold ? "وزن باقی‌مانده" : "وزن")
-                                            <strong><bdi>@product.Weight.ToString("G29")</bdi> گرم</strong>
-                                        </span>
-                                        <span class="catalog-list-spec">
-                                            اجرت ساخت
-                                            <strong><bdi>@GetCatalogWage(product)</bdi></strong>
-                                        </span>
-                                    </div>
-                                }
-
-                                <div class="product-price-container">
-                                    @if (!IsListView)
-                                    {
-                                        <span class="product-price-label">@(product.IsPartiallySold ? "مبلغ بخش باقی‌مانده با مظنه روز:" : "مبلغ با مظنه روز:")</span>
-                                    }
-                                    else if (!product.IsAvailable || product.IsPartiallySold || product.IsFeatured)
-                                    {
-                                        <div class="catalog-list-states">
-                                            @if (!product.IsAvailable)
-                                            {
-                                                <span class="catalog-list-status">فروخته شد</span>
-                                            }
-                                            else if (product.IsPartiallySold)
-                                            {
-                                                <span class="catalog-list-status">بخشی فروخته شده</span>
-                                            }
-                                            @if (product.IsFeatured)
-                                            {
-                                                <span class="catalog-list-featured">ویژه</span>
-                                            }
-                                        </div>
-                                    }
-
-                                    <div class="product-price">
-                                        @if (IsListView && product.IsPartiallySold)
-                                        {
-                                            <span class="catalog-list-price-note">قیمت بخش باقی‌مانده</span>
-                                        }
-                                        @if (product.EstimatedPrice > 0) { <bdi>@product.EstimatedPrice.ToString("N0")</bdi> <small style="font-size: 0.75rem; font-weight: normal; color: var(--gray-600);">تومان</small> } else { <span>استعلام قیمت</span> }
-                                    </div>
-                                </div>
-                            </div>
-                        </a>
+                        <VitrineEditorialProductCard @key="product.Id" Product="@product" Href="@GetProductUrl(product.Barcode)" ListView="@IsListView" Wage="@GetCatalogWage(product)" />
                     }
 
                 </div>
@@ -371,9 +262,9 @@
                 {
                     <div class="text-center mt-5 mb-4 animate-fade-in">
                         <a href="@GetCatalogUrl(pages: _visibleCount / PageSize + 1)" data-vitrine-catalog-link
-                           class="btn-gisu btn-gisu-primary btn-load-more">
+                           class="btn-gisu btn-gisu-primary btn-load-more" data-vitrine-load-more>
                             <i class="fa-solid fa-arrow-down-long ms-2"></i>
-                            <span>نمایش @(Math.Min(PageSize, FilteredProducts.Count - _visibleCount)) محصول دیگر (@_visibleCount از @FilteredProducts.Count)</span>
+                            <span>مشاهده محصولات بیشتر</span>
                         </a>
                     </div>
                 }
@@ -388,13 +279,13 @@
 
         </section>
 
-    </main>
+    </div>
 </div>
 
 <!-- Mobile Off-Canvas Filter Drawer -->
 <div class="catalog-drawer-backdrop" data-vitrine-filter-close></div>
 
-<div id="vitrine-catalog-drawer" class="catalog-filter-drawer" aria-hidden="true" inert>
+<div id="vitrine-catalog-drawer" class="catalog-filter-drawer" role="dialog" aria-modal="true" aria-label="فیلتر محصولات" aria-hidden="true" inert>
     <div class="catalog-drawer-header">
         <div class="d-flex align-items-center gap-2">
             <i class="fa-solid fa-sliders" style="color: var(--accent-color); font-size: 1.1rem;"></i>
@@ -423,6 +314,7 @@
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "favorites")] public string? Favorites { get; set; }
     [SupplyParameterFromQuery] public Guid? CategoryId { get; set; }
     [SupplyParameterFromQuery] public bool? OnlyFeatured { get; set; }
     [SupplyParameterFromQuery] public bool? OnlyAvailable { get; set; }
@@ -719,7 +611,7 @@
 
     private string CatalogUrl => StoreContext.IsCustomDomain ? "/catalog" : $"/{EffectiveStoreSlug}/catalog";
     private bool IsListView => View == "list";
-    private string ResetCatalogUrl => IsListView ? $"{CatalogUrl}?view=list" : CatalogUrl;
+    private string ResetCatalogUrl => Favorites != null ? $"{CatalogUrl}?favorites={Uri.EscapeDataString(Favorites)}{(IsListView ? "&view=list" : "")}" : IsListView ? $"{CatalogUrl}?view=list" : CatalogUrl;
     private string CatalogResultsClass => IsListView ? "catalog-list" : "vitrine-grid";
 
     private static string GetCatalogWage(VitrineProductSummaryDto product) => (product.WageType, product.Wage) switch
@@ -790,7 +682,8 @@
             ["weight"] = _weightFilter == "all" ? null : _weightFilter,
             ["wage"] = _wageFilter == "all" ? null : _wageFilter,
             ["sort"] = _sortBy == "newest" ? null : _sortBy,
-            ["view"] = IsListView ? "list" : null
+            ["view"] = IsListView ? "list" : null,
+            ["favorites"] = Favorites
         };
         if (key != null)
             filters[key] = value is "all" or "newest" ? null : value;
@@ -906,6 +799,12 @@
     private List<VitrineProductSummaryDto> FilterProducts()
     {
         var result = _products.AsEnumerable();
+        if (Favorites != null)
+        {
+            var ids = Favorites.Split(',', StringSplitOptions.RemoveEmptyEntries).Take(100)
+                .Select(x => Guid.TryParse(x, out var id) ? id : Guid.Empty).Where(x => x != Guid.Empty).ToHashSet();
+            result = result.Where(x => ids.Contains(x.Id));
+        }
 
         if (_onlyAvailable)
         {
@@ -1006,7 +905,7 @@
         {
             ["@context"] = "https://schema.org",
             ["@type"] = "CollectionPage",
-            ["name"] = $"کاتالوگ طلا و جواهرات {storeName}",
+            ["name"] = $"{_categories.FirstOrDefault(c => c.Id == _selectedCategoryId)?.Title ?? "محصولات طلا و جواهر"} | {storeName}",
             ["url"] = canonicalUrl,
             ["description"] = pageDesc,
             ["mainEntity"] = new Dictionary<string, object?>
@@ -1018,7 +917,7 @@
 
         return System.Text.Json.JsonSerializer.Serialize(jsonObject, new System.Text.Json.JsonSerializerOptions
         {
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
         });
     }
 
@@ -1041,7 +940,7 @@
                 {
                     ["@type"] = "ListItem",
                     ["position"] = 2,
-                    ["name"] = "کاتالوگ طلا و جواهرات",
+                    ["name"] = _categories.FirstOrDefault(c => c.Id == _selectedCategoryId)?.Title ?? "محصولات طلا و جواهر",
                     ["item"] = canonicalUrl
                 }
             }
@@ -1049,7 +948,7 @@
 
         return System.Text.Json.JsonSerializer.Serialize(jsonObject, new System.Text.Json.JsonSerializerOptions
         {
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
         });
     }
 }
