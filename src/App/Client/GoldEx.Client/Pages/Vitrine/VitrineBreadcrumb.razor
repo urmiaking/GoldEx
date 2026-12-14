@@ -1,0 +1,23 @@
+<nav class="vitrine-route-trail" aria-label="مسیر صفحه">
+    <a href="@HomeUrl" title="صفحه اصلی"><i class="fa-solid fa-house" aria-hidden="true"></i><span>ویترین</span></a>
+    @if (!string.IsNullOrWhiteSpace(ParentUrl))
+    {
+        <i class="fa-solid fa-angle-left" aria-hidden="true"></i>
+        <a href="@ParentUrl">@ParentTitle</a>
+    }
+    @if (!string.IsNullOrWhiteSpace(IntermediateTitle) && !string.IsNullOrWhiteSpace(IntermediateUrl))
+    {
+        <i class="fa-solid fa-angle-left crumb-intermediate" aria-hidden="true"></i>
+        <a class="crumb-intermediate" href="@IntermediateUrl">@IntermediateTitle</a>
+    }
+    <i class="fa-solid fa-angle-left" aria-hidden="true"></i>
+    <span aria-current="page" title="@Current">@Current</span>
+</nav>
+@code {
+    [Parameter, EditorRequired] public string HomeUrl { get; set; } = "/";
+    [Parameter, EditorRequired] public string Current { get; set; } = "";
+    [Parameter] public string? ParentUrl { get; set; }
+    [Parameter] public string? ParentTitle { get; set; }
+    [Parameter] public string? IntermediateUrl { get; set; }
+    [Parameter] public string? IntermediateTitle { get; set; }
+}

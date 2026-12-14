@@ -118,39 +118,40 @@ test('home shows collection cards only and navigation opens a standalone directo
     const directory = read(client + 'Vitrine/VitrineCollections.razor');
     const detail = read(client + 'Vitrine/VitrineCollection.razor');
     const routes = read(app + 'Shared/GoldEx.Shared/Routings/ClientRoutes.cs');
-    assert.match(section, /VitrineCollectionCard/);
+    assert.match(section, /VitrineCollectionHero/);
     assert.match(section, /href="@CollectionsUrl"/);
     assert.doesNotMatch(section, /VitrineEditorialProductCard|collection-tabs|SelectedCollection/);
     assert.match(directory, /@page "\/collections"/);
     assert.match(directory, /@page "\/\{StoreSlug\}\/collections"/);
     assert.match(directory, /foreach \(var collection in _collections\)/);
-    assert.match(layout, /href="@CollectionsHref" class="vitrine-nav-link/);
+    assert.match(layout, /class="boutique-head-nav"[\s\S]*?href="@CollectionsHref"/);
     assert.match(layout, /href="@CollectionsHref" class="vitrine-mobile-item/);
-    assert.match(detail, /href="@CollectionsUrl"/);
+    assert.match(detail, /ParentUrl="@CollectionsUrl"/);
     assert.match(routes, /segments.Length is 2 or 3 && !IsReservedSegment\(segments\[0\]\) && segments\[1\].Equals\("collections"/);
 });
-test('home collection rail has at most three previews and a final view-all card', () => {
+test('home full-row editorial collection banners has at most three previews and a view-all link', () => {
     const home = read(client + 'Vitrine/VitrineHome.razor');
     const section = home.split('<section id="collections"')[1].split('</section>')[0];
-    assert.match(section, /vitrine-home-slider collection-home-slider/);
+    assert.match(section, /boutique-collection-banners/);
     assert.match(section, /_collections.Take\(3\)/);
-    assert.match(section, /href="@CollectionsUrl" class="slider-view-all-card"/);
+    assert.match(section, /href="@CollectionsUrl"/);
     assert.doesNotMatch(home, /ویژه و برگزیده<\/span>/);
 });
-test('directory reuses collection hero with alternating desktop image placement and seamless responsive fade', () => {
+test('editorial collection directory shares full-row banners, detail retains dedicated hero and mobile navigation stays complete', () => {
     const directory = read(client + 'Vitrine/VitrineCollections.razor');
+    const detail = read(client + 'Vitrine/VitrineCollection.razor');
     const styles = read(server + 'GoldEx.Server/wwwroot/assets/vitrine/css/vitrine.css');
     const layout = read(client + 'Vitrine/VitrineLayout.razor');
     assert.match(directory, /<VitrineCollectionHero @key="collection.Id"/);
-    assert.doesNotMatch(directory, /<VitrineCollectionCard/);
-    assert.match(styles, /collection-hero:nth-child\(even\)/);
-    assert.match(styles, /linear-gradient\(to left, var\(--primary-color\) 0%, transparent 42%\)/);
-    assert.match(styles, /linear-gradient\(to right, var\(--primary-color\) 0%, transparent 42%\)/);
-    assert.match(styles, /linear-gradient\(to top, var\(--primary-color\) 0%, transparent 34%\)/);
-    const mobile = layout.split('<!-- Mobile Floating Navigation Bar -->')[1].split('@code')[0];
-    assert.doesNotMatch(mobile, /tel:|<span>تماس<\/span>/);
+    assert.match(directory, /boutique-collection-banners/);
+    assert.match(detail, /<VitrineCollectionHero/);
+    assert.match(styles, /\.boutique-v2 \.boutique-collection-banners/);
+    const mobile = layout.split('class="vitrine-mobile-bar boutique-mobile-nav"')[1].split('</nav>')[0];
+    assert.doesNotMatch(mobile, /tel:/);
     assert.equal((mobile.match(/class="vitrine-mobile-item/g)||[]).length, 5);
+    assert.match(mobile, /href="@AboutHref"/);
 });
+
 test('dashboard uses standard page gutters and calculator tabs, and opens an inventory picker', () => {
     const picker = read(client + 'VitrineManagement/VitrineProductPicker.razor');
     const selector = read(client + 'InventoryStocks/Components/InventoryStockSelection.razor.cs');

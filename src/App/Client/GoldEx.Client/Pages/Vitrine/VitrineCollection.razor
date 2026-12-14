@@ -12,7 +12,7 @@
 
 @if (_loading)
 {
-    <div class="vitrine-container collection-page" aria-busy="true">
+    <div class="boutique-frame collection-page" aria-busy="true">
         <div class="collection-hero-skeleton skeleton-shimmer"></div>
         <div class="collection-product-grid">
             @for (var i = 0; i < 4; i++) { <div class="vitrine-card-skeleton"><div class="skeleton-image skeleton-shimmer"></div><div class="skeleton-info"><div class="skeleton-line medium skeleton-shimmer"></div><div class="skeleton-line price skeleton-shimmer"></div></div></div> }
@@ -23,7 +23,7 @@ else if (_failed)
 {
     <PageTitle>خطا در دریافت کالکشن</PageTitle>
     <HeadContent><meta name="robots" content="noindex" /></HeadContent>
-    <div class="vitrine-container collection-page"><div class="collection-empty"><h2>دریافت کالکشن با مشکل مواجه شد</h2><a href="@Navigation.Uri" class="btn-gisu btn-gisu-outline">تلاش مجدد</a></div></div>
+    <div class="boutique-frame collection-page"><div class="collection-empty"><h2>دریافت کالکشن با مشکل مواجه شد</h2><a href="@Navigation.Uri" class="btn-gisu btn-gisu-outline">تلاش مجدد</a></div></div>
 }
 else if (_collection is null)
 {
@@ -36,16 +36,24 @@ else
         <link rel="canonical" href="@Navigation.ToAbsoluteUri(CollectionUrl(_collection.Slug))" />
         <meta name="description" content="@(_collection.Description ?? $"مشاهده محصولات کالکشن {_collection.Title}")" />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="@_collection.Title" />
+        <meta property="og:title" content="@($"{_collection.Title} | {_storeInfo?.Name ?? "گالری طلا و جواهر"}")" />
+        <meta property="og:description" content="@(_collection.Description ?? $"مشاهده محصولات کالکشن {_collection.Title}")" />
+        <meta property="og:locale" content="fa_IR" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="@($"{_collection.Title} | {_storeInfo?.Name ?? "گالری طلا و جواهر"}")" />
+        <meta name="twitter:description" content="@(_collection.Description ?? $"مشاهده محصولات کالکشن {_collection.Title}")" />
         <meta property="og:url" content="@Navigation.ToAbsoluteUri(CollectionUrl(_collection.Slug))" />
-        @if (!string.IsNullOrWhiteSpace(CoverUrl)) { <meta property="og:image" content="@Navigation.ToAbsoluteUri(CoverUrl)" /> }
+        @if (!string.IsNullOrWhiteSpace(CoverUrl))
+        {
+            <meta property="og:image" content="@Navigation.ToAbsoluteUri(CoverUrl)" />
+            <meta property="og:image:alt" content="@_collection.Title" />
+            <meta name="twitter:image" content="@Navigation.ToAbsoluteUri(CoverUrl)" />
+        }
+        <script type="application/ld+json">@((MarkupString)GetCollectionJsonLd())</script>
+        <script type="application/ld+json">@((MarkupString)GetCollectionBreadcrumbJsonLd())</script>
     </HeadContent>
-    <div class="vitrine-container collection-page">
-        <nav class="collection-breadcrumb" aria-label="مسیر صفحه">
-            <a href="@HomeUrl">صفحه اصلی</a><i class="fa-solid fa-angle-left" aria-hidden="true"></i>
-            <a href="@CollectionsUrl">کالکشن‌ها</a><i class="fa-solid fa-angle-left" aria-hidden="true"></i>
-            <span aria-current="page">@_collection.Title</span>
-        </nav>
+    <div class="boutique-frame collection-page">
+        <VitrineBreadcrumb HomeUrl="@HomeUrl" ParentUrl="@CollectionsUrl" ParentTitle="کالکشن‌ها" Current="@_collection.Title" />
         <VitrineCollectionHero Collection="@_collection" CoverUrl="@CoverUrl" />
         <div class="collection-section-heading collection-page-heading">
             <div><span class="collection-eyebrow">از این مجموعه</span><h2>محصولات کالکشن</h2></div>
@@ -97,6 +105,50 @@ else
     private bool _failed;
     private string? CoverUrl => !string.IsNullOrWhiteSpace(_collection?.CoverImageUrl) ? _collection.CoverImageUrl :
         _products.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.MainImageUrl))?.MainImageUrl;
+
+    private string GetCollectionJsonLd()
+    {
+        var items = _products.Select((p, i) => new Dictionary<string, object?>
+        {
+            ["@type"] = "ListItem",
+            ["position"] = i + 1,
+            ["url"] = Navigation.ToAbsoluteUri(GetProductUrl(p.Barcode)).ToString(),
+            ["name"] = p.Name
+        }).ToArray();
+        var data = new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "CollectionPage",
+            ["name"] = _collection!.Title,
+            ["url"] = Navigation.ToAbsoluteUri(CollectionUrl(_collection.Slug)).ToString(),
+            ["description"] = _collection.Description,
+            ["image"] = string.IsNullOrWhiteSpace(CoverUrl) ? null : Navigation.ToAbsoluteUri(CoverUrl).ToString(),
+            ["mainEntity"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "ItemList",
+                ["itemListElement"] = items
+            }
+        };
+        return System.Text.Json.JsonSerializer.Serialize(data);
+    }
+
+    private string GetCollectionBreadcrumbJsonLd()
+    {
+        var crumbs = new[] { (Name: _storeInfo?.Name ?? "ویترین", Url: HomeUrl), (Name: "کالکشن‌ها", Url: CollectionsUrl), (Name: _collection!.Title, Url: CollectionUrl(_collection.Slug)) };
+        var data = new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "BreadcrumbList",
+            ["itemListElement"] = crumbs.Select((item, i) => new Dictionary<string, object?>
+            {
+                ["@type"] = "ListItem",
+                ["position"] = i + 1,
+                ["name"] = item.Name,
+                ["item"] = Navigation.ToAbsoluteUri(item.Url).ToString()
+            }).ToArray()
+        };
+        return System.Text.Json.JsonSerializer.Serialize(data);
+    }
 
     protected override async Task OnParametersSetAsync()
     {

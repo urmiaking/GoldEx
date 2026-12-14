@@ -59,376 +59,75 @@
     </script>
 </HeadContent>
 
-<vitrine-campaign class="vitrine-campaign" role="region" aria-label="اسلایدر ویترین" aria-roledescription="اسلایدر">
-    <h1 class="visually-hidden">ویترین آنلاین @(_storeInfo?.Name ?? "گالری طلا و جواهر")</h1>
-    <div class="vitrine-campaign-slides" data-campaign-slides aria-live="off">
-        <a href="@CatalogUrl" class="vitrine-campaign-slide" data-campaign-slide>
-            <picture>
-                <source media="(max-width: 767px)" srcset="/assets/vitrine/images/fani-emerald-mobile.webp" />
-                <img src="/assets/vitrine/images/fani-emerald-desktop.webp" alt="" fetchpriority="high" />
-            </picture>
-            <div class="vitrine-campaign-caption">
-                <h2>نیم‌ست زمرد</h2>
-                <span>مشاهده کاتالوگ</span>
+<div class="boutique-home">
+    <section class="boutique-hero boutique-frame" aria-labelledby="boutique-hero-title">
+        <div class="boutique-hero-copy">
+            <span class="boutique-kicker">ویترین آنلاین · @(_storeInfo?.Name ?? "گالری طلا و جواهر")</span>
+            <h1 id="boutique-hero-title">درخشش، به سبک شما</h1>
+            <p>مدل دلخواهتان را پیدا کنید، جزئیات و قیمت روز را ببینید و برای انتخاب نهایی با گالری در ارتباط باشید.</p>
+            <div class="boutique-hero-actions">
+                <a href="@CatalogUrl" class="boutique-button">مشاهده محصولات <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
+                @if (_collections.Count > 0) { <a href="@CollectionsUrl" class="boutique-text-link">مشاهده کالکشن‌ها <i class="fa-solid fa-angle-left" aria-hidden="true"></i></a> }
             </div>
+        </div>
+        <a href="@CatalogUrl" class="boutique-hero-visual" aria-label="مشاهده محصولات گالری">
+            @if (!string.IsNullOrWhiteSpace(HeroImage)) { <img src="@HeroImage" alt="" fetchpriority="high" /> }
+            else { <i class="fa-solid fa-gem" aria-hidden="true"></i> }
+            <span>انتخاب از ویترین <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
         </a>
-        <a href="@CatalogUrl" class="vitrine-campaign-slide vitrine-campaign-slide-end" data-campaign-slide hidden>
-            <picture>
-                <source media="(max-width: 767px)" srcset="/assets/vitrine/images/fani-ring-and-bracelet-mobile-v2.webp" />
-                <img src="/assets/vitrine/images/fani-ring-and-bracelet-desktop-v2.webp" alt="" decoding="async" />
-            </picture>
-            <div class="vitrine-campaign-caption">
-                <h2>انگشتر و دستبند</h2>
-                <span>مشاهده کاتالوگ</span>
-            </div>
-        </a>
-    </div>
-    <div class="vitrine-campaign-controls" data-campaign-controls hidden>
-        <button type="button" class="vitrine-campaign-indicator" data-campaign-indicator aria-label="نمایش نیم‌ست زمرد" aria-current="true"></button>
-        <button type="button" class="vitrine-campaign-indicator" data-campaign-indicator aria-label="نمایش انگشتر و دستبند"></button>
-    </div>
-</vitrine-campaign>
-
-<div class="vitrine-container">
-    <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap vitrine-home-actions">
-        <a href="@CatalogUrl" class="btn-gisu btn-gisu-accent" style="padding: 15px 34px;">
-            <span>مشاهده کاتالوگ محصولات (@_products.Count قطعه)</span>
-            <i class="fa-solid fa-arrow-left"></i>
-        </a>
-        @if (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber))
-        {
-            var waPhone = _storeInfo.WhatsAppNumber.Replace(" ", "").Replace("-", "").TrimStart('+');
-            if (waPhone.StartsWith("09")) waPhone = "98" + waPhone.Substring(1);
-            <a href="@($"https://wa.me/{waPhone}")" target="_blank" class="btn-gisu btn-gisu-outline" style="padding: 15px 26px;">
-                <i class="fa-brands fa-whatsapp" style="color: #25d366;"></i>
-                <span>مشاوره و استعلام در واتساپ</span>
-            </a>
-        }
-    </div>
-
-    <!-- Trust Feature Cards (4 Pillars) -->
-    <div class="vitrine-trust-grid animate-fade-in-up">
-        <div class="vitrine-trust-card">
-            <div class="vitrine-trust-icon">
-                <i class="fa-solid fa-shield-halved"></i>
-            </div>
-            <div>
-                <div class="vitrine-trust-title">تضمین عیار ۷۵۰</div>
-                <div class="vitrine-trust-desc">اصالت کتبی کلیه طلاها و جواهرات</div>
-            </div>
-        </div>
-        <div class="vitrine-trust-card">
-            <div class="vitrine-trust-icon">
-                <i class="fa-solid fa-receipt"></i>
-            </div>
-            <div>
-                <div class="vitrine-trust-title">فاکتور رسمی معتبر</div>
-                <div class="vitrine-trust-desc">صدور فاکتور سیستمی به نام خریدار</div>
-            </div>
-        </div>
-        <div class="vitrine-trust-card">
-            <div class="vitrine-trust-icon">
-                <i class="fa-solid fa-scale-balanced"></i>
-            </div>
-            <div>
-                <div class="vitrine-trust-title">قیمت‌گذاری شفاف</div>
-                <div class="vitrine-trust-desc">محاسبه آنلاین با نرخ زنده مظنه روز</div>
-            </div>
-        </div>
-        <div class="vitrine-trust-card">
-            <div class="vitrine-trust-icon">
-                <i class="fa-solid fa-comments"></i>
-            </div>
-            <div>
-                <div class="vitrine-trust-title">مشاوره و استعلام آنی</div>
-                <div class="vitrine-trust-desc">پاسخگویی سریع در واتساپ و بله</div>
-            </div>
-        </div>
-    </div>
-
+    </section>
     @if (_categories.Count > 0)
     {
-        <section class="vitrine-categories" aria-labelledby="vitrine-categories-title">
-            <div class="vitrine-categories-heading">
-                <h2 id="vitrine-categories-title">دسته‌بندی‌های طلا و جواهر</h2>
-                <a href="@CatalogUrl" class="vitrine-categories-all">
-                    همه دسته‌ها <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                </a>
-            </div>
-
-            <ul class="vitrine-categories-bar" role="list">
-                @foreach (var cat in _categories)
+        <section class="boutique-section boutique-frame" aria-labelledby="vitrine-categories-title">
+            <div class="boutique-section-title"><div><span class="boutique-kicker">پیدا کردن مدل دلخواه</span><h2 id="vitrine-categories-title">بر اساس دسته‌بندی</h2></div><a href="@CatalogUrl">همه محصولات <i class="fa-solid fa-angle-left" aria-hidden="true"></i></a></div>
+            <ul class="boutique-category-grid" role="list">
+                @foreach (var cat in _categories.Where(c => c.ProductCount > 0))
                 {
                     var imageUrl = GetCategoryImageUrl(cat.Id);
-                    <li>
-                        <a href="@GetCategoryCatalogUrl(cat.Id)" class="vitrine-category-tile">
-                            <span class="vitrine-category-photo" aria-hidden="true">
-                                @if (imageUrl is not null)
-                                {
-                                    <img src="@imageUrl" alt="" width="384" height="384" loading="lazy" decoding="async" />
-                                }
-                                else
-                                {
-                                    <i class="fa-solid fa-gem"></i>
-                                }
-                            </span>
-                            <span class="vitrine-category-label">
-                                <span>@cat.Title</span>
-                                <small>@cat.ProductCount کالا</small>
-                            </span>
-                        </a>
-                    </li>
+                    <li><a href="@GetCategoryCatalogUrl(cat.Id)">
+                        <span class="boutique-category-image">@if (imageUrl is not null) { <img src="@imageUrl" alt="" width="384" height="384" loading="lazy" decoding="async" /> } else { <i class="fa-solid fa-gem" aria-hidden="true"></i> }</span>
+                        <strong>@cat.Title</strong><small>@cat.ProductCount مدل</small>
+                    </a></li>
                 }
             </ul>
         </section>
     }
-
+    <section class="boutique-section boutique-frame" aria-labelledby="new-arrivals-title">
+        <div class="boutique-section-title"><div><span class="boutique-kicker">تازه‌های ویترین</span><h2 id="new-arrivals-title">جدیدترین محصولات</h2></div><a href="@CatalogUrl">مشاهده همه <i class="fa-solid fa-angle-left" aria-hidden="true"></i></a></div>
+        @if (_isLoading) { <div class="boutique-shelf" aria-busy="true">@for (var i = 0; i < 4; i++) { <div class="collection-hero-skeleton skeleton-shimmer"></div> }</div> }
+        else if (FilteredHomeProducts.Count == 0) { <div class="collection-empty">محصولات جدید به‌زودی در ویترین قرار می‌گیرند.</div> }
+        else { <div class="boutique-shelf">@foreach (var product in FilteredHomeProducts.Take(4)) { <VitrineEditorialProductCard @key="product.Id" Product="@product" Href="@GetProductUrl(product.Barcode)" /> }</div> }
+    </section>
     @if (_collections.Count > 0)
     {
-        <section id="collections" class="vitrine-showcase-box vitrine-collections" aria-labelledby="collections-heading">
-            <div class="showcase-header d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                <div class="showcase-title-box">
-                    <h2 id="collections-heading" class="showcase-title">کالکشن‌های <span style="color: var(--accent-color);">گالری</span></h2>
-                    <div class="showcase-title-line"></div>
-                </div>
-                <a href="@CollectionsUrl" class="showcase-link-all"><span>مشاهده همه</span><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
-            </div>
-            <div class="vitrine-home-slider collection-home-slider">
-                @foreach (var collection in _collections.Take(3))
-                {
-                    <VitrineCollectionCard @key="collection.Id" Collection="@collection" CoverUrl="@GetCollectionCover(collection)" Href="@CollectionUrl(collection.Slug)" />
-                }
-                <a href="@CollectionsUrl" class="slider-view-all-card" title="مشاهده همه کالکشن‌ها">
-                    <div class="slider-view-all-circle"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></div>
-                    <span class="slider-view-all-text">مشاهده همه</span>
-                </a>
+        <section id="collections" class="boutique-section boutique-frame" aria-labelledby="collections-heading">
+            <div class="boutique-section-title"><div><span class="boutique-kicker">با نگاه گالری</span><h2 id="collections-heading">کالکشن‌ها</h2></div><a href="@CollectionsUrl">همه کالکشن‌ها <i class="fa-solid fa-angle-left" aria-hidden="true"></i></a></div>
+            <div class="boutique-collection-banners">
+                @foreach (var collection in _collections.Take(3)) { <VitrineCollectionHero @key="collection.Id" Collection="@collection" CoverUrl="@GetCollectionCover(collection)" Href="@CollectionUrl(collection.Slug)" /> }
             </div>
         </section>
     }
-
-    <!-- Featured Products Showcase (کالکشن‌های برگزیده) -->
+    <section class="boutique-frame boutique-discover">
+        <div><span class="boutique-kicker">انتخاب هوشمندانه</span><h2>طلا برای سلیقه و بودجه شما</h2><p>مدل‌ها را بر اساس وزن، اجرت ساخت یا قیمت روز مقایسه کنید.</p></div>
+        <div class="boutique-discover-links">
+            <a href="@($"{CatalogUrl}?weight=under_2")"><i class="fa-solid fa-feather" aria-hidden="true"></i><span>طلاهای سبک<small>کمتر از ۲ گرم</small></span><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+            <a href="@($"{CatalogUrl}?sort=wage_asc")"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i><span>کم‌اجرت‌ترین‌ها<small>مقایسه اجرت ساخت</small></span><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+            <a href="@($"{CatalogUrl}?onlyAvailable=true")"><i class="fa-solid fa-check" aria-hidden="true"></i><span>موجود در گالری<small>آماده استعلام</small></span><i class="fa-solid fa-angle-left" aria-hidden="true"></i></a>
+        </div>
+    </section>
     @if (_featuredProducts.Count > 0)
     {
-        <section class="vitrine-showcase-box" style="margin-bottom: 45px;">
-            <div class="showcase-header d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                <div class="showcase-title-box">
-                    <h2 class="showcase-title">
-                        ⭐ پیشنهادات <span style="color: var(--accent-color);">ویژه</span> گالری
-                    </h2>
-                    <div class="showcase-title-line"></div>
-                </div>
-                <a href="@FeaturedCatalogUrl" class="showcase-link-all">
-                    <span>مشاهده همه</span>
-                    <i class="fa-solid fa-angle-left"></i>
-                </a>
-            </div>
-
-            <div class="vitrine-home-slider">
-                @foreach (var product in _featuredProducts)
-                {
-                    <a href="@GetProductUrl(product.Barcode)" class="product-card product-slider-card animate-fade-in-up @(!product.IsAvailable ? "is-sold" : "")">
-                        <div class="product-image">
-                            @if (product.IsPartiallySold)
-                            {
-                                <span class="product-badge badge-partial">بخشی فروخته شده</span>
-                            }
-                            @if (!product.IsAvailable)
-                            {
-                                <span class="product-badge badge-sold">فروخته شد</span>
-                                <span class="product-badge badge-top-left">عیار @(product.Fineness > 0 ? product.Fineness.ToString("G29") : "750")</span>
-                                <span class="product-badge badge-bottom-right">@(product.Weight.ToString("G29")) گرم</span>
-                                @if (product.IsFeatured)
-                            {
-                                <span class="product-badge badge-featured">⭐ ویژه</span>
-                            }
-                            }
-                            else
-                            {
-                                <span class="product-badge badge-top-right">@(product.Weight.ToString("G29")) گرم</span>
-                                <span class="product-badge badge-top-left">عیار @(product.Fineness > 0 ? product.Fineness.ToString("G29") : "750")</span>
-                                @if (product.IsFeatured)
-                                {
-                                    <span class="product-badge badge-featured">⭐ ویژه</span>
-                                }
-                                else if (product.ProductType == ProductType.Jewelry)
-                                {
-                                    <span class="product-badge badge-bottom-left">💎 جواهر</span>
-                                }
-                            }
-
-                            @if (!string.IsNullOrWhiteSpace(product.MainImageUrl))
-                            {
-                                <img src="@product.MainImageUrl" alt="@product.Name" loading="lazy" />
-                            }
-                            else
-                            {
-                                <div class="product-no-image">
-                                    <i class="fa-solid fa-gem"></i>
-                                    <span>بدون تصویر</span>
-                                </div>
-                            }
-                        </div>
-                        <div class="product-info">
-                            <span class="product-category">@(product.CategoryTitle ?? "طلا و جواهر")</span>
-                            <h3 class="product-title" title="@product.Name">@product.Name</h3>
-                            <div class="product-price-container">
-                                <span class="product-price-label">@(product.IsPartiallySold ? "مبلغ بخش باقی‌مانده با مظنه روز:" : "مبلغ با مظنه روز:")</span>
-                                <div class="product-price">
-                                    @if (product.EstimatedPrice > 0) { <bdi>@product.EstimatedPrice.ToString("N0")</bdi> <small style="font-size: 0.75rem; font-weight: normal; color: var(--gray-600);">تومان</small> } else { <span>استعلام قیمت</span> }
-                                </div>
-                            </div>
-                        </div>
-                    </a>
-                }
-
-                <!-- Ending Card -->
-                <a href="@FeaturedCatalogUrl" class="slider-view-all-card animate-fade-in-up" title="مشاهده همه برگزیده‌ها">
-                    <div class="slider-view-all-circle">
-                        <i class="fa-solid fa-arrow-left"></i>
-                    </div>
-                    <span class="slider-view-all-text">مشاهده همه</span>
-                </a>
-            </div>
+        <section class="boutique-section boutique-frame">
+            <div class="boutique-section-title"><div><span class="boutique-kicker">گزیده‌های ویترین</span><h2>منتخب گالری</h2></div><a href="@FeaturedCatalogUrl">مشاهده همه <i class="fa-solid fa-angle-left" aria-hidden="true"></i></a></div>
+            <div class="boutique-shelf">@foreach (var product in _featuredProducts) { <VitrineEditorialProductCard @key="product.Id" Product="@product" Href="@GetProductUrl(product.Barcode)" /> }</div>
         </section>
     }
-
-    <!-- Recent Arrivals Showcase (مشابه دیجی‌کالا) -->
-    <section class="vitrine-showcase-box" style="margin-bottom: 55px;">
-        <div class="showcase-header d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-            <div class="showcase-title-box">
-                <h2 class="showcase-title">
-                    جدیدترین کارهای <span style="color: var(--accent-color);">ویترین</span>
-                </h2>
-                <div class="showcase-title-line"></div>
-            </div>
-
-            <a href="@CatalogUrl" class="showcase-link-all">
-                <span>مشاهده همه</span>
-                <i class="fa-solid fa-angle-left"></i>
-            </a>
-        </div>
-
-        @if (_isLoading)
-        {
-            <div class="text-center py-5">
-                <div class="vitrine-ticker-pulse d-inline-block mb-3" style="width: 28px; height: 28px;"></div>
-                <div style="color: var(--gray-600); font-weight: 700;">در حال بارگذاری زیورآلات ویترین...</div>
-            </div>
-        }
-        else if (FilteredHomeProducts.Count == 0)
-        {
-            <div class="text-center py-5" style="background: var(--white); border-radius: var(--border-radius-sm); border: 1px solid var(--gray-200); padding: 50px 20px; box-shadow: var(--shadow-subtle);">
-                <i class="fa-solid fa-gem mb-3" style="font-size: 3rem; color: var(--accent-color); display: block;"></i>
-                <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--primary-color); margin-bottom: 8px;">ویترین در حال چیدمان است</h3>
-                <p style="color: var(--gray-600); max-width: 420px; margin: 0 auto 20px;">
-                    به زودی جدیدترین کارهای طلا و جواهر در این ویترین قرار خواهند گرفت.
-                </p>
-            </div>
-        }
-        else
-        {
-            <div class="vitrine-home-slider">
-                @foreach (var product in FilteredHomeProducts)
-                {
-                    <a @key="product.Id" href="@GetProductUrl(product.Barcode)" class="product-card product-slider-card animate-fade-in-up @(!product.IsAvailable ? "is-sold" : "")">
-                        <div class="product-image">
-                            @if (product.IsPartiallySold)
-                            {
-                                <span class="product-badge badge-partial">بخشی فروخته شده</span>
-                            }
-                            @if (!product.IsAvailable)
-                            {
-                                <span class="product-badge badge-sold">فروخته شد</span>
-                                <span class="product-badge badge-top-left">عیار @(product.Fineness > 0 ? product.Fineness.ToString("G29") : "750")</span>
-                                <span class="product-badge badge-bottom-right">@(product.Weight.ToString("G29")) گرم</span>
-                                @if (product.IsFeatured)
-                                {
-                                    <span class="product-badge badge-featured">⭐ ویژه</span>
-                                }
-                            }
-                            else
-                            {
-                                <span class="product-badge badge-top-right">@(product.Weight.ToString("G29")) گرم</span>
-                                <span class="product-badge badge-top-left">عیار @(product.Fineness > 0 ? product.Fineness.ToString("G29") : "750")</span>
-                                @if (product.IsFeatured)
-                                {
-                                    <span class="product-badge badge-featured">⭐ ویژه</span>
-                                }
-                                else if (product.ProductType == ProductType.Jewelry)
-                                {
-                                    <span class="product-badge badge-bottom-left">💎 جواهر</span>
-                                }
-                            }
-
-                            @if (!string.IsNullOrWhiteSpace(product.MainImageUrl))
-                            {
-                                <img src="@product.MainImageUrl" alt="@product.Name" loading="lazy" />
-                            }
-                            else
-                            {
-                                <div class="product-no-image">
-                                    <i class="fa-solid fa-gem"></i>
-                                    <span>بدون تصویر</span>
-                                </div>
-                            }
-                        </div>
-                        <div class="product-info">
-                            <span class="product-category">@(product.CategoryTitle ?? "طلا و جواهر")</span>
-                            <h3 class="product-title" title="@product.Name">@product.Name</h3>
-                            <div class="product-price-container">
-                                <span class="product-price-label">@(product.IsPartiallySold ? "مبلغ بخش باقی‌مانده با مظنه روز:" : "مبلغ با مظنه روز:")</span>
-                                <div class="product-price">
-                                    @if (product.EstimatedPrice > 0) { <bdi>@product.EstimatedPrice.ToString("N0")</bdi> <small style="font-size: 0.75rem; font-weight: normal; color: var(--gray-600);">تومان</small> } else { <span>استعلام قیمت</span> }
-                                </div>
-                            </div>
-                        </div>
-                    </a>
-                }
-
-                <!-- Dedicated Digikala-style 'مشاهده همه' (View All) Card -->
-                <a href="@CatalogUrl" class="slider-view-all-card animate-fade-in-up" title="مشاهده همه محصولات کاتالوگ">
-                    <div class="slider-view-all-circle">
-                        <i class="fa-solid fa-arrow-left"></i>
-                    </div>
-                    <span class="slider-view-all-text">مشاهده همه</span>
-                </a>
-            </div>
-        }
-    </section>
-
-    <!-- Consultation & Custom Order Banner -->
-    <section style="background: var(--accent-soft); border: 1px solid var(--accent-color); border-radius: var(--border-radius-sm); padding: 45px 30px; margin-bottom: 60px; text-align: center; box-shadow: var(--shadow-subtle);">
-        <h3 style="font-size: 1.8rem; font-weight: 900; color: var(--primary-color); margin-bottom: 12px;">نیاز به مشاوره یا سفارش طرح خاص دارید؟</h3>
-        <p style="color: var(--gray-600); max-width: 600px; margin: 0 auto 28px; line-height: 1.9;">
-            کارشناسان گالری آماده پاسخگویی به سوالات شما در مورد وزن، اجرت ساخت، عیار و نحوه تحویل حضوری یا ارسال سفارش هستند.
-        </p>
-        <div class="d-flex align-items-center justify-content-center gap-3 flex-wrap">
-            @if (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber))
-            {
-                var wa = _storeInfo.WhatsAppNumber.Replace(" ", "").Replace("-", "").TrimStart('+');
-                if (wa.StartsWith("09")) wa = "98" + wa.Substring(1);
-                <a href="@($"https://wa.me/{wa}")" target="_blank" class="btn-gisu btn-gisu-whatsapp" style="padding: 12px 28px;">
-                    <i class="fa-brands fa-whatsapp"></i>
-                    <span>گفت‌وگو در واتساپ</span>
-                </a>
-            }
-            @if (!string.IsNullOrWhiteSpace(_storeInfo?.BaleUrl))
-            {
-                <a href="@_storeInfo.BaleUrl" target="_blank" class="btn-gisu btn-gisu-bale" style="padding: 12px 28px;">
-                    <i class="fa-solid fa-comment"></i>
-                    <span>پیام در بله</span>
-                </a>
-            }
-            @if (!string.IsNullOrWhiteSpace(_storeInfo?.PhoneNumber))
-            {
-                <a href="@($"tel:{_storeInfo.PhoneNumber}")" class="btn-gisu btn-gisu-outline" style="padding: 12px 24px;">
-                    <i class="fa-solid fa-phone"></i>
-                    <span>تماس با گالری (@_storeInfo.PhoneNumber)</span>
-                </a>
-            }
-        </div>
+    <section class="boutique-frame boutique-story">
+        <div class="boutique-story-copy"><span class="boutique-kicker">از ویترین تا گالری</span><h2>با اطمینان انتخاب کنید</h2><p>وزن، عیار و قیمت تقریبی هر قطعه در ویترین مشخص است. برای استعلام نهایی و هماهنگی مراجعه، مستقیماً با گالری تماس بگیرید.</p><a href="@AboutUrl" class="boutique-button">درباره گالری و تماس <i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a></div>
+        <div class="boutique-promises"><div><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i><span>مشخصات شفاف محصول</span></div><div><i class="fa-solid fa-tag" aria-hidden="true"></i><span>محاسبه با نرخ روز</span></div><div><i class="fa-regular fa-comments" aria-hidden="true"></i><span>ارتباط مستقیم با گالری</span></div></div>
     </section>
 </div>
+
 
 @code {
     [Parameter] public string? StoreSlug { get; set; }
@@ -455,6 +154,12 @@
     private string? GetCollectionCover(VitrineCollectionDto collection) =>
         !string.IsNullOrWhiteSpace(collection.CoverImageUrl) ? collection.CoverImageUrl :
         _products.FirstOrDefault(p => collection.ProductIds.Contains(p.Id) && !string.IsNullOrWhiteSpace(p.MainImageUrl))?.MainImageUrl;
+    private string AboutUrl => StoreContext.IsCustomDomain ? "/about" : $"/{EffectiveStoreSlug}/about";
+    private string? HeroImage => !string.IsNullOrWhiteSpace(_storeInfo?.BackgroundImageUrl)
+        ? _storeInfo.BackgroundImageUrl
+        : EffectiveStoreSlug.Equals("default", StringComparison.OrdinalIgnoreCase)
+            ? "/assets/vitrine/images/fani-emerald-desktop.webp"
+            : _products.FirstOrDefault(p => p.IsAvailable && !string.IsNullOrWhiteSpace(p.MainImageUrl))?.MainImageUrl;
     private bool _isLoading = true;
 
     protected override Task OnParametersSetAsync() =>
@@ -557,7 +262,7 @@
 
         return System.Text.Json.JsonSerializer.Serialize(jsonObject, new System.Text.Json.JsonSerializerOptions
         {
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default
         });
     }
 }
