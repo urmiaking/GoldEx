@@ -155,18 +155,18 @@ else
                     <p class="product-focus-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> وزن اولیه <bdi>@_product.OriginalWeight.ToString("G29")</bdi> گرم بوده است؛ قیمت نمایش‌داده‌شده مربوط به بخش باقی‌مانده است.</p>
                 }
                 <div class="product-inquiry-area">
-                    <div class="detail-mobile-bar product-purchase-panel">
+                    <div class="product-purchase-panel">
                         <div class="product-focus-price" data-product-price>
-                    <span>@(_product.IsPartiallySold ? "قیمت تقریبی بخش باقی‌مانده" : "قیمت تقریبی روز")</span>
-                    @if (_product.EstimatedPrice > 0)
-                    {
-                        <div class="product-focus-price-value"><bdi>@_product.EstimatedPrice.ToString("N0")</bdi><small>تومان</small></div>
-                    }
-                    else
-                    {
-                        <strong class="product-focus-price-value">استعلام قیمت</strong>
-                    }
-                </div>
+                            <span>@(_product.IsPartiallySold ? "قیمت تقریبی بخش باقی‌مانده" : "قیمت تقریبی روز")</span>
+                            @if (_product.EstimatedPrice > 0)
+                            {
+                                <div class="product-focus-price-value"><bdi>@_product.EstimatedPrice.ToString("N0")</bdi><small>تومان</small></div>
+                            }
+                            else
+                            {
+                                <strong class="product-focus-price-value">استعلام قیمت</strong>
+                            }
+                        </div>
                         @PrimaryInquiry
                     </div>
                     @if (!string.IsNullOrWhiteSpace(_storeInfo?.WhatsAppNumber) || !string.IsNullOrWhiteSpace(_storeInfo?.BaleUrl) || !string.IsNullOrWhiteSpace(_storeInfo?.PhoneNumber))

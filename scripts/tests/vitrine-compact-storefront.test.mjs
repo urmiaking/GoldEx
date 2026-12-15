@@ -29,11 +29,11 @@ test('wishlist is scoped by storefront and only filters public catalog results',
   assert.match(catalog, /Guid\.TryParse/);
   assert.match(read(base + 'VitrineLayout.razor'), /data-vitrine-store="@StoreSlug"/);
 });
-test('product detail has responsive breadcrumb, favorite, zoom and sticky mobile actions', () => {
+test('product detail has responsive breadcrumb, favorite, zoom and inline inquiry', () => {
   assert.match(product, /<VitrineBreadcrumb/);
   assert.match(product, /data-vitrine-favorite/);
   assert.match(product, /data-vitrine-image-dialog/);
-  assert.match(product, /detail-mobile-bar/);
+  assert.match(product, /class="product-purchase-panel"/);
   assert.match(read(base + 'VitrineBreadcrumb.razor'), /aria-current="page"/);
 });
 test('new storefront architecture uses responsive discovery sidebar', () => {
@@ -125,7 +125,7 @@ test('product focus page avoids duplicate specs and price while preserving inqui
   assert.match(markup, /product-extra-section/);
   assert.equal((markup.match(/class="product-focus-price-value"/g) || []).length, 2); // mutually exclusive priced/unpriced states
   assert.doesNotMatch(markup, /tag-fineness|موجود در گالری|detail-trust/);
-  assert.match(markup, /detail-mobile-bar product-purchase-panel/);
+  assert.match(markup, /class="product-purchase-panel"/);
   assert.equal((markup.match(/data-product-price/g) || []).length, 1);
   assert.equal((markup.match(/@PrimaryInquiry/g) || []).length, 1);
   assert.match(markup, /_product.RemainingWeight/);
@@ -136,16 +136,20 @@ test('product focus page avoids duplicate specs and price while preserving inqui
 test('product price and inquiry share one themed responsive purchase panel', () => {
   const css = read(assets + 'css/vitrine.css');
   assert.match(product, /product-purchase-panel[\s\S]*?data-product-price[\s\S]*?@PrimaryInquiry/);
-  assert.match(css, /product-purchase-panel\{position:fixed/);
+  assert.doesNotMatch(css, /product-purchase-panel\{[^}]*position:\s*(fixed|sticky)/);
   assert.match(css, /product-purchase-panel\{display:flex;flex-direction:column;gap:17px;background:var\(--primary-color\)/);
   assert.match(css, /product-key-specs\{background:color-mix/);
 });
-test('mobile purchase dock escapes animated stacking contexts and reserves its measured height', () => {
+test('product purchase panel remains in normal document flow directly after key specs', () => {
   const css = read(assets + 'css/vitrine.css');
-  assert.match(js, /root\.append\(panel\)/);
-  assert.match(js, /anchor\.after\(panel\)/);
-  assert.match(js, /panel\.getBoundingClientRect\(\)\.height/);
-  assert.match(js, /new ResizeObserver\(measure\)\.observe\(panel\)/);
-  assert.match(css, /boutique-v2>\.product-purchase-panel\{position:fixed;z-index:1100/);
-  assert.match(css, /padding-bottom:calc\(var\(--product-purchase-height, 88px\) \+ 12px\)/);
+  const markup = product.split('@code {')[0];
+  assert.match(markup, /product-key-specs[\s\S]*?<\/dl>[\s\S]*?class="product-purchase-panel"[\s\S]*?data-product-price[\s\S]*?@PrimaryInquiry/);
+  assert.doesNotMatch(markup, /detail-mobile-bar/);
+  assert.doesNotMatch(js, /initProductPurchaseDock|product-purchase-height/);
+  assert.doesNotMatch(css, /product-purchase-height|product-purchase-panel\{[^}]*position:\s*(fixed|sticky)/);
+});
+test('sold product badges have a distinct red background in both catalog views', () => {
+  const css = read(assets + 'css/vitrine.css');
+  assert.match(card, /!Product.IsAvailable\) \{ <span class="compact-sold">فروخته شد<\/span>/);
+  assert.match(css, /\.compact-product-states \.compact-sold\s*\{background:#b91c1c;color:#fff\}/);
 });
