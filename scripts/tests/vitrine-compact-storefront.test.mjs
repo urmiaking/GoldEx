@@ -153,3 +153,12 @@ test('sold product badges have a distinct red background in both catalog views',
   assert.match(card, /!Product.IsAvailable\) \{ <span class="compact-sold">فروخته شد<\/span>/);
   assert.match(css, /\.compact-product-states \.compact-sold\s*\{background:#b91c1c;color:#fff\}/);
 });
+
+test('storefront CSS and JS use framework content fingerprinted assets, not release notes', () => {
+  const app = read('src/App/Server/GoldEx.Server/Components/App.razor');
+  const code = read('src/App/Server/GoldEx.Server/Components/App.razor.cs');
+  assert.ok(app.includes('href="@Assets["assets/vitrine/css/vitrine.css"]"'));
+  assert.ok(app.includes('src="@Assets["assets/vitrine/js/vitrine.js"]"'));
+  assert.doesNotMatch(app, /vitrine\.(css|js)\?v=/);
+  assert.doesNotMatch(code, /AppVersion|AppReleaseService/);
+});
