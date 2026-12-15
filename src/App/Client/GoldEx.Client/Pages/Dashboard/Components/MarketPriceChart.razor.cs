@@ -10,6 +10,7 @@ public partial class MarketPriceChart
     [Parameter, EditorRequired] public IReadOnlyList<MarketPricePoint> Points { get; set; } = [];
     [Parameter] public bool Intraday { get; set; }
     [Parameter] public bool Candles { get; set; }
+    [Parameter] public bool SessionSpacing { get; set; }
     [Parameter] public string Unit { get; set; } = "";
 
     private readonly string _gradient = $"market-fill-{Guid.NewGuid():N}";
@@ -21,6 +22,8 @@ public partial class MarketPriceChart
     private decimal _candleWidth;
     private string _line = "";
     private string _areaPath = "";
+    private string _rangePath = "";
+    private bool ShowRange => SessionSpacing && !Intraday && !Candles && Points.Count > 1;
     private string? _resolution;
     private ElementReference _plot;
     private IJSObjectReference? _module;
@@ -28,12 +31,13 @@ public partial class MarketPriceChart
 
     protected override void OnParametersSet()
     {
-        _points = Candles && Points.Count > 90 ? AggregateCandles() : Points.ToArray();
-        _resolution = Intraday ? (_points.Length == Points.Count ? "۵ دقیقه‌ای" : "۱۵ دقیقه‌ای")
-            : _points.Length == Points.Count ? null : "هفتگی";
+        var aggregate = Candles && Points.Count > 90;
+        _points = aggregate ? AggregateCandles() : Points.ToArray();
+        _resolution = Intraday ? (aggregate ? "۱۵ دقیقه‌ای" : "۵ دقیقه‌ای")
+            : aggregate ? "هفتگی" : "روزانه";
 
-        var low = Candles ? _points.Min(p => p.Low) : _points.Min(p => p.Close);
-        var high = Candles ? _points.Max(p => p.High) : _points.Max(p => p.Close);
+        var low = Candles || ShowRange ? _points.Min(p => p.Low) : _points.Min(p => p.Close);
+        var high = Candles || ShowRange ? _points.Max(p => p.High) : _points.Max(p => p.Close);
         var padding = high == low ? Math.Max(Math.Abs(low) / 100, .02m) : (high - low) * .11m;
         var step = AxisStep(Math.Max((high - low + 2 * padding) / 4, .001m));
         _minimum = Math.Floor((low - padding) / step) * step;
@@ -44,8 +48,9 @@ public partial class MarketPriceChart
             .Select(i => _maximum - i * step).ToArray();
         _line = string.Join(' ', _points.Select(p => $"{F(X(p))},{F(Y(p.Close))}"));
         _areaPath = $"M {_line} L {F(X(_points[^1]))},220 L {F(X(_points[0]))},220 Z";
+        _rangePath = $"M {string.Join(' ', _points.Select(p => $"{F(X(p))},{F(Y(p.High))}"))} L {string.Join(' ', _points.Reverse().Select(p => $"{F(X(p))},{F(Y(p.Low))}"))} Z";
         _candleWidth = _points.Length == 1 ? 12 : Math.Clamp(
-            _points.Zip(_points.Skip(1), (a, b) => X(b) - X(a)).Min() * .64m, 2, 14);
+            _points.Zip(_points.Skip(1), (a, b) => X(b) - X(a)).Min() * .64m, 2, SessionSpacing ? 28 : 14);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -80,8 +85,15 @@ public partial class MarketPriceChart
             group.Min(p => p.Low), group.Last().Close))
         .ToArray();
 
-    private decimal X(MarketPricePoint point) => _points.Length == 1 ? 400
-        : 10 + 780m * (point.At - _points[0].At).Ticks / (_points[^1].At - _points[0].At).Ticks;
+    private decimal X(MarketPricePoint point)
+    {
+        if (_points.Length == 1)
+            return 400;
+        // Weekly/monthly x-axis represents observed trading sessions, not missing calendar dates.
+        if (SessionSpacing)
+            return 20 + 760m * Array.IndexOf(_points, point) / (_points.Length - 1);
+        return 10 + 780m * (point.At - _points[0].At).Ticks / (_points[^1].At - _points[0].At).Ticks;
+    }
 
     private decimal Y(decimal price) => 220 * (_maximum - price) / (_maximum - _minimum);
 

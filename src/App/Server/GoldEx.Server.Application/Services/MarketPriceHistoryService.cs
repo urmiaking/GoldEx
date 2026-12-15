@@ -46,17 +46,11 @@ internal sealed class MarketPriceHistoryService(
             return new(price.Title, unit, null, false, marketDate, []);
 
         var intraday = period == MarketPricePeriod.Today;
-        var from = period switch
-        {
-            MarketPricePeriod.Today => today.AddDays(-14),
-            MarketPricePeriod.Week => today.AddDays(-6),
-            MarketPricePeriod.Month => today.AddDays(-29),
-            MarketPricePeriod.Year => today.AddYears(-1).AddDays(1),
-            _ => throw new ArgumentOutOfRangeException(nameof(period))
-        };
+        var from = GetWindowStart(today, period);
 
         var unavailable = await RefreshAsync(price.PriceCatalog, symbol, intraday, marketDate, cancellationToken);
         var points = await history.GetAsync(price.PriceCatalog, intraday, from, today.AddDays(1), cancellationToken);
+        points = SelectPoints(points, period);
         if (useTomans)
         {
             points = points.ConvertAll(p => p with
@@ -67,6 +61,24 @@ internal sealed class MarketPriceHistoryService(
 
         return new(price.Title, unit, TgjuMarketHistorySource.HistoryUrl(symbol), unavailable, marketDate, points);
     }
+
+    // Week and month represent trading sessions, not calendar days. Read enough of the
+    // existing daily archive to include holidays without synthesizing missing candles.
+    internal static DateTime GetWindowStart(DateTime today, MarketPricePeriod period) => period switch
+    {
+        MarketPricePeriod.Today => today.AddDays(-14),
+        MarketPricePeriod.Week or MarketPricePeriod.Month => today.AddYears(-2),
+        MarketPricePeriod.Year => today.AddYears(-1).AddDays(1),
+        _ => throw new ArgumentOutOfRangeException(nameof(period))
+    };
+
+    internal static List<MarketPricePoint> SelectPoints(List<MarketPricePoint> ordered, MarketPricePeriod period) =>
+        period switch
+        {
+            MarketPricePeriod.Week => ordered.TakeLast(7).ToList(),
+            MarketPricePeriod.Month => ordered.TakeLast(30).ToList(),
+            _ => ordered
+        };
 
     private async Task<bool> RefreshAsync(PriceCatalog catalog, string symbol, bool intraday, DateOnly marketDate,
         CancellationToken cancellationToken)

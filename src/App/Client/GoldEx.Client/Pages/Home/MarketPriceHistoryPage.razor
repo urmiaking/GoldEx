@@ -58,9 +58,21 @@
                     : "تاریخچهٔ امروز در دسترس نیست. آخرین جلسهٔ معاملاتی نمایش داده می‌شود.")
             </p>
         }
+        @if (_displayedPeriod is MarketPricePeriod.Week or MarketPricePeriod.Month)
+        {
+            <p class="history-notice mud-typography mud-typography-caption">
+                @DashboardDisplay.Digits(points.Count.ToString()) جلسهٔ معاملاتی ·
+                @DashboardDisplay.Date(DateOnly.FromDateTime(points[0].At)) تا @DashboardDisplay.Date(date)
+                @if (!_candles && points.Count > 1)
+                {
+                    <span> · خط: قیمت پایانی، ناحیه: کمینه تا بیشینهٔ روزانه</span>
+                }
+            </p>
+        }
         <div class="history-chart-stage" aria-busy="@_loading.ToString().ToLowerInvariant()">
             <div @key="(_data, _candles)" class="history-chart-frame @(_loading ? "is-updating" : "")" inert="@_loading">
                 <MarketPriceChart Points="points" Intraday="@(_displayedPeriod == MarketPricePeriod.Today)"
+                                  SessionSpacing="@(_displayedPeriod is MarketPricePeriod.Week or MarketPricePeriod.Month)"
                                   Unit="@_data.Unit" Candles="@(_candles && points.Count > 1)" />
             </div>
             @if (_loading)

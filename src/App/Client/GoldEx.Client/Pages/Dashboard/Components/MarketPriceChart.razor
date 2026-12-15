@@ -40,11 +40,26 @@
                 }
                 else if (_points.Length > 1)
                 {
-                    <path d="@_areaPath" fill="@($"url(#{_gradient})")" />
+                    @if (ShowRange)
+                    {
+                        <path class="price-range-band" d="@_rangePath" />
+                    }
+                    else
+                    {
+                        <path d="@_areaPath" fill="@($"url(#{_gradient})")" />
+                    }
                     <polyline class="price-series" points="@_line" />
                 }
 
             </svg>
+            @if (!Candles && SessionSpacing && _points.Length is > 1 and <= 10)
+            {
+                @foreach (var point in _points)
+                {
+                    <span class="price-chart-dot price-session-dot" aria-hidden="true"
+                          style="@($"left:{F(X(point) / 8)}%;top:{F(Y(point.Close) / 2.2m)}%")"></span>
+                }
+            }
             @if (_points.Length == 1)
             {
                 <span class="price-chart-dot" aria-hidden="true"
@@ -61,7 +76,7 @@
                             <span>@resolution</span>
                         }
                     </div>
-                    @if (Candles)
+                    @if (Candles || ShowRange)
                     {
                         <dl class="tooltip-ohlc">
                             <div><dt>بازگشایی</dt><dd><bdi data-point-open></bdi></dd></div>
@@ -83,7 +98,7 @@
             <span>@AxisLabel(_points[0].At)</span>
             @if (_points.Length > 2)
             {
-                <span>@AxisLabel(_points[0].At.AddTicks((_points[^1].At - _points[0].At).Ticks / 2))</span>
+                <span>@AxisLabel(SessionSpacing ? _points[_points.Length / 2].At : _points[0].At.AddTicks((_points[^1].At - _points[0].At).Ticks / 2))</span>
             }
             @if (_points.Length > 1)
             {

@@ -47,6 +47,8 @@
 .price-grid-line { stroke: var(--mud-palette-lines-default); }
 .price-grid-line, .price-series, .candle-wick, .candle-body { vector-effect: non-scaling-stroke; }
 .price-series { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.price-range-band { fill: currentColor; fill-opacity: .12; stroke: none; }
+.price-session-dot { width: 6px; height: 6px; border-width: 1px; box-shadow: none; }
 .candle-up { color: var(--mud-palette-success); }
 .candle-down { color: var(--mud-palette-error); }
 .candle-wick, .candle-body { stroke: currentColor; }
