@@ -44,7 +44,7 @@
         <link rel="stylesheet" href="@Assets["css/lib/bootstrap/dist/css/bootstrap.min.css"]" />
         <meta name="theme-color" content="@GetVitrineThemeColorMeta()" />
         <link rel="stylesheet" href="/assets/fontawesome/css/all.min.css?v=6.5.1" />
-        <link rel="stylesheet" href="/assets/vitrine/css/vitrine.css?v=@AppVersion" />
+        <link rel="stylesheet" href="@Assets["assets/vitrine/css/vitrine.css"]" />
         @if (!string.IsNullOrWhiteSpace(VitrinePrimaryColor) || !string.IsNullOrWhiteSpace(VitrineAccentColor) || !string.IsNullOrWhiteSpace(VitrineBackgroundColor) || !string.IsNullOrWhiteSpace(VitrineSurfaceColor))
         {
             <style>
@@ -110,7 +110,7 @@
 
     @if (IsVitrineRoute())
     {
-        <script src="/assets/vitrine/js/vitrine.js?v=@AppVersion"></script>
+        <script src="@Assets["assets/vitrine/js/vitrine.js"]"></script>
         @if (StoreContext.IsCustomDomain)
         {
             <script>
