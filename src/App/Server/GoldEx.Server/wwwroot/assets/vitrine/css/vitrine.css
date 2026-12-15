@@ -3620,7 +3620,7 @@ body.vitrine-filter-drawer-open .vitrine-page-content,
 .vitrine-root .compact-product-specs .compact-weight {background:var(--primary-color);color:var(--white);border-color:var(--primary-color)}
 .vitrine-root .compact-product-states {position:absolute;inset-block-end:7px;inset-inline-start:7px;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 14px)}
 .vitrine-root .compact-product-states span {background:#fff5da;color:#714c15;border-radius:4px;padding:2px 5px;font-size:.68rem}
-.vitrine-root .compact-product-states .compact-sold {background:#f1eeeb;color:#583c38}
+.vitrine-root .compact-product-states .compact-sold {background:#b91c1c;color:#fff}
 .vitrine-root .vitrine-favorite-button {position:absolute;inset-block-start:5px;inset-inline-end:5px;z-index:3;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.95);color:#52635a;display:grid;place-items:center;font-size:1.1rem;cursor:pointer;transition:color .18s,transform .18s}
 .vitrine-root .vitrine-favorite-button[aria-pressed=true] {color:#bf364e}
 .vitrine-root .vitrine-favorite-button:active {transform:scale(.88)}
@@ -4314,7 +4314,6 @@ body:has(.boutique-popup[open]){overflow:hidden}
 .vitrine-root.boutique-v2 .product-description-text{white-space:pre-line;overflow-wrap:anywhere}
 .vitrine-root.boutique-v2 .product-collection-links{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 0;font-size:.76rem;color:var(--boutique-muted)}
 .vitrine-root.boutique-v2 .product-collection-links a{color:var(--primary-color);text-decoration:none;border-bottom:1px solid var(--boutique-rule)}
-.vitrine-root.boutique-v2 .product-focus-mobile-action{display:none}
 @media(max-width:991px){
  .vitrine-root.boutique-v2 .product-focus-layout{gap:16px}
  .vitrine-root.boutique-v2 .product-focus-gallery{top:auto}
@@ -4326,9 +4325,6 @@ body:has(.boutique-popup[open]){overflow:hidden}
  .vitrine-root.boutique-v2 .product-focus-price-value{font-size:1.45rem;gap:4px}
  .vitrine-root.boutique-v2 .product-key-specs>div{padding:9px 5px}
  .vitrine-root.boutique-v2 .product-key-specs dd{font-size:.88rem}
- .vitrine-root.boutique-v2 .product-desktop-inquiry{display:none}
- .vitrine-root.boutique-v2 .product-focus-mobile-action{display:block;padding:8px 14px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 14px #0001}
- .vitrine-root.boutique-v2 .product-focus-mobile-action .product-primary-inquiry{min-height:46px}
 }
 @media(prefers-reduced-motion:reduce){.vitrine-root.boutique-v2 .product-extra-section summary i{transition:none}}
 .vitrine-root.boutique-v2 .product-photo-counter{direction:ltr;unicode-bidi:isolate}
@@ -4361,34 +4357,18 @@ body:has(.boutique-popup[open]){overflow:hidden}
 .vitrine-root.boutique-v2 .product-secondary-inquiries a{color:var(--primary-color)}
 @media(min-width:992px){
  .vitrine-root.boutique-v2 .product-focus-info{gap:20px;padding-top:5px}
- .vitrine-root.boutique-v2 .product-purchase-panel{position:static;inset:auto}
 }
 @media(max-width:991px){
  .vitrine-root.boutique-v2 .product-focus-title{padding-inline-start:9px}
  .vitrine-root.boutique-v2 .product-key-specs>div{padding:10px 5px}
  .vitrine-root.boutique-v2 .product-key-specs>div>i{font-size:.87rem;margin-bottom:4px}
  .vitrine-root.boutique-v2 .product-key-specs dd{font-size:.91rem}
- .vitrine-root.boutique-v2 .product-purchase-panel{position:fixed;inset-inline:0;bottom:0;z-index:1030;display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.72fr);align-items:center;gap:10px;padding:11px 14px calc(11px + env(safe-area-inset-bottom));border:0;border-radius:0;box-shadow:0 -4px 18px #0002}
- .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0}
- .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price>span{font-size:.68rem;line-height:1.5}
- .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price-value{font-size:clamp(1.02rem,4.6vw,1.43rem);gap:4px;line-height:1.35;white-space:nowrap}
- .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price-value small{font-size:.67rem}
- .vitrine-root.boutique-v2 .product-purchase-panel .product-primary-inquiry{min-height:46px;padding:7px 8px;gap:5px;font-size:.79rem}
- .vitrine-root.boutique-v2 .product-purchase-panel .product-primary-inquiry i:last-child:not(:first-child){display:none}
+ .vitrine-root.boutique-v2 .product-purchase-panel{padding:14px 15px;gap:12px}
+ .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price{flex-direction:row;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;min-width:0}
+ .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price>span{font-size:.76rem;line-height:1.6}
+ .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price-value{font-size:clamp(1.28rem,5vw,1.65rem);gap:4px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+ .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price-value small{font-size:.72rem}
+ .vitrine-root.boutique-v2 .product-purchase-panel .product-primary-inquiry{min-height:46px;padding:8px 12px;font-size:.85rem}
  .vitrine-root.boutique-v2 .product-secondary-inquiries a{min-height:34px}
  .vitrine-root.boutique-v2 .compact-detail{padding-bottom:24px!important}
-}
-@media(max-width:340px){
- .vitrine-root.boutique-v2 .product-purchase-panel{padding-inline:9px;gap:6px;grid-template-columns:minmax(0,1fr) minmax(100px,.7fr)}
- .vitrine-root.boutique-v2 .product-purchase-panel .product-primary-inquiry{font-size:.72rem}
-}
-/* Keep the mobile purchase bar above animated page content and reserve its real height. */
-@media(max-width:991px){
- .vitrine-root.boutique-v2:has(.product-purchase-panel){padding-bottom:calc(var(--product-purchase-height, 88px) + 12px)}
- .vitrine-root.boutique-v2>.product-purchase-panel{position:fixed;z-index:1100;inset-inline:0;bottom:0;isolation:isolate}
- .vitrine-root.boutique-v2 .boutique-related{position:relative;isolation:isolate;z-index:0}
- .vitrine-root.boutique-v2 .product-focus-layout{animation-fill-mode:none}
- .vitrine-root.boutique-v2 .product-purchase-panel .product-focus-price-value{white-space:normal;overflow-wrap:anywhere}
- .vitrine-root.boutique-v2:has(.product-purchase-panel) .boutique-footer{padding-bottom:24px}
- html:has(.vitrine-root.boutique-v2 .product-purchase-panel){scroll-padding-bottom:calc(var(--product-purchase-height, 88px) + 12px)}
 }

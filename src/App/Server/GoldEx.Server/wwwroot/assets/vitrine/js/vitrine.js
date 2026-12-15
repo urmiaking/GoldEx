@@ -1183,34 +1183,3 @@ document.addEventListener('click', event => {
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)*1.4) step(dx > 0 ? 1 : -1);
   }, {passive:true});
 })();
-/* Fixed controls must not be descendants of animated/stacking-context page sections. */
-(function initProductPurchaseDock() {
-  const root = document.querySelector('.vitrine-root.boutique-v2');
-  const panel = root?.querySelector('.product-purchase-panel');
-  if (!panel) return;
-  const anchor = document.createComment('desktop purchase panel location');
-  panel.before(anchor);
-  const mobile = matchMedia('(max-width: 991px)');
-  function measure() {
-    if (!mobile.matches) return;
-    const height = Math.ceil(panel.getBoundingClientRect().height);
-    if (height > 0) {
-      root.style.setProperty('--product-purchase-height', height + 'px');
-      document.documentElement.style.setProperty('--product-purchase-height', height + 'px');
-    }
-  }
-  function sync() {
-    if (mobile.matches) {
-      if (panel.parentElement !== root) root.append(panel);
-      measure();
-    } else {
-      anchor.after(panel);
-      root.style.removeProperty('--product-purchase-height');
-      document.documentElement.style.removeProperty('--product-purchase-height');
-    }
-  }
-  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(panel);
-  mobile.addEventListener('change', sync);
-  window.addEventListener('resize', measure, {passive:true});
-  sync();
-})();
