@@ -1365,3 +1365,6 @@ Public product detail keeps one visible price, one availability indicator, and a
 
 ## Vitrine asset cache invalidation
 Public storefront CSS and JavaScript must use the ASP.NET Core static asset collection (Assets with the logical paths assets/vitrine/css/vitrine.css and assets/vitrine/js/vitrine.js) with MapStaticAssets, not release-note versions or fixed query strings. CDN/browser caches can retain previous CSS even when a Docker deployment succeeds. Verify the rendered fingerprinted URLs and HTTP responses in local and production storefront HTML; keep release notes independent of asset changes.
+
+## Public storefront category image mapping
+Homepage category backgrounds use normalized Persian category titles rather than database GUIDs, because categories differ by store. Bangles and anklets use shared bangles.webp and anklets.webp inside wwwroot/assets/vitrine/images/categories. For other categories, preserve the storefront per-product fallback. Source images are supplied by the owner; do not alter product/category rows or tenant data.

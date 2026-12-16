@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
 const base = 'src/App/Client/GoldEx.Client/Pages/Vitrine/';
 const assets = 'src/App/Server/GoldEx.Server/wwwroot/assets/vitrine/';
@@ -161,4 +161,15 @@ test('storefront CSS and JS use framework content fingerprinted assets, not rele
   assert.ok(app.includes('src="@Assets["assets/vitrine/js/vitrine.js"]"'));
   assert.doesNotMatch(app, /vitrine\.(css|js)\?v=/);
   assert.doesNotMatch(code, /AppVersion|AppReleaseService/);
+});
+
+test('homepage categories use stable names for backgrounds across stores', () => {
+  const home = read(base + 'VitrineHome.razor');
+  assert.match(home, /GetCategoryImageUrl\(cat\)/);
+  assert.match(home, /\["النگو"\] = "bangles"/);
+  assert.match(home, /\["پابند"\] = "anklets"/);
+  assert.doesNotMatch(home, /Dictionary<Guid, string> CategoryPhotos/);
+  for (const path of ['bangles.webp', 'anklets.webp']) {
+    assert.ok(statSync(new URL('../../' + assets + 'images/categories/' + path, import.meta.url)).size > 10000);
+  }
 });
