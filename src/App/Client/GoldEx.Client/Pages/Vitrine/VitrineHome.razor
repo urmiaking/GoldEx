@@ -83,7 +83,7 @@
             <ul class="boutique-category-grid" role="list">
                 @foreach (var cat in _categories.Where(c => c.ProductCount > 0))
                 {
-                    var imageUrl = GetCategoryImageUrl(cat.Id);
+                    var imageUrl = GetCategoryImageUrl(cat);
                     <li><a href="@GetCategoryCatalogUrl(cat.Id)">
                         <span class="boutique-category-image">@if (imageUrl is not null) { <img src="@imageUrl" alt="" width="384" height="384" loading="lazy" decoding="async" /> } else { <i class="fa-solid fa-gem" aria-hidden="true"></i> }</span>
                         <strong>@cat.Title</strong><small>@cat.ProductCount مدل</small>
@@ -203,32 +203,36 @@
         .Take(8)
         .ToList();
 
-    private static readonly Dictionary<Guid, string> CategoryPhotos = new()
+    private static readonly Dictionary<string, string> CategoryPhotos = new(StringComparer.Ordinal)
     {
-        [new("7d8ad43c-8940-4dde-bf96-72ccd705bb3f")] = "other",
-        [new("25efe4b9-ba00-402e-aba0-76c64f827bb6")] = "rings",
-        [new("96004f7d-30ce-491e-90ed-933846b99c3c")] = "pendants",
-        [new("c3e2b59c-1d84-45c8-9240-667c0d517cf8")] = "chains",
-        [new("f1d17b93-b9e4-4fdc-80f6-ddec3721e5d9")] = "necklaces",
-        [new("c4ee3bb8-982e-4c98-9614-e76d95b696c7")] = "demi-sets",
-        [new("ada7e59f-0e27-40fa-949e-2c48d5817486")] = "sets",
-        [new("9c34770c-df61-46c4-8e5a-6bb12a2abffa")] = "bracelets",
-        [new("66875d6d-98cc-4c23-91ec-167cd3902e01")] = "earrings",
-        [new("01a16ec9-c2a0-76f1-a93b-bb86c810088f")] = "long-necklaces"
+        ["سایر"] = "other",
+        ["انگشتر"] = "rings",
+        ["آویز و مدال"] = "pendants",
+        ["زنجیر"] = "chains",
+        ["گردنبند"] = "necklaces",
+        ["نیم ست"] = "demi-sets",
+        ["نیم‌ست"] = "demi-sets",
+        ["سرویس"] = "sets",
+        ["سرویس کامل"] = "sets",
+        ["دستبند"] = "bracelets",
+        ["النگو"] = "bangles",
+        ["پابند"] = "anklets",
+        ["گوشواره"] = "earrings",
+        ["رولباسی"] = "long-necklaces"
     };
 
-    private string? GetCategoryImageUrl(Guid categoryId)
+    private string? GetCategoryImageUrl(VitrineCategoryDto category)
     {
-        if (CategoryPhotos.TryGetValue(categoryId, out var photo))
+        var title = category.Title.Trim().Replace('ي', 'ی').Replace('ك', 'ک');
+        if (CategoryPhotos.TryGetValue(title, out var photo))
             return $"/assets/vitrine/images/categories/{photo}.webp";
 
         return _products
-            .Where(product => product.CategoryId == categoryId && !string.IsNullOrWhiteSpace(product.MainImageUrl))
+            .Where(product => product.CategoryId == category.Id && !string.IsNullOrWhiteSpace(product.MainImageUrl))
             .OrderByDescending(product => product.IsAvailable)
             .FirstOrDefault()?.MainImageUrl;
     }
-
-    private string GetStoreJsonLd(string canonicalUrl, string? logoUrl, string storeName, string pageDesc)
+ private string GetStoreJsonLd(string canonicalUrl, string? logoUrl, string storeName, string pageDesc)
     {
         var sameAsList = new List<string>();
         if (!string.IsNullOrWhiteSpace(_storeInfo?.InstagramUrl)) sameAsList.Add(_storeInfo.InstagramUrl);
