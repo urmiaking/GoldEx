@@ -14,6 +14,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="SkiaSharp" Version="3.119.4" />
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.4" />
 		<ProjectReference Include="..\..\Client\GoldEx.Client\GoldEx.Client.csproj" />
 		<ProjectReference Include="..\GoldEx.Server.Application\GoldEx.Server.Application.csproj" />
 		<PackageReference Include="AspNetCore.DataProtection.SqlServer" Version="1.0.2" />
@@ -58,6 +60,12 @@
 	  <Folder Include="shared\posts\" />
 	  <Folder Include="uploads\check-payments\" />
 	  <Folder Include="uploads\icons\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+			<_Parameter1>GoldEx.Tests.Server</_Parameter1>
+		</AssemblyAttribute>
 	</ItemGroup>
 
 	<ItemGroup>

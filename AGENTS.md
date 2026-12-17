@@ -1368,3 +1368,8 @@ Public storefront CSS and JavaScript must use the ASP.NET Core static asset coll
 
 ## Public storefront category image mapping
 Homepage category backgrounds use normalized Persian category titles rather than database GUIDs, because categories differ by store. Bangles and anklets use shared bangles.webp and anklets.webp inside wwwroot/assets/vitrine/images/categories. For other categories, preserve the storefront per-product fallback. Source images are supplied by the owner; do not alter product/category rows or tenant data.
+
+## Vitrine store background images
+
+- Public vitrine store backgrounds use `/api/vitrine/media/stores/{id}/background/{extension}` for standard local uploads. The server produces an orientation-correct, white-backed JPEG up to 1600 pixels on its longest side and caches it using the source file's timestamp and length. Original uploads remain unchanged. Nonstandard URLs and unsupported images retain the original URL.
+- The public example at fanijewellery.ir served a 4000 × 2252 JPEG of about 2.7 MB. Mobile decoding was a suspected cause of the reported iPhone issue. Verify on a physical iPhone after deployment.

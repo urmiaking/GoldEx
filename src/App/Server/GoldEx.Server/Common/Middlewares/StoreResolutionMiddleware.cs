@@ -213,7 +213,8 @@ public class StoreResolutionMiddleware(RequestDelegate next)
         // Normalizing path
         path = path.TrimEnd('/');
 
-        if (path.Equals("/NoStore", StringComparison.OrdinalIgnoreCase) ||
+        if (path.StartsWith("/api/vitrine/media/stores/", StringComparison.OrdinalIgnoreCase) ||
+            path.Equals("/NoStore", StringComparison.OrdinalIgnoreCase) ||
             path.Equals("/api/Account/Logout", StringComparison.OrdinalIgnoreCase) ||
             new PathString(path).StartsWithSegments(ClientRoutes.Invoices.SharedPrintPrefix))
         {

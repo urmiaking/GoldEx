@@ -69,7 +69,7 @@ internal partial class VitrineService(
                 Name: store.Name,
                 Slug: store.Slug,
                 LogoUrl: store.LogoUrl,
-                BackgroundImageUrl: store.BackgroundImageUrl,
+                BackgroundImageUrl: GetVitrineBackgroundUrl(store.Id.Value, store.BackgroundImageUrl),
                 Address: setting?.Address,
                 PhoneNumber: setting?.PhoneNumber,
                 InstagramUrl: setting?.InstagramUrl,
@@ -85,6 +85,21 @@ internal partial class VitrineService(
         {
             Semaphore.Release();
         }
+    }
+
+    private static string? GetVitrineBackgroundUrl(Guid storeId, string? originalUrl)
+    {
+        if (string.IsNullOrWhiteSpace(originalUrl))
+            return originalUrl;
+
+        var prefix = $"/uploads/stores/{storeId}/background.";
+        if (!originalUrl.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return originalUrl;
+
+        var extension = originalUrl[prefix.Length..];
+        return extension.ToLowerInvariant() is "jpg" or "jpeg" or "png" or "webp"
+            ? $"/api/vitrine/media/stores/{storeId}/background/{extension}"
+            : originalUrl;
     }
 
     public async Task<IReadOnlyList<VitrineCategoryDto>> GetCategoriesAsync(string storeSlug, CancellationToken cancellationToken = default)
