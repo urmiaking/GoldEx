@@ -1,4 +1,4 @@
-﻿using GoldEx.Sdk.Server.Domain.Entities.Identity;
+using GoldEx.Sdk.Server.Domain.Entities.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace GoldEx.Sdk.Server.Infrastructure.Extensions.Configurations;
@@ -107,10 +107,9 @@ internal static class ModelBuilderExtensions
                 .HasForeignKey(ut => ut.UserId)
                 .IsRequired();
 
-            b.OwnsOne(x => x.Data, b =>
-            {
-                b.ToJson();
-            });
+            // Use Identity 11's complex JSON mapping on the existing SQL Server
+            // column. SQL Server 2022 supports JSON text but not the native json type.
+            b.ComplexProperty(x => x.Data).ToJson("Data").HasColumnType("nvarchar(max)");
         });
     }
 }

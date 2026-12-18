@@ -10,7 +10,7 @@
             <div class="d-flex flex-wrap justify-center align-center gap-md-3 mb-1">
                 @if (!PriceUnit.IsGoldBased)
                 {
-                    <MudNumericField Adornment="Adornment.End"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                                      AdornmentText="@PriceUnit.Title"
                                      @bind-Value="Model.GramPrice"
                                      dir="ltr"

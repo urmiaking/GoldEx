@@ -11,7 +11,7 @@
                 <h2 id="mini-used-title">طلای کهنهٔ دریافتی</h2>
             </header>
             <div class="mini-fields">
-                <MudNumericField T="decimal?"
+                <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                     @bind-Value="_model.UsedGramPriceInput"
                     Label="نرخ طلای ۱۸ عیار"
                     Format="#,##0.##"
@@ -64,7 +64,7 @@
                 <h2 id="mini-new-title">طلای نو فروخته‌شده</h2>
             </header>
             <div class="mini-fields">
-                <MudNumericField T="decimal?"
+                <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                     @bind-Value="_model.NewGramPriceInput"
                     Label="نرخ طلای ۱۸ عیار"
                     Format="#,##0.##"

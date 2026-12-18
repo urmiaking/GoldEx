@@ -189,3 +189,9 @@ For any questions or inquiries, please contact:
 **Masoud Khodadadi**  
 Email: masoud.xpress@gmail.com  
 GitHub: [urmiaking](https://github.com/urmiaking)
+
+## Development runtime
+
+GoldEx and GoldEx Mini use .NET 11. Use the current stable .NET 11 SDK (11.0.101 or later patch in the same feature band). Both deployment images pin the Microsoft SDK 11.0.101 and ASP.NET Runtime 11.0.1 on Ubuntu 26.04 (Resolute). Use the repository-relative solution for the supported application, library and test build.
+
+See docs/ai/DOTNET11_UPGRADE.md for dependencies, numeric-input behavior, and verification.

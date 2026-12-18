@@ -1,4 +1,5 @@
-﻿using GoldEx.Sdk.Common.DependencyInjections;
+using MailKit;
+using GoldEx.Sdk.Common.DependencyInjections;
 using GoldEx.Sdk.Server.Domain.Entities.Identity;
 using GoldEx.Shared.Settings;
 using MailKit.Net.Smtp;

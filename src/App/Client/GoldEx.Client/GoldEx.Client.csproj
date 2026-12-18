@@ -1,7 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
@@ -40,7 +40,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="TinyMCE.Blazor" Version="2.2.1" />
+		<PackageReference Include="TinyMCE.Blazor" Version="2.2.2" />
 		<PackageReference Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
 	</ItemGroup>
 

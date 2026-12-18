@@ -14,7 +14,7 @@
     @* Form Fields *@
     <MudGrid Spacing="3" Class="mt-0 melting-complete-grid">
         <MudItem xs="12" sm="6" md="3">
-            <MudNumericField Adornment="Adornment.End"
+            <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                              AdornmentText="@Model.PriceUnit?.Title"
                              For="() => Model.GramPrice"
                              dir="ltr"

@@ -10,7 +10,7 @@
             <button type="button" class="mini-action mini-section-action" @onclick="AddPurchaseItem"><ShellIcon Name="plus" /><span>افزودن خرید</span></button>
         </header>
         <div class="mini-fields">
-            <MudNumericField T="decimal?"
+            <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                 @bind-Value="_model.LiveGramPriceInput"
                 Label="نرخ روز طلای ۱۸ عیار"
                 Format="#,##0.##"
@@ -59,7 +59,7 @@
                             Adornment="Adornment.End"
                             AdornmentText="گرم"
                             dir="ltr" />
-                        <MudNumericField T="decimal?"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                             @bind-Value="item.BuyGramPriceInput"
                             Label="قیمت هر گرم"
                             Format="#,##0.##"

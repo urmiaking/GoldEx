@@ -54,6 +54,18 @@ public sealed class StoreBackupSnapshotSqlTester
     }
 
     [Test]
+    public void Package_AcceptsImmediatelyPreviousPhysicalSchemaOnly()
+    {
+        var storeId = Guid.NewGuid();
+        var tables = StoreBackupCatalog.Tables.Keys.ToDictionary(k => k, _ => JsonSerializer.SerializeToElement(Array.Empty<object>()));
+        const string previous = "20261212115219_AddStorePriceProviderOverrides";
+        var snapshot = new StoreDatabaseSnapshot(1, storeId, "A", DateTimeOffset.UtcNow, previous, tables);
+        var service = new StoreBackupPackage(new EphemeralDataProtectionProvider());
+        Assert.That(service.Open(service.Create(snapshot), storeId).Migration, Is.EqualTo(previous));
+        Assert.Throws<InvalidDataException>(() => service.Create(snapshot with { Migration = "unreviewed-migration" }));
+    }
+
+    [Test]
     public void Package_RejectsOrphanedOwnedRow()
     {
         var id = Guid.NewGuid();

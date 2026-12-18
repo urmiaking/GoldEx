@@ -6,7 +6,13 @@ namespace GoldEx.Server.Infrastructure.Backups;
 /// <summary>Reviewed physical tables, not arbitrary entity serialization. Re-audit after every migration.</summary>
 public static class StoreBackupCatalog
 {
-    public const string SupportedMigration = "20261212115219_AddStorePriceProviderOverrides";
+    public const string SupportedMigration = "20261218182704_UpgradeToEfCore11";
+    internal const string PreviousCompatibleMigration = "20261212115219_AddStorePriceProviderOverrides";
+
+    // EF11 migration changes only model metadata; the store tables in verified
+    // packages issued against the immediately preceding migration are identical.
+    public static bool IsSupportedSnapshotMigration(string? migration)
+        => migration is SupportedMigration or PreviousCompatibleMigration;
 
     public static IReadOnlyDictionary<string, OwnerLink?> Tables { get; } =
         new Dictionary<string, OwnerLink?>(StringComparer.Ordinal)
