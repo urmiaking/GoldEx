@@ -20,6 +20,7 @@ public partial class ProductList
 {
     [Inject] private ResponsiveDialogService ResponsiveDialogs { get; set; } = default!;
     private decimal _gramPrice;
+    private bool _hasManualGramPrice;
     private GetPriceUnitTitleResponse? _gramPriceUnit;
     private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, FullScreen = false, MaxWidth = MaxWidth.Medium };
     private List<GetPriceUnitTitleResponse> _priceUnits = [];
@@ -80,6 +81,9 @@ public partial class ProductList
             action: (s, ct) => s.GetAsync(GoldUnitType.Gram, null, false, ct),
             afterSend: async response =>
             {
+                // A slow initial price lookup must not overwrite the user's entry.
+                if (_hasManualGramPrice) return;
+
                 decimal.TryParse(response?.Value, out var gramPrice);
                 _gramPrice = gramPrice;
                 await GramPriceChanged.InvokeAsync(_gramPrice);
@@ -108,6 +112,7 @@ public partial class ProductList
 
     private async Task OnGramPriceChanged(decimal value)
     {
+        _hasManualGramPrice = true;
         _gramPrice = value;
 
         foreach (var item in Model.ProductItems)

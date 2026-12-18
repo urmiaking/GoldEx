@@ -166,7 +166,7 @@ else
                                     @if (_model.InvoicePriceUnit != _priceUnits.FirstOrDefault(x => x.IsDefault))
                                     {
                                         <div class="invoice-core-rate-control">
-                                            <MudNumericField T="decimal?"
+                                            <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                                              @bind-Value="@_model.ExchangeRate"
                                                              Variant="Variant.Outlined"
                                                              dir="ltr"

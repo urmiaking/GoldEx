@@ -32,7 +32,7 @@
     if (typeof module !== 'undefined' && module.exports) module.exports = { formatEdit };
     if (typeof document === 'undefined' || globalThis.goldexLiveGrouping) return;
     globalThis.goldexLiveGrouping = true;
-    const optedIn = el => el instanceof HTMLInputElement && el.type === 'text' && el.closest('[data-live-grouping]');
+    const optedIn = el => el instanceof HTMLInputElement && el.type === 'text' && el.closest('[data-live-grouping="true"]');
     function apply(el) {
         const { value, start, end } = formatEdit(el.value, el.selectionStart, el.selectionEnd);
         if (el.value === value) return;

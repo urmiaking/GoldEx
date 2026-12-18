@@ -37,7 +37,7 @@
             @if (UnpaidPriceUnit is not null && MainPriceUnit is not null && UnpaidPriceUnit.Id != MainPriceUnit.Id)
             {
                 <MudItem xs="12">
-                    <MudNumericField T="decimal?"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                      @bind-Value="BoundDisplayExchangeRate"
                                      Variant="Variant.Outlined"
                                      Margin="Margin.Dense"

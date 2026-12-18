@@ -117,7 +117,7 @@
                     }
                     else if (Operation is MoltenGoldOperation.Payment or MoltenGoldOperation.Transfer)
                     {
-                        <MudNumericField Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_amount" Label="مبلغ این نوبت"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Immediate="false" DebounceInterval="1" HideSpinButtons="true" @bind-Value="_amount" Label="مبلغ این نوبت"
                                          Format="#,##0.##" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0m" Max="@AvailableAmount"
                                          Adornment="Adornment.End" AdornmentText="تومان" dir="ltr" Disabled="@_saving" />
                         @if (Operation == MoltenGoldOperation.Payment)

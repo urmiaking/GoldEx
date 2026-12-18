@@ -67,3 +67,52 @@ test('delegated listener is idempotent, ignores unmarked inputs and lets Backspa
     assert.equal(target.value, '1,345');
     assert.equal(target.selectionStart, 1);
 });
+
+
+test('conditional fixed wage opts in on the same input but percent stays ungrouped', () => {
+    const handlers = new Map();
+    class Input {
+        type = 'text';
+        value = '';
+        marker = 'false';
+        selectionStart = 0;
+        selectionEnd = 0;
+        selectionDirection = 'none';
+        closest(selector) { return selector === '[data-live-grouping="true"]' && this.marker === 'true'; }
+        setSelectionRange(start, end) {
+            this.selectionStart = start;
+            this.selectionEnd = end;
+        }
+    }
+    const source = readFileSync(new URL('../../src/App/Client/GoldEx.Client.Components/wwwroot/js/live-numeric-grouping.js', import.meta.url), 'utf8');
+    runInNewContext(source, {
+        HTMLInputElement: Input,
+        document: { addEventListener: (event, handler) => handlers.set(event, handler) },
+    });
+    const field = new Input();
+    const edit = (text) => {
+        field.value = text;
+        field.setSelectionRange(text.length, text.length);
+        handlers.get('input')({ target: field });
+        return field.value;
+    };
+    assert.equal(edit('12345.2'), '12345.2');
+    field.marker = 'true';
+    assert.equal(edit('١٢٣٤٥٫٢٠'), '12,345.20');
+    assert.equal(edit(''), '');
+    field.marker = undefined;
+    assert.equal(edit('12345.2'), '12345.2');
+});
+test('currency invoice tax percentage keeps a plain decimal format', () => {
+    const source = readFileSync(new URL('../../src/App/Client/GoldEx.Client/Pages/Invoices/Components/CurrencyItemEditor.razor', import.meta.url), 'utf8');
+    const match = source.indexOf('@bind-Value="Model.TaxPercent"');
+    assert.ok(match >= 0);
+    const field = source.slice(source.lastIndexOf('<MudNumericField', match), source.indexOf('Adornment=', match));
+    assert.doesNotMatch(field, /data-live-grouping/);
+    assert.match(field, /Format="0\.##"/);
+});
+test('an initial warehouse rate reply does not replace a manual entry', () => {
+    const source = readFileSync(new URL('../../src/App/Client/GoldEx.Client/Pages/InventoryEntry/Components/ProductList.razor.cs', import.meta.url), 'utf8');
+    assert.match(source, /LoadGramPriceAsync\(\)\s*\{[\s\S]*?if \(_hasManualGramPrice\) return;[\s\S]*?_gramPrice = gramPrice;/);
+    assert.match(source, /OnGramPriceChanged\(decimal value\)\s*\{\s*_hasManualGramPrice = true;\s*_gramPrice = value;/);
+});

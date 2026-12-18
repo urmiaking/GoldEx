@@ -23,7 +23,7 @@
                 </div>
                 <div class="invoice-adjustments-fields">
                     <div class="invoice-adjustments-money">
-                        <MudNumericField T="decimal" @bind-Value="item.Amount"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal" @bind-Value="item.Amount"
                                          For="@(() => item.Amount)"
                                          Label="مبلغ هزینه" Format="#,##0.##"
                                          Margin="Margin.Dense" Variant="Variant.Outlined"
@@ -54,7 +54,7 @@
                                   Immediate="true" DebounceInterval="200" />
                     @if (item.PriceUnit != PriceUnit)
                     {
-                        <MudNumericField T="decimal?" @bind-Value="item.ExchangeRate"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?" @bind-Value="item.ExchangeRate"
                                          For="@(() => item.ExchangeRate)"
                                          Class="invoice-adjustments-rate"
                                          Label="@item.ExchangeRateLabel"

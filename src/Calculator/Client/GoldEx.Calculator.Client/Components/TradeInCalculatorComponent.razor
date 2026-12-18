@@ -104,12 +104,12 @@
                         <MudSelectItem Value="@((WageType?)WageType.Percent)">درصدی</MudSelectItem>
                         <MudSelectItem Value="@((WageType?)WageType.Fixed)">مبلغ ثابت</MudSelectItem>
                     </MudSelect>
-                <MudNumericField T="decimal?"
+                <MudNumericField data-live-grouping="@(_model.NewWageType is WageType.Fixed ? "true" : null)" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                     @bind-Value="_model.NewWage"
                     Label="اجرت ساخت"
                     Adornment="Adornment.End"
                     AdornmentText="@(_model.NewWageType == WageType.Percent ? "%" : _currencyTitle)"
-                    Format="0.###"
+                    Format="@(_model.NewWageType is WageType.Fixed ? "#,##0.###" : "0.###")"
                     Immediate="true"
                     HideSpinButtons="true"
                     Variant="Variant.Outlined"

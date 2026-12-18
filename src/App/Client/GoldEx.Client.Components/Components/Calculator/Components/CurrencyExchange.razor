@@ -68,7 +68,7 @@
                 @if (_model.SourcePriceUnit is not null && _model.DestinationPriceUnit is not null && _model.SourcePriceUnit.Id != _model.DestinationPriceUnit.Id)
                 {
                     <MudItem xs="12" md="3">
-                        <MudNumericField T="decimal?"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                          Value="_model.ExchangeRate"
                                          ValueChanged="OnExchangeRateChanged"
                                          DebounceInterval="1"
@@ -84,7 +84,7 @@
                 }
 
                 <MudItem xs="12" md="3">
-                    <MudNumericField T="decimal?"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                      Value="_model.SourceAmount"
                                      ValueChanged="OnSourceAmountChanged"
                                      Label="@_model.GetDisplayName(() => _model.SourceAmount)"
@@ -121,10 +121,10 @@
                 {
                     <MudItem xs="12" md="3">
                         <div class="d-flex align-items-center gap-2">
-                            <MudNumericField Adornment="Adornment.End"
+                            <MudNumericField data-live-grouping="@(_model.FeeType is WageType.Fixed ? "true" : null)" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                                              AdornmentText="@FeeFieldAdornmentText"
                                              For="() => _model.Fee"
-                                             Format="#,##0.##"
+                                             Format="@(_model.FeeType is WageType.Fixed ? "#,##0.##" : "0.##")"
                                              DebounceInterval="1"
                                              HideSpinButtons="true"
                                              Margin="Margin.Dense"
@@ -169,7 +169,7 @@
                 @if (_model is { FeeType: WageType.Fixed, DestinationPriceUnit: not null, FeePriceUnit: not null } && _model.FeePriceUnit.Id != _model.DestinationPriceUnit.Id)
                 {
                     <MudItem xs="12" md="3">
-                        <MudNumericField For="() => _model.FeeExchangeRate"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" For="() => _model.FeeExchangeRate"
                                          Format="#,##0.##"
                                          HideSpinButtons="true"
                                          DebounceInterval="1"

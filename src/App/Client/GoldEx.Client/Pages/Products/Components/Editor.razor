@@ -163,10 +163,10 @@
                 {
                     <MudItem xs="12" md="6" lg="6">
                         <div class="d-flex align-items-center gap-2">
-                            <MudNumericField Adornment="Adornment.End"
+                            <MudNumericField data-live-grouping="@(Model.WageType is WageType.Fixed ? "true" : null)" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                                              AdornmentText="@WageFieldAdornmentText"
                                              For="() => Model.Wage"
-                                             Format="#,##0.##"
+                                             Format="@(Model.WageType is WageType.Fixed ? "#,##0.##" : "0.##")"
                                              dir="ltr"
                                              HideSpinButtons="true"
                                              DebounceInterval="1"
@@ -284,7 +284,7 @@
                                               T="string?" Variant="Variant.Outlined"></MudTextField>
                             </MudItem>
                             <MudItem @key="@($"{index} cost")" xs="6" md="4" Class="pt-0">
-                                <MudNumericField @bind-Value="Model.Stones[index].Cost"
+                                <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" @bind-Value="Model.Stones[index].Cost"
                                                  For="() => Model.Stones[index].Cost"
                                                  Label="نرخ"
                                                  Margin="Margin.Dense"

@@ -219,8 +219,8 @@
 
                             @if (Model.InvoiceType == InvoiceType.Purchase)
                             {
-                                <MudNumericField T="decimal?"
-                                                 Format="#,##0.##"
+                                <MudNumericField data-live-grouping="@((Model.ShowSaleWageMode ? Model.Product.WageType : Model.PurchaseWageType) is WageType.Fixed ? "true" : null)" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
+                                                 Format="@((Model.ShowSaleWageMode ? Model.Product.WageType : Model.PurchaseWageType) is WageType.Fixed ? "#,##0.##" : "0.##")"
                                                  dir="ltr"
                                                  HideSpinButtons="true"
                                                  Immediate="false"
@@ -235,10 +235,10 @@
                             }
                             else
                             {
-                                <MudNumericField Adornment="Adornment.End"
+                                <MudNumericField data-live-grouping="@(Model.Product.WageType is WageType.Fixed ? "true" : null)" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                                                  AdornmentText="@WageFieldAdornmentText"
                                                  For="() => Model.Product.Wage"
-                                                 Format="#,##0.##"
+                                                 Format="@(Model.Product.WageType is WageType.Fixed ? "#,##0.##" : "0.##")"
                                                  dir="ltr"
                                                  HideSpinButtons="true"
                                                  Immediate="false"
@@ -296,7 +296,7 @@
                 @if (Model.Product.WageType is WageType.Fixed && PriceUnit.Id != Model.Product.WagePriceUnitId)
                 {
                     <MudItem xs="12" sm="6" md="4">
-                        <MudNumericField For="@(() => Model.WageExchangeRate)"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" For="@(() => Model.WageExchangeRate)"
                                          Format="#,##0.########"
                                          dir="ltr"
                                          Immediate="false"
@@ -345,7 +345,7 @@
 
                 <MudItem xs="12" sm="6" md="4">
                     <div style="display: flex; gap: 8px; align-items: center;">
-                        <MudNumericField Adornment="Adornment.End"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                                          AdornmentText="@CostPriceAdornmentText"
                                          For="() => Model.CostPrice"
                                          Format="#,##0.##"
@@ -388,7 +388,7 @@
                 @if (Model.CostPriceUnitId.HasValue && PriceUnit.Id != Model.CostPriceUnitId)
                 {
                     <MudItem xs="12" sm="6" md="4">
-                        <MudNumericField For="@(() => Model.CostPriceExchangeRate)"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" For="@(() => Model.CostPriceExchangeRate)"
                                          Format="#,##0.########"
                                          dir="ltr"
                                          Immediate="false"
@@ -480,7 +480,7 @@
                     @if (Model.Product.StonePriceUnit != null && PriceUnit.Id != Model.Product.StonePriceUnit?.Id)
                     {
                         <MudItem xs="12" sm="6" md="4">
-                            <MudNumericField For="@(() => Model.StonePriceUnitExchangeRate)"
+                            <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" For="@(() => Model.StonePriceUnitExchangeRate)"
                                              Format="#,##0.########"
                                              dir="ltr"
                                              Immediate="false"
@@ -552,7 +552,7 @@
                                               T="string?" Variant="Variant.Outlined"></MudTextField>
                             </MudItem>
                             <MudItem @key="@($"{index} cost")" xs="6" md="4" Class="pt-0">
-                                <MudNumericField @bind-Value="Model.Product.Stones[index].Cost"
+                                <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" @bind-Value="Model.Product.Stones[index].Cost"
                                                  For="() => Model.Product.Stones[index].Cost"
                                                  Label="نرخ"
                                                  Margin="Margin.Dense"

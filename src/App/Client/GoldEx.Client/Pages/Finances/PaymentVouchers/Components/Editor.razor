@@ -24,7 +24,7 @@
                         <section class="payment-editor-section payment-editor-amount" aria-label="پرداخت">
                             <h3><MudIcon Icon="@Icons.Material.Outlined.Payments" Size="Size.Small" /> پرداخت</h3>
                             <div class="payment-editor-amount-grid">
-                                <MudNumericField T="decimal?"
+                                <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                                  @bind-Value="_model.Amount"
                                                  For="@(() => _model.Amount)"
                                                  dir="ltr"
@@ -53,7 +53,7 @@
                                 @if (_model.PriceUnit is { IsDefault: false })
                                 {
                                     <div class="payment-editor-rate">
-                                        <MudNumericField T="decimal?"
+                                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                                          @bind-Value="_model.ExchangeRate"
                                                          For="() => _model.ExchangeRate"
                                                          dir="ltr"
