@@ -23,7 +23,7 @@ public sealed class StoreBackupRestoreEngine(GoldExDbContext db)
     {
         ArgumentNullException.ThrowIfNull(persistCheckpoint);
         if (snapshot.StoreId != id || snapshot.FormatVersion != 1 ||
-            snapshot.Migration != StoreBackupCatalog.SupportedMigration ||
+            !StoreBackupCatalog.IsSupportedSnapshotMigration(snapshot.Migration) ||
             !snapshot.Tables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(StoreBackupCatalog.Tables.Keys))
             throw new InvalidDataException("Store or schema mismatch.");
         var tables = StoreBackupCatalog.Validate(db);

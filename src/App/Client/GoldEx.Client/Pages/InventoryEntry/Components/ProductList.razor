@@ -8,7 +8,7 @@
         <div Class="flex-fill d-none d-md-block"></div>
 
         <MudPaper Elevation="0" Style="max-width: 250px;">
-            <MudNumericField Adornment="Adornment.End"
+            <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                              AdornmentText="@PriceUnit?.Title"
                              For="() => _gramPrice"
                              Format="#,##0.##"

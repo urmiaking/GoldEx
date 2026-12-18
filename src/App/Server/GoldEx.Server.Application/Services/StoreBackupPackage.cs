@@ -61,7 +61,7 @@ public sealed class StoreBackupPackage(IDataProtectionProvider protection)
     private static void Validate(StoreDatabaseSnapshot snapshot, Guid storeId)
     {
         if (snapshot.FormatVersion is not (1 or 2) || snapshot.StoreId != storeId ||
-            snapshot.Migration != StoreBackupCatalog.SupportedMigration || snapshot.Tables is null ||
+            !StoreBackupCatalog.IsSupportedSnapshotMigration(snapshot.Migration) || snapshot.Tables is null ||
             !snapshot.Tables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(StoreBackupCatalog.Tables.Keys))
             throw new InvalidDataException("Backup version, ownership or schema is invalid.");
         if (snapshot.FormatVersion == 2) StoreBackupAssets.Validate(snapshot);

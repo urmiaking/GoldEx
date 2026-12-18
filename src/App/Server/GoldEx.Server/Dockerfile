@@ -1,15 +1,15 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.1-resolute AS base
 WORKDIR /app
 EXPOSE 8080
 EXPOSE 8081
 RUN apt-get update && apt-get install -y --no-install-recommends curl grep \
     && rm -rf /var/lib/apt/lists/*
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101-resolute AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY nuget ./nuget
-COPY ["nuget.config", "."]
+COPY ["nuget.config", "global.json", "."]
 COPY ["src/App/Server/GoldEx.Server/GoldEx.Server.csproj", "src/App/Server/GoldEx.Server/"]
 COPY ["src/App/Client/GoldEx.Client/GoldEx.Client.csproj", "src/App/Client/GoldEx.Client/"]
 COPY ["src/App/Client/GoldEx.Client.Components/GoldEx.Client.Components.csproj", "src/App/Client/GoldEx.Client.Components/"]
