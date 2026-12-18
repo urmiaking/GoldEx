@@ -33,7 +33,7 @@
 .gex-pwa-update .pwa-update-action:not([hidden]) { justify-self: start; font: inherit; color: inherit; background: transparent; border: 1px solid var(--update-accent); border-radius: .55rem; padding: .2rem .7rem; cursor: pointer; }
 @keyframes gex-update-enter { from { opacity: 0; transform: translateY(.65rem); } }
 @keyframes gex-update-pulse { to { background-position: 100% 0; } }
-@media(min-width: 960px) { .gex-pwa-update { inset-inline-start: auto; inset-inline-end: 1.5rem; bottom: 1.5rem; } }
+@media(min-width: 960px) { .gex-pwa-update { inset-inline: auto; right: auto; left: max(1.5rem, env(safe-area-inset-left)); bottom: 1.5rem; } }
 @media(prefers-reduced-motion: reduce) { .gex-pwa-update, .gex-pwa-update progress:indeterminate { animation: none; } }
 
 /* Defer installation prompts visually while an application update is in progress. */

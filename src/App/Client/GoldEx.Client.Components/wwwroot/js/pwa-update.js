@@ -6,7 +6,7 @@
     const changedForms = new Map();
     const savedRevision = form => form.getAttribute?.('data-pwa-save-revision') ?? null;
     const markChanged = event => {
-        const form = event.target.closest?.('[data-pwa-draft], form, .mud-form');
+        const form = event.target.closest?.('[data-pwa-draft]');
         if (form) changedForms.set(form, savedRevision(form));
     };
     document.addEventListener('input', markChanged, { passive: true });
@@ -16,8 +16,13 @@
             const current = savedRevision(form);
             if (!form.isConnected || (revision !== null && current !== null && current !== revision)) changedForms.delete(form);
         }
-        return changedForms.size > 0 || Boolean(document.querySelector(
-            '[data-unsaved="true"], .ui-form[aria-busy="true"], form[aria-busy="true"], dialog[open], [role="dialog"][aria-modal="true"], .mud-dialog, [data-pwa-defer], #app-loading'));
+        // Menus, search, filter fields and informational dialogs are not financial drafts.
+        // In particular, GoldEx deliberately keeps an inert, presentation-only native
+        // dialog open to house its shared overlay portal on every page.
+        if (changedForms.size > 0 || document.querySelector('[data-pwa-defer], [data-pwa-busy="true"], [data-unsaved="true"]')) return true;
+        // Compatibility with already-rendered invoice editors from earlier markup.
+        const path = (window.location?.pathname || '/').replace(/\/+/g, '/').replace(/\/$/, '').toLowerCase();
+        return /^\/invoices\/(?:create|set(?:\/[^/]+)?)$/.test(path) && Boolean(document.querySelector('.invoice-workspace'));
     };
     if ('serviceWorker' in navigator) {
         const workers = navigator.serviceWorker;
@@ -118,9 +123,9 @@
 
 
         function applyUpdate() {
-            if (refreshing || document.visibilityState === 'hidden' || (!pendingWorker && !pendingReload)) return;
+            if (refreshing || (!pendingWorker && !pendingReload)) return;
             if (hasChanges()) {
-                showUpdate('نسخه جدید آماده است', 100, 'پس از پایان ویرایش یا بستن پنجره، برنامه خودکار به‌روزرسانی می‌شود.');
+                showUpdate('نسخه جدید آماده است', 100, 'پس از پایان کار با فاکتور یا ثبت تراکنش، برنامه خودکار به‌روزرسانی می‌شود.');
                 if (retryTimer === undefined) retryTimer = setTimeout(() => {
                     retryTimer = undefined;
                     applyUpdate();
@@ -133,7 +138,7 @@
             }
             if (pendingReload) {
                 showUpdate('در حال اعمال نسخه جدید', 100, 'برنامه تا لحظاتی دیگر دوباره بارگذاری می‌شود.');
-                if (!reloadNoticeShown) {
+                if (!reloadNoticeShown && document.visibilityState !== 'hidden') {
                     reloadNoticeShown = true;
                     if (reloadTimer === undefined) reloadTimer = setTimeout(() => { reloadTimer = undefined; applyUpdate(); }, 650);
                     return;
@@ -156,7 +161,7 @@
         }
 
         function sendActivation(worker) {
-            if (refreshing || pendingReload || document.visibilityState === 'hidden' || worker !== requestedWorker ||
+            if (refreshing || pendingReload || worker !== requestedWorker ||
                 worker.state !== 'installed' || worker === workers.controller || hasChanges()) return;
             activationAttempts++;
             activationRequestedAt = Date.now();
@@ -166,13 +171,13 @@
         }
 
         function showBlocked() {
-            showUpdate('نسخه جدید آماده است', 100, 'پس از پایان ویرایش یا بستن پنجره، برنامه خودکار به‌روزرسانی می‌شود.');
+            showUpdate('نسخه جدید آماده است', 100, 'پس از پایان کار با فاکتور یا ثبت تراکنش، برنامه خودکار به‌روزرسانی می‌شود.');
         }
 
         function recoverActivation(worker) {
             // Never bypass the guard, even after a manual recovery click.
             reconcileUpdate();
-            if (refreshing || pendingReload || worker !== requestedWorker || document.visibilityState === 'hidden') return;
+            if (refreshing || pendingReload || worker !== requestedWorker) return;
             if (hasChanges()) { showBlocked(); return; }
             if (worker.state === 'installed' && registration?.waiting === worker) {
                 activationAttempts = 0;
@@ -190,7 +195,7 @@
 
         function watchActivation() {
             const worker = requestedWorker;
-            if (!worker || refreshing || pendingReload || document.visibilityState === 'hidden') return;
+            if (!worker || refreshing || pendingReload) return;
             if (worker.state === 'redundant') {
                 requestedWorker = undefined;
                 failUpdate(worker);

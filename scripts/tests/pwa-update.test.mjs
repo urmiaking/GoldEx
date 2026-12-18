@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-function page({ dirty = false, firstInstall = false, waiting = true } = {}) {
+function page({ dirty = false, firstInstall = false, waiting = true, pathname = '/', selectorMatch = () => null } = {}) {
     const helper = readFileSync(new URL('../../src/App/Client/GoldEx.Client.Components/wwwroot/js/pwa-update.js', import.meta.url), 'utf8');
     const handlers = new Map(), docHandlers = new Map(), winHandlers = new Map(), loadHandlers = [], messages = [], timers = new Map();
     const intervals = [], panels = [];
@@ -11,11 +11,11 @@ function page({ dirty = false, firstInstall = false, waiting = true } = {}) {
     const registration = { waiting: waiting ? nextWorker : null, installing: null, addEventListener: (name, handler) => handlers.set(name, handler),
         update: async () => { checks++; } };
     const serviceWorker = { controller: firstInstall ? null : {}, addEventListener: (name, action) => handlers.set(name, action), register: async () => registration };
-    const document = { visibilityState: 'visible', readyState: 'loading', baseURI: 'https://example.test/', addEventListener: (name, action) => docHandlers.set(name, action), querySelector: () => dirty ? {} : null,
+    const document = { visibilityState: 'visible', readyState: 'loading', baseURI: 'https://example.test/', addEventListener: (name, action) => docHandlers.set(name, action), querySelector: selector => dirty ? {} : selectorMatch(selector),
         getElementById: () => null, body: { append(panel) { panels.push(panel); } },
         createElement: tag => ({ tag, children: [], textContent: '', setAttribute() {}, removeAttribute(name) { delete this[name]; }, append(...children) { this.children.push(...children); }, remove() { this.removed = true; } }) };
     const context = { URL, document, navigator: { userAgent: 'test', serviceWorker },
-        window: { addEventListener: (name, action) => { if (name === 'load') loadHandlers.push(action); else winHandlers.set(name, action); } },
+        window: { location: { pathname }, addEventListener: (name, action) => { if (name === 'load') loadHandlers.push(action); else winHandlers.set(name, action); } },
         location: { reload: () => reloads++ }, sessionStorage: { getItem: () => null, setItem() {} },
         matchMedia: () => ({ matches: false }), Date: { now: () => now },
         setTimeout: callback => { const id = ++timerId; timers.set(id, callback); return id; },
@@ -27,6 +27,7 @@ function page({ dirty = false, firstInstall = false, waiting = true } = {}) {
         rerun: () => vm.runInNewContext(helper, context),
         get loadCount() { return loadHandlers.length; },
         setDirty: value => { dirty = value; },
+        setPath: value => { context.window.location.pathname = value; },
         setVisibility: value => { document.visibilityState = value; },
         advance: ms => { now += ms; },
         claim: (worker, notify = true) => { serviceWorker.controller = worker; if (notify) handlers.get('controllerchange')(); },
@@ -49,7 +50,7 @@ test('helper shows update feedback, activates automatically and reloads only onc
     app.retry();
     assert.equal(app.reloads, 1);
 });
-test('helper defers activation and reload while edits or dialogs are active', async () => {
+test('helper defers activation and reload while an explicit critical workflow is active', async () => {
     const app = page({ dirty: true });
     await app.start();
     assert.equal(app.messages.length, 0);
@@ -66,7 +67,7 @@ test('helper defers activation and reload while edits or dialogs are active', as
     app.retry();
     assert.equal(app.reloads, 1);
 });
-test('helper protects dirty native forms and handles activation from another tab', async () => {
+test('helper protects opt-in financial forms and handles activation from another tab', async () => {
     const app = page({ waiting: false });
     await app.start();
     const form = { isConnected: true };
@@ -198,7 +199,7 @@ test('enhanced navigation does not initialize a second update lifecycle', async 
     app.rerun();
     assert.equal(app.loadCount, count);
 });
-test('persistent native form clears only after an acknowledged save, never merely on submit', async () => {
+test('an explicitly marked persistent draft clears only after an acknowledged save, not on submit', async () => {
     const app = page({ waiting: false });
     await app.start();
     let revision = '0';
@@ -259,8 +260,8 @@ test('activation watchdog retries only three times, then offers safe manual reco
     assert.equal(app.reloads, 1);
 });
 
-test('a waiting release superseded in a hidden tab never reports a download failure for the replacement', async () => {
-    const app = page({ waiting: false });
+test('a waiting release superseded while a draft is open never reports failure for the replacement', async () => {
+    const app = page({ waiting: false, dirty: true });
     const first = app.nextWorker;
     await app.start();
     app.setVisibility('hidden');
@@ -284,10 +285,58 @@ test('a waiting release superseded in a hidden tab never reports a download fail
     app.registration.waiting = replacement;
     app.reconcile();
     assert.equal(app.messages.filter(m => m.type === 'GOLDEX_PWA_ACTIVATE').length, 0);
+    app.setDirty(false);
     app.setVisibility('visible');
     app.docHandlers.get('visibilitychange')();
     assert.equal(app.messages.filter(m => m.type === 'GOLDEX_PWA_ACTIVATE').length, 1);
     app.claim(replacement);
     app.retry();
     assert.equal(app.reloads, 1);
+});
+
+test('dashboard presentation portal, informational modals and ordinary filter inputs do not delay reload', async () => {
+    const openPortal = { role: 'presentation' };
+    const app = page({ waiting: false, selectorMatch: s => /dialog|\bmud-form\b/.test(s) ? openPortal : null });
+    await app.start();
+    app.docHandlers.get('input')({ target: { closest: selector =>
+        selector.includes('form') ? { isConnected: true } : null } });
+    app.registration.waiting = app.nextWorker;
+    app.reconcile();
+    assert.equal(app.messages.filter(m => m.type === 'GOLDEX_PWA_ACTIVATE').length, 1);
+    app.claim(app.nextWorker);
+    app.retry();
+    app.reconcile();
+    assert.equal(app.reloads, 1);
+});
+
+test('only a real legacy create/edit invoice view matches the normalized route fallback', async () => {
+    let editor = true;
+    const app = page({ pathname: '/INVOICES//set/demo-id/', selectorMatch: s =>
+        editor && s === '.invoice-workspace' ? {} : null });
+    await app.start();
+    assert.equal(app.messages.length, 0);
+    app.setPath('/invoices/list');
+    editor = false;
+    app.retry();
+    assert.equal(app.messages.filter(m => m.type === 'GOLDEX_PWA_ACTIVATE').length, 1);
+    const notAuthorized = page({ pathname: '/invoices/create/' });
+    await notAuthorized.start();
+    assert.equal(notAuthorized.messages.filter(m => m.type === 'GOLDEX_PWA_ACTIVATE').length, 1);
+});
+
+test('safe background dashboard advances; a simultaneous invoice tab only reloads after finishing', async () => {
+    const dashboard = page({ waiting: false }), invoice = page({ waiting: false, dirty: true });
+    dashboard.setVisibility('hidden');
+    await Promise.all([dashboard.start(), invoice.start()]);
+    dashboard.registration.waiting = dashboard.nextWorker;
+    invoice.registration.waiting = invoice.nextWorker;
+    dashboard.reconcile(); invoice.reconcile();
+    assert.equal(dashboard.messages.filter(m => m.type === 'GOLDEX_PWA_ACTIVATE').length, 1);
+    assert.equal(invoice.messages.length, 0);
+    dashboard.claim(dashboard.nextWorker); invoice.claim(invoice.nextWorker);
+    dashboard.retry(); invoice.retry();
+    assert.equal(dashboard.reloads, 1);
+    assert.equal(invoice.reloads, 0);
+    invoice.setDirty(false); invoice.retry(); invoice.retry();
+    assert.equal(invoice.reloads, 1);
 });

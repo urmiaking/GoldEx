@@ -3,7 +3,7 @@
 @implements IAsyncDisposable
 
 <dialog class="gex-modal-layer @(Open ? "is-active" : null)" open="@(!Open)" role="@(Open ? "dialog" : "presentation")"
-        aria-labelledby="@(Open ? _titleId : null)" aria-modal="@(Open ? "true" : null)" @ref="_dialog">
+        data-pwa-busy="@(Open && Busy ? "true" : null)" aria-labelledby="@(Open ? _titleId : null)" aria-modal="@(Open ? "true" : null)" @ref="_dialog">
     @if (Open)
     {
         <div class="gex-modal-backdrop" aria-hidden="true"></div>

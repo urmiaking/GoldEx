@@ -13,6 +13,7 @@ namespace GoldEx.Calculator.Client.Components;
 public partial class QuickInvoiceFloatingFab : IAsyncDisposable
 {
     private int _basketCount;
+    private bool _finalizing;
 
     [Inject] private IJSRuntime JsRuntime { get; set; } = default!;
     [Inject] private QuickInvoiceBasketStore BasketStore { get; set; } = default!;
@@ -43,6 +44,14 @@ public partial class QuickInvoiceFloatingFab : IAsyncDisposable
     }
 
     private async Task FinalizeInvoiceAsync()
+    {
+        if (_finalizing) return;
+        _finalizing = true;
+        try { await FinalizeInvoiceCoreAsync(); }
+        finally { _finalizing = false; }
+    }
+
+    private async Task FinalizeInvoiceCoreAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 

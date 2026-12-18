@@ -39,7 +39,7 @@
         </div>
 
         <div class="desk-grid">
-            <section id="desk-entry-panel" class="@($"desk-panel desk-entry desk-tab-panel {(_mobileTab == 0 ? "" : "desk-hide-on-mobile")}")">
+            <section id="desk-entry-panel" class="@($"desk-panel desk-entry desk-tab-panel {(_mobileTab == 0 ? "" : "desk-hide-on-mobile")}")" data-pwa-draft="trade" data-pwa-save-revision="@_tradeId" data-pwa-busy="@(_saving ? "true" : null)">
                 <div class="desk-entry-heading">
                     <MudText Typo="Typo.subtitle1" HtmlTag="h2" Class="desk-section-title">ثبت معامله جدید</MudText>
                     <div class="desk-rate-updated" aria-live="polite">
