@@ -340,3 +340,32 @@ test('safe background dashboard advances; a simultaneous invoice tab only reload
     invoice.setDirty(false); invoice.retry(); invoice.retry();
     assert.equal(invoice.reloads, 1);
 });
+
+test('current invoice tab attests only to its own waiting candidate and keeps holding local edits', async () => {
+    const app = page({ dirty: true });
+    await app.start();
+    const replies = [];
+    const ports = [{ postMessage: m => replies.push(m.type) }];
+    const ask = source => app.handlers.get('message')({ source, ports, data: { type: 'GOLDEX_PWA_GUARD_QUERY' } });
+    ask({ state: 'installed' }); ask(app.nextWorker);
+    assert.deepEqual(replies, ['GOLDEX_PWA_GUARD_READY']);
+    app.claim(app.nextWorker);
+    app.retry();
+    assert.equal(app.reloads, 0);
+});
+
+test('confirmed first-migration legacy client is explained and safely rechecked', async () => {
+    const app = page();
+    await app.start();
+    const sends = () => app.messages.filter(m => m.type === 'GOLDEX_PWA_ACTIVATE').length;
+    app.handlers.get('message')({ source: app.nextWorker, data: { type: 'GOLDEX_PWA_LEGACY_CLIENT_OPEN' } });
+    const detail = () => app.panels.at(-1).children[2].textContent;
+    assert.match(detail(), /تب از نسخهٔ قبلی/);
+    app.advance(10000); app.reconcile();
+    assert.equal(sends(), 1);
+    app.advance(20001); app.reconcile();
+    assert.equal(sends(), 2);
+    app.claim(app.nextWorker);
+    app.retry();
+    assert.equal(app.reloads, 1);
+});

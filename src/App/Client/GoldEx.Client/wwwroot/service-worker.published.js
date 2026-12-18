@@ -14,6 +14,7 @@ const BUILD_VERSION = self.assetsManifest.version;
 const CACHE_NAME = CACHE_PREFIX + BUILD_VERSION;
 const LEGACY_CACHE_PREFIX = 'blazor-cache-';
 const COMPLETE = new URL('./__goldex-sw-complete__', self.registration.scope).href;
+const ACTIVE = new URL('./__goldex-sw-active__', self.registration.scope).href;
 const PRECACHE_INCLUDE = /\.(?:m?js|css|json|woff2?|png|jpe?g|gif|ico|svg|webp|wasm|dll|dat|blat)$/i;
 const PRECACHE_EXCLUDE = /(?:^|\/)(?:service-worker(?:\.published|-assets)?\.js|GoldEx\.Client\.styles\.css)$/i;
 const scopeUrl = new URL(self.registration.scope);
@@ -105,13 +106,114 @@ self.addEventListener('activate', event => event.waitUntil((async () => {
         return;
     }
     await self.clients.claim();
+    try {
+        // Write only when genuinely active; an installing cache is not proof
+        // of a prior generation with the page-level unsaved-edit protection.
+        await (await caches.open(CACHE_NAME)).put(ACTIVE, new Response('1'));
+    } catch { /* Later activation checks will conservatively probe. */ }
 })()));
+
+// On the first transition, an old page can reload unconditionally when the
+// controller changes. WindowClient.url identifies the creation URL in Chrome,
+// not the current SPA route: a window opened on the dashboard might be
+// editing an invoice now. Any in-scope window must confirm its new page guard
+// before we supersede the old generation. Normal v2 upgrades skip this probe.
+const legacyProbeTimeout = 650;
+const legacyGuardInterval = 1000;
+const legacyGuardDuration = 12000;
+let activationAttempt;
+let explicitlyLegacy = false;
+const activationRequesters = new Map();
+const informedRequesters = new Set();
+
+function queryUpdateGuard(client) {
+    return new Promise(resolve => {
+        try {
+            const { port1, port2 } = new MessageChannel();
+            const finish = value => {
+                clearTimeout(timeout);
+                port1.close();
+                resolve(value);
+            };
+            const timeout = setTimeout(() => finish(false), legacyProbeTimeout);
+            port1.onmessage = event => finish(event.data?.type === 'GOLDEX_PWA_GUARD_READY');
+            port1.onmessageerror = () => finish(false);
+            try {
+                client.postMessage({ type: 'GOLDEX_PWA_GUARD_QUERY' }, [port2]);
+            } catch {
+                port2.close();
+                finish(false);
+            }
+        } catch {
+            resolve(false);
+        }
+    });
+}
+
+async function hasPossibleLegacyWindow() {
+    try {
+        const current = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const results = await Promise.all(current.filter(belongsToScope).map(queryUpdateGuard));
+        return results.some(acknowledged => !acknowledged);
+    } catch {
+        return true;
+    }
+}
+
+async function runActivationGuard() {
+    let established = false;
+    try {
+        const names = await caches.keys();
+        if (!names.some(name => name.startsWith(LEGACY_CACHE_PREFIX))) {
+            for (const cacheName of names.filter(name => name.startsWith(CACHE_PREFIX))) {
+                if (await caches.match(ACTIVE, { cacheName })) {
+                    established = true;
+                    break;
+                }
+            }
+        }
+    } catch { /* Absent or unknown evidence never proves a protected active generation. */ }
+    if (established && !explicitlyLegacy) {
+        await self.skipWaiting();
+        return;
+    }
+    const deadline = Date.now() + legacyGuardDuration;
+    while (Date.now() < deadline) {
+        if (!(await hasPossibleLegacyWindow())) {
+            await self.skipWaiting();
+            return;
+        }
+        for (const [identity, requester] of activationRequesters) {
+            if (informedRequesters.has(identity)) continue;
+            informedRequesters.add(identity);
+            try { requester.postMessage({ type: 'GOLDEX_PWA_LEGACY_CLIENT_OPEN' }); } catch {}
+        }
+        const remainder = deadline - Date.now();
+        if (remainder <= 0) return;
+        await new Promise(resolve => setTimeout(resolve, Math.min(legacyGuardInterval, remainder)));
+    }
+}
+
+function requestActivation(source, legacy) {
+    explicitlyLegacy ||= legacy;
+    activationRequesters.set(source.id || source, source);
+    if (!activationAttempt) {
+        activationAttempt = runActivationGuard().finally(() => {
+            explicitlyLegacy = false;
+            activationRequesters.clear();
+            informedRequesters.clear();
+            activationAttempt = undefined;
+        });
+    }
+    return activationAttempt;
+}
 
 self.addEventListener('message', event => {
     if (!belongsToScope(event.source)) return;
     if (event.data?.type === 'GOLDEX_PWA_STATUS' && lastProgress) event.source.postMessage(lastProgress);
-    if (event.data?.type === 'GOLDEX_PWA_ACTIVATE' || event.data?.action === 'skipWaiting') {
-        event.waitUntil(self.skipWaiting());
+    const legacy = event.data?.action === 'skipWaiting';
+    if (event.data?.type === 'GOLDEX_PWA_ACTIVATE' || legacy) {
+        event.waitUntil(requestActivation(event.source, legacy));
     }
 });
 

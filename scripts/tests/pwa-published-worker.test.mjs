@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
+import { MessageChannel } from 'node:worker_threads';
 
 const origin = 'https://localhost:8443';
 const workers = [
@@ -23,9 +24,18 @@ async function harness(file, manifest, existing = {}, shellHtml = '<main>Anonymo
         headers: { 'content-type': 'text/html', 'X-GoldEx-Mini-Public-Shell': '1' }
     });
     Object.defineProperty(shellResponse, 'type', { value: 'basic' });
-    const client = { url: origin + '/invoices', postMessage: message => messages.push(message) };
+    const client = { id: 'requester', url: origin + '/invoices', postMessage: (message, ports) => {
+        messages.push(message);
+        if (message.type === 'GOLDEX_PWA_GUARD_QUERY') {
+            ports[0].postMessage({ type: 'GOLDEX_PWA_GUARD_READY' });
+            ports[0].close();
+        }
+    } };
+    const crossOrigin = { url: 'https://not-local.test/invoices/create', postMessage: () => assert.fail('cross origin message') };
+    let clients = [client, crossOrigin];
     const caches = {
         keys: async () => [...cacheMap.keys()],
+        match: async (key, { cacheName }) => cacheMap.get(cacheName)?.get(key),
         open: async name => {
             if (!cacheMap.has(name)) cacheMap.set(name, new Map());
             const data = cacheMap.get(name);
@@ -37,14 +47,17 @@ async function harness(file, manifest, existing = {}, shellHtml = '<main>Anonymo
         assetsManifest: { version: 'next', assets: manifest },
         location: new URL(origin),
         registration: { scope: origin + '/' },
-        clients: { matchAll: async () => [client, { url: 'https://not-local.test/', postMessage: () => assert.fail('cross origin message') }],
+        clients: { matchAll: async () => clients,
             claim: async () => { claimed++; } },
         skipWaiting: async () => { activations++; },
         importScripts() {},
         addEventListener: (name, cb) => { handlers[name] = cb; }
     };
     vm.runInNewContext(await readFile(new URL(file, import.meta.url), 'utf8'), {
-        self, caches, URL, Request, Response, fetch: async request => { seen.push(request); return mini && request.url === origin + '/' && request.headers.get('X-GoldEx-Mini-Public-Shell') === '1'
+        self, caches, URL, Request, Response, MessageChannel, clearTimeout,
+        setTimeout: (cb, ms) => setTimeout(cb, Math.max(1, Math.floor(ms / 12))),
+        Date: { now: () => Date.now() * 12 },
+        fetch: async request => { seen.push(request); return mini && request.url === origin + '/' && request.headers.get('X-GoldEx-Mini-Public-Shell') === '1'
             ? shellResponse : online(request); }
     });
     function emit(name, event = {}) {
@@ -53,6 +66,7 @@ async function harness(file, manifest, existing = {}, shellHtml = '<main>Anonymo
         return result;
     }
     return { cacheMap, seen, messages, emit, client, setFetch: value => { online = value; },
+        setClients: values => { clients = [client, crossOrigin, ...values]; },
         activations: () => activations, claimed: () => claimed };
 }
 
@@ -173,4 +187,96 @@ test('Mini stages only the signed anonymous shell’s public supplementary files
     assert.equal((await h.emit('fetch', { request: new Request(origin + '/' + style) })).ok, true);
     assert.equal(h.seen.length, networkCount);
     assert.equal(h.cacheMap.get(prefix + 'next').has(origin + '/missing.png'), false);
+});
+
+test('Enterprise first legacy migration leaves old invoice untouched, including concurrent modern requests', async () => {
+    const [, , file] = workers[0];
+    const h = await harness(file, [], { 'blazor-cache-old-api': new Map() });
+    const oldInvoice = { id: 'old-editor', url: origin + '/INVOICES//Create///?invoiceType=Sell', postMessage: (_, ports) => ports[0].close() };
+    h.setClients([oldInvoice]);
+    const oldRequest = h.emit('message', { source: h.client, data: { action: 'skipWaiting' } });
+    const newRequest = h.emit('message', { source: h.client, data: { type: 'GOLDEX_PWA_ACTIVATE' } });
+    assert.equal(oldRequest, newRequest);
+    await newRequest;
+    assert.equal(h.activations(), 0);
+    const blocked = h.messages.filter(message => message.type === 'GOLDEX_PWA_LEGACY_CLIENT_OPEN');
+    assert.equal(blocked.length, 1);
+    assert.deepEqual(Object.keys(blocked[0]), ['type']);
+});
+
+test('Enterprise retries the first migration when the legacy window closes during the bounded wait', async () => {
+    const [, , file] = workers[0];
+    const h = await harness(file, []);
+    let queries = 0;
+    const oldInvoice = { id: 'old-editor', url: origin + '/invoices/set/9ea3cbfd-b01e-4ff9-a136-87e5ef057f2c',
+        postMessage: (_, ports) => {
+            queries++;
+            setTimeout(() => h.setClients([]), 15);
+            ports[0].close();
+        } };
+    h.setClients([oldInvoice]);
+    await h.emit('message', { source: h.client, data: { action: 'skipWaiting' } });
+    assert.equal(queries, 1);
+    assert.equal(h.activations(), 1);
+});
+
+test('Enterprise first migration may activate for a known modern invoice with its local guard', async () => {
+    const [, , file] = workers[0];
+    const h = await harness(file, [], { 'blazor-cache-old-api': new Map() });
+    let queries = 0;
+    const currentInvoice = { id: 'new-editor', url: origin + '/invoices/set?invoiceType=Purchase',
+        postMessage: (message, ports) => {
+            assert.equal(message.type, 'GOLDEX_PWA_GUARD_QUERY');
+            queries++;
+            ports[0].postMessage({ type: 'GOLDEX_PWA_GUARD_READY' });
+            ports[0].close();
+        } };
+    h.setClients([currentInvoice]);
+    await h.emit('message', { source: h.client, data: { type: 'GOLDEX_PWA_ACTIVATE' } });
+    assert.equal(queries, 1);
+    assert.equal(h.activations(), 1);
+});
+
+test('Enterprise first migration checks legacy dashboard creation URL despite unknown current SPA route', async () => {
+    const [, , file] = workers[0];
+    const h = await harness(file, []);
+    h.client.url = origin + '/dashboard';
+    let queried = false;
+    h.client.postMessage = (message, ports) => {
+        if (message.type === 'GOLDEX_PWA_GUARD_QUERY') {
+            queried = true;
+            ports[0].close();
+        }
+    };
+    await h.emit('message', { source: h.client, data: { action: 'skipWaiting' } });
+    assert(queried);
+    assert.equal(h.activations(), 0);
+});
+
+test('Enterprise first migration ignores window clients of other origins', async () => {
+    const [, , file] = workers[0];
+    const h = await harness(file, []);
+    await h.emit('message', { source: h.client, data: { action: 'skipWaiting' } });
+    assert.equal(h.activations(), 1);
+});
+
+test('Enterprise modern-only generation uses the existing page guard and does not query peers', async () => {
+    const [, , file] = workers[0];
+    const h = await harness(file, [], { 'goldex-enterprise-static-v2-old': new Map([[origin + '/__goldex-sw-active__', new Response('1')]]) });
+    h.setClients([{ id: 'modern', url: origin + '/invoices/create', postMessage: () => assert.fail('modern-only generation queried') }]);
+    await h.emit('message', { source: h.client, data: { type: 'GOLDEX_PWA_ACTIVATE' } });
+    assert.equal(h.activations(), 1);
+});
+
+test('Enterprise unestablished generation remains conservative after legacy CacheStorage is cleared', async () => {
+    const [, , file] = workers[0];
+    const h = await harness(file, [], { 'goldex-enterprise-static-v2-next': new Map([[origin + '/__goldex-sw-complete__', new Response('1')]]) });
+    let queried = false;
+    h.setClients([{ id: 'unknown', url: origin + '/invoices/set/' , postMessage: (_, ports) => {
+        queried = true;
+        ports[0].close();
+    } }]);
+    await h.emit('message', { source: h.client, data: { type: 'GOLDEX_PWA_ACTIVATE' } });
+    assert(queried);
+    assert.equal(h.activations(), 0);
 });

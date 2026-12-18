@@ -46,6 +46,7 @@
         let activationAttempts = 0;
         let activationRequestedAt = 0;
         let recoveryButton;
+        let legacyClientHold;
         let started = false;
         const activationRetryMs = 5000;
         const maxActivationAttempts = 3;
@@ -107,9 +108,28 @@
             updatePanel = undefined;
         }
 
+        function showLegacyClientHold() {
+            showUpdate('نسخه جدید آماده است', 100, 'یک تب از نسخهٔ قبلی باز است. ابتدا کار نیمه‌تمام را ذخیره کنید و سپس تب‌های نسخهٔ قبلی را ببندید.');
+        }
+
         workers.addEventListener('message', event => {
-            reconcileUpdate();
             const data = event.data;
+            // During the first migration an old editor has an unconditional
+            // controllerchange reload. Only a genuinely new observer can vouch
+            // for its own local protection. This says nothing about user data.
+            if (data?.type === 'GOLDEX_PWA_GUARD_QUERY' || data?.type === 'GOLDEX_PWA_LEGACY_CLIENT_OPEN') {
+                const worker = event.source;
+                if (!worker || worker === workers.controller || worker.state !== 'installed' ||
+                    (worker !== registration?.waiting && worker !== requestedWorker && worker !== pendingWorker)) return;
+                if (data.type === 'GOLDEX_PWA_GUARD_QUERY') {
+                    try { event.ports?.[0]?.postMessage({ type: 'GOLDEX_PWA_GUARD_READY' }); } catch {}
+                } else if (worker === requestedWorker) {
+                    legacyClientHold = worker;
+                    showLegacyClientHold();
+                }
+                return;
+            }
+            reconcileUpdate();
             if (!workers.controller || event.source !== installingWorker || event.source === workers.controller || event.source.state !== 'installing' || data?.type !== 'GOLDEX_PWA_PROGRESS' || data.phase !== 'downloading' ||
                 !Number.isInteger(data.completed) || !Number.isInteger(data.total) ||
                 data.total <= 0 || data.completed < 0 || data.completed > data.total) return;
@@ -204,6 +224,16 @@
             if (hasChanges()) { showBlocked(); return; }
             const elapsed = Date.now() - activationRequestedAt;
             if (worker.state === 'installed' && registration?.waiting === worker) {
+                if (legacyClientHold === worker) {
+                    if (elapsed >= 30000 && document.visibilityState !== 'hidden') {
+                        legacyClientHold = undefined;
+                        activationAttempts = 0;
+                        sendActivation(worker);
+                    } else {
+                        showLegacyClientHold();
+                    }
+                    return;
+                }
                 if (elapsed < activationRetryMs) return;
                 if (activationAttempts < maxActivationAttempts) {
                     sendActivation(worker);
