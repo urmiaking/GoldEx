@@ -118,7 +118,7 @@ test('invoice steps navigate using a lazy-loaded module and show active step',()
  for(let i=1;i<=4;i++) assert.match(view,new RegExp('ScrollToInvoiceSectionAsync\\('+i+'\\)'));
  assert.match(view,/@onclick:preventDefault="true"/);
  assert.match(view,/aria-current="@\(_activeInvoiceStep == 1/);
- assert.match(code,/InvokeAsync<IJSObjectReference>\("import", "\.\/js\/invoice-workspace\.js"\)/);
+ assert.match(code,/InvokeOrDefaultAsync<IJSObjectReference>\("import", "\.\/js\/invoice-workspace\.js"\)/);
  assert.match(code,/InvokeVoidAsync\("scrollToSection", sectionId\)/);
  assert.match(css,/\.invoice-workspace-steps a\.is-active/);
  assert.match(js,/export function scrollToSection\(sectionId\)/);

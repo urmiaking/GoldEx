@@ -41,7 +41,6 @@ public class LicensesController(ILicenseService service, IServerLicenseService l
 
     [AllowAnonymous]
     [HttpPost(ApiRoutes.Licenses.CallbackUrl)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
     public async Task<IActionResult> Callback(LicenseCallbackRequest request, CancellationToken cancellationToken = default)
     {
         await licenseServerService.ActivateProductAsync(request, cancellationToken);

@@ -59,7 +59,6 @@ public partial class LivePriceTicker : IAsyncDisposable
         if (_prices.Count > 1)
         {
             _currentIndex = (_currentIndex + 1) % _prices.Count;
-            StateHasChanged();
         }
     }
 

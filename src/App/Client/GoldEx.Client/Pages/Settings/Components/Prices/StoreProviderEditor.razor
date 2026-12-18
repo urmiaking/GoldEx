@@ -104,7 +104,6 @@
         _loading = true;
         _failed = false;
         _options = [];
-        StateHasChanged();
         await Task.Yield();
         if (_provider != PriceProviderType.Manual)
         {

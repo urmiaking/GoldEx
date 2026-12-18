@@ -6,13 +6,13 @@ using GoldEx.Client.Components.Constants;
 
 namespace GoldEx.Calculator.Client.Services;
 
-public class QuickInvoiceStore(ILocalStorageService localStorage, AuthenticationStateProvider auth)
+public class QuickInvoiceStore(ILocalStorageService localStorage, MiniProSession proSession)
 {
     private const string StorageKey = LocalStorageKeys.QuickInvoiceList;
 
     public event EventHandler? Changed;
 
-    private async Task<bool> HasProAsync() => MiniProAccess.HasAccess((await auth.GetAuthenticationStateAsync()).User);
+    private Task<bool> HasProAsync() => proSession.HasAccessAsync();
 
     public async Task<List<QuickInvoice>> GetAllAsync()
     {

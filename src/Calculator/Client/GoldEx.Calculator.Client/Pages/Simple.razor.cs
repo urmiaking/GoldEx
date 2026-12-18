@@ -3,6 +3,7 @@ using GoldEx.Calculator.Client.Services;
 using GoldEx.Calculator.Client.ViewModels;
 using GoldEx.Client.Components.Calculator.ViewModels;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using MudBlazor;
 using System.Text.Json;
@@ -20,12 +21,25 @@ public partial class Simple
     [Inject] private QuickInvoiceBasketStore BasketStore { get; set; } = default!;
     [Inject] private QuickInvoiceStore InvoiceStore { get; set; } = default!;
     [Inject] private CalculationHistoryStore HistoryStore { get; set; } = default!;
+    [Inject] private MiniProSession ProSession { get; set; } = default!;
 
-    protected override async Task OnInitializedAsync()
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    protected override async Task OnParametersSetAsync()
     {
-        _isLoggedIn = GoldEx.Calculator.Shared.MiniProAccess.HasAccess((await AuthenticationStateProvider.GetAuthenticationStateAsync()).User);
+        var pending = AuthenticationStateTask;
+        if (pending is null)
+        {
+            _isLoggedIn = false;
+        }
+        else
+        {
+            var state = await pending;
+            if (ReferenceEquals(pending, AuthenticationStateTask))
+                _isLoggedIn = GoldEx.Calculator.Shared.MiniProAccess.HasAccess(state.User);
+        }
 
-        await base.OnInitializedAsync();
+        await base.OnParametersSetAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -67,7 +81,6 @@ public partial class Simple
             if (installed)
             {
                 _canInstall = false;
-                StateHasChanged();
             }
         }
         catch
@@ -78,7 +91,7 @@ public partial class Simple
 
     private async Task HandleAddToInvoiceAsync(QuickInvoicePayload payload)
     {
-        if (!GoldEx.Calculator.Shared.MiniProAccess.HasAccess((await AuthenticationStateProvider.GetAuthenticationStateAsync()).User)) return;
+        if (!await ProSession.HasAccessAsync()) return;
         await BasketStore.AddAsync(payload);
         _basketCount = await BasketStore.GetCountAsync();
 

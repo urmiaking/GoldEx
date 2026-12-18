@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using FluentValidation;
 using GoldEx.Client.Components.Components.Dialogs;
 using GoldEx.Client.Components.Services;
@@ -67,14 +68,16 @@ public partial class EditorForm
             _ => "invoice-core"
         };
         // Lazy import also works when this page is reached through Blazor enhanced navigation.
-        var module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/invoice-workspace.js");
+        var module = await JsRuntime.InvokeOrDefaultAsync<IJSObjectReference>("import", "./js/invoice-workspace.js");
+        if (module is null) return;
+
         try
         {
-            await module.InvokeVoidAsync("scrollToSection", sectionId);
+            await module.TryInvokeVoidAsync("scrollToSection", sectionId);
         }
         finally
         {
-            await module.DisposeAsync();
+            await module.TryDisposeAsync();
         }
     }
 
@@ -319,7 +322,6 @@ public partial class EditorForm
         if (result is { Canceled: false, Data: CustomerVm customerVm })
         {
             _model.Customer = customerVm;
-            StateHasChanged();
         }
     }
 
@@ -340,7 +342,6 @@ public partial class EditorForm
         if (result is { Canceled: false, Data: CustomerVm customerVm })
         {
             _model.Customer = customerVm;
-            StateHasChanged();
         }
     }
 
@@ -468,7 +469,6 @@ public partial class EditorForm
                     _model.AddProductItem(item);
                 }
             }
-            StateHasChanged();
         }
     }
 
@@ -555,7 +555,6 @@ public partial class EditorForm
             // Reserve and assign barcode if needed
             await AssignReservedBarcodeIfNeeded(BarcodeType.Product, productItemVm, null);
 
-            StateHasChanged();
         }
     }
 
@@ -719,7 +718,8 @@ public partial class EditorForm
             }
         };
 
-        await JsRuntime.InvokeVoidAsync("printDynamicBarcode", SettingsForJs, data);
+        if (!await JsRuntime.TryInvokeVoidAsync("printDynamicBarcode", SettingsForJs, data))
+            AddErrorToast("چاپ برچسب در مرورگر انجام نشد.");
     }
 
     #endregion
@@ -791,7 +791,6 @@ public partial class EditorForm
                     _model.AddCoinItem(item);
                 }
             }
-            StateHasChanged();
         }
     }
 
@@ -856,7 +855,6 @@ public partial class EditorForm
         {
             coinItemVm.UpdateFrom(coinItem);
             await AssignReservedBarcodeIfNeeded(BarcodeType.Coin, null, coinItem);
-            StateHasChanged();
         }
     }
 
@@ -886,7 +884,8 @@ public partial class EditorForm
             wage = ""
         };
 
-        await JsRuntime.InvokeVoidAsync("printDynamicBarcode", SettingsForJs, data);
+        if (!await JsRuntime.TryInvokeVoidAsync("printDynamicBarcode", SettingsForJs, data))
+            AddErrorToast("چاپ برچسب در مرورگر انجام نشد.");
     }
 
     #endregion
@@ -933,7 +932,6 @@ public partial class EditorForm
                     _model.AddCurrencyItem(item);
                 }
             }
-            StateHasChanged();
         }
     }
 
@@ -967,7 +965,6 @@ public partial class EditorForm
         {
             currencyItem.RecalculateAmounts();
             _model.AddCurrencyItem(currencyItem);
-            StateHasChanged();
         }
     }
 
@@ -990,7 +987,6 @@ public partial class EditorForm
         if (result is { Canceled: false, Data: CurrencyItemVm resultItem })
         {
             currencyItemVm.UpdateFrom(resultItem);
-            StateHasChanged();
         }
     }
 
@@ -1023,7 +1019,6 @@ public partial class EditorForm
         if (result is { Canceled: false, Data: UsedProductVm resultItem })
         {
             usedProduct.UpdateFrom(resultItem);
-            StateHasChanged();
         }
     }
 
@@ -1072,7 +1067,6 @@ public partial class EditorForm
         {
             usedProduct.RecalculateAmounts();
             _model.AddUsedProduct(usedProduct);
-            StateHasChanged();
         }
     }
 
@@ -1092,7 +1086,8 @@ public partial class EditorForm
             wage = "F:" + "---"
         };
 
-        await JsRuntime.InvokeVoidAsync("printDynamicBarcode", SettingsForJs, data);
+        if (!await JsRuntime.TryInvokeVoidAsync("printDynamicBarcode", SettingsForJs, data))
+            AddErrorToast("چاپ برچسب در مرورگر انجام نشد.");
     }
 
     #endregion
@@ -1241,7 +1236,6 @@ public partial class EditorForm
                 });
         }
 
-        StateHasChanged();
     }
 
     private async Task LoadExchangeRateAsync()
@@ -1363,7 +1357,6 @@ public partial class EditorForm
         await LoadInvoiceNumberAsync();
         await LoadGramPriceAsync();
         SetHelpContext(invoiceType);
-        StateHasChanged();
     }
 
     private void SetHelpContext(InvoiceType invoiceType)
@@ -1425,7 +1418,8 @@ public partial class EditorForm
             return;
 
         var previewUrl = GetPrintPreviewUrl(id);
-        if (!await JsRuntime.InvokeAsync<bool>("GoldEx.openInvoicePrintPopup", previewUrl))
+        var (opened, hasPopup) = await JsRuntime.TryInvokeAsync<bool>("GoldEx.openInvoicePrintPopup", previewUrl);
+        if (!opened || !hasPopup)
             Navigation.NavigateTo(previewUrl, forceLoad: true);
     }
 

@@ -170,14 +170,16 @@
     {
         var payload = Invoice.ToPayload();
         var json = JsonSerializer.Serialize(payload, QuickInvoicePayload.JsonOptions);
-        await JSRuntime.InvokeVoidAsync("quickInvoice.printFromPayload", json);
+        if (!await JSRuntime.TryInvokeVoidAsync("quickInvoice.printFromPayload", json))
+            Snackbar.Add("چاپ فاکتور در مرورگر انجام نشد.", Severity.Error);
     }
 
     private async Task PrintThermal()
     {
         var payload = Invoice.ToPayload();
         var json = JsonSerializer.Serialize(payload, QuickInvoicePayload.JsonOptions);
-        await JSRuntime.InvokeVoidAsync("quickInvoice.printThermalFromPayload", json);
+        if (!await JSRuntime.TryInvokeVoidAsync("quickInvoice.printThermalFromPayload", json))
+            Snackbar.Add("چاپ فاکتور در مرورگر انجام نشد.", Severity.Error);
     }
 
     private async Task CopyTextToClipboard()
@@ -203,7 +205,8 @@
             ? $"https://api.whatsapp.com/send?text={encoded}"
             : $"https://api.whatsapp.com/send?phone={phone}&text={encoded}";
 
-        await JSRuntime.InvokeVoidAsync("open", url, "_blank");
+        if (!await JSRuntime.TryInvokeVoidAsync("open", url, "_blank"))
+            Snackbar.Add("مرورگر نتوانست پنجرهٔ ارسال را باز کند.", Severity.Error);
     }
 
     private async Task ShareBale()
@@ -211,7 +214,8 @@
         var text = GenerateFormattedReceipt();
         var encoded = Uri.EscapeDataString(text);
         var url = $"https://web.bale.ai/#/im?text={encoded}";
-        await JSRuntime.InvokeVoidAsync("open", url, "_blank");
+        if (!await JSRuntime.TryInvokeVoidAsync("open", url, "_blank"))
+            Snackbar.Add("مرورگر نتوانست پنجرهٔ ارسال را باز کند.", Severity.Error);
     }
 
     private async Task ShareEitaa()
@@ -219,7 +223,8 @@
         var text = GenerateFormattedReceipt();
         var encoded = Uri.EscapeDataString(text);
         var url = $"https://eitaa.com/share/url?text={encoded}";
-        await JSRuntime.InvokeVoidAsync("open", url, "_blank");
+        if (!await JSRuntime.TryInvokeVoidAsync("open", url, "_blank"))
+            Snackbar.Add("مرورگر نتوانست پنجرهٔ ارسال را باز کند.", Severity.Error);
     }
 
     private async Task ShareSms()
@@ -228,7 +233,8 @@
         var phone = Invoice.CustomerPhone ?? string.Empty;
         var encoded = Uri.EscapeDataString(text);
         var url = $"sms:{phone}?body={encoded}";
-        await JSRuntime.InvokeVoidAsync("open", url, "_self");
+        if (!await JSRuntime.TryInvokeVoidAsync("open", url, "_self"))
+            Snackbar.Add("مرورگر نتوانست پنجرهٔ ارسال را باز کند.", Severity.Error);
     }
 
     private string GenerateFormattedReceipt()

@@ -333,7 +333,7 @@ public partial class SmartTrayPage
     [JSInvokable]
     public async Task OnHardwareBarcodeScanned(string barcode)
     {
-        await InvokeAsync(() => OnBarcodeProcessedAsync(barcode));
+        await InvokeAsync(() => EventCallback.Factory.Create<string>(this, OnBarcodeProcessedAsync).InvokeAsync(barcode));
     }
 
     private async Task OnBarcodeProcessedAsync(string rawBarcode)
@@ -342,7 +342,6 @@ public partial class SmartTrayPage
 
         var barcode = rawBarcode.Trim();
         _isProcessingBarcode = true;
-        StateHasChanged();
 
         try
         {
@@ -380,7 +379,6 @@ public partial class SmartTrayPage
         finally
         {
             _isProcessingBarcode = false;
-            StateHasChanged();
         }
     }
 

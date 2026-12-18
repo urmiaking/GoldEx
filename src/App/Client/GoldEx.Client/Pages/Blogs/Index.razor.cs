@@ -48,6 +48,5 @@ public partial class Index
         _selectedPost = null;
         _isEditMode = false;
         _isCreateMode = false;
-        StateHasChanged();
     }
 }

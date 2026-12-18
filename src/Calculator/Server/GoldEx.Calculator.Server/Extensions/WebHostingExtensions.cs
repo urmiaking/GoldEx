@@ -58,7 +58,6 @@ public static class WebHostingExtensions
 
         if (app.Environment.IsDevelopment())
         {
-            app.UseWebAssemblyDebugging();
             app.UseSwagger();
             app.UseSwaggerUI();
         }

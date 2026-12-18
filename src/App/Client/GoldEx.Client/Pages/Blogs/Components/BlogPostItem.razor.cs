@@ -77,7 +77,6 @@ public partial class BlogPostItem
             await OnPostSaved.InvokeAsync();
         }
 
-        StateHasChanged();
     }
     private void HandleEditCancelled()
     {

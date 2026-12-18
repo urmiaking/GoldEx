@@ -1,6 +1,6 @@
 @using GoldEx.Client.Components.Services
-@using GoldEx.Shared.DTOs.Licenses
 @using GoldEx.Shared.Services.Abstractions
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.JSInterop
 
 @inherits LayoutComponentBase
@@ -42,12 +42,12 @@ else
     private int _unreadCount;
     private Drawer? _navigation;
     private Notifications? _notifications;
-    private GetLicenseResponse? _license;
 
     [Inject] private IJSRuntime JsRuntime { get; set; } = default!;
     [Inject] private ILicenseService LicenceService { get; set; } = default!;
     [Inject] private LicenseState LicenseState { get; set; } = default!;
-    [Inject] private AuthenticationStateProvider AuthenticationStateProvider { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private Task<AuthenticationState>? _observedAuthenticationState;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -65,19 +65,25 @@ else
         await base.OnAfterRenderAsync(firstRender);
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Navigation.LocationChanged += OnLocationChanged;
+        base.OnInitialized();
+    }
 
-        if (!StoreContext.IsCustomDomain)
-        {
-            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    protected override async Task OnParametersSetAsync()
+    {
+        var pending = AuthenticationStateTask;
+        if (StoreContext.IsCustomDomain || ReferenceEquals(pending, _observedAuthenticationState)) return;
+        _observedAuthenticationState = pending;
 
-            if (authState.User.Identity?.IsAuthenticated == true) 
-                await GetLicenseAsync();
-        }
+        LicenseState.Clear();
+        if (pending is null || (await pending).User.Identity?.IsAuthenticated != true
+            || !ReferenceEquals(pending, AuthenticationStateTask)) return;
 
-        await base.OnInitializedAsync();
+        var license = await LicenceService.GetLicenseAsync();
+        if (!ReferenceEquals(pending, AuthenticationStateTask)) return;
+        LicenseState.Set(license);
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
@@ -93,12 +99,6 @@ else
     {
         if (_navigation is not null) await _navigation.CloseAsync();
         if (_notifications is not null) await _notifications.OpenAsync();
-    }
-
-    private async Task GetLicenseAsync()
-    {
-        _license = await LicenceService.GetLicenseAsync();
-        LicenseState.Set(_license);
     }
 
     public void Dispose()

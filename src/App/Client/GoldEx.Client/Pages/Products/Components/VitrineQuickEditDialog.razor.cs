@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Shared.Enums;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Products.ViewModels;
@@ -151,8 +152,10 @@ public partial class VitrineQuickEditDialog
     private async Task CopyVitrineUrlAsync()
     {
         if (string.IsNullOrWhiteSpace(PublicVitrineUrl)) return;
-        await JSRuntime.InvokeVoidAsync("navigator.clipboard.writeText", PublicVitrineUrl);
-        AddSuccessToast($"لینک عمومی کالا کپی شد: {PublicVitrineUrl}");
+        if (await JSRuntime.TryInvokeVoidAsync("navigator.clipboard.writeText", PublicVitrineUrl))
+            AddSuccessToast($"لینک عمومی کالا کپی شد: {PublicVitrineUrl}");
+        else
+            AddErrorToast("مرورگر نتوانست لینک را کپی کند.");
     }
 
     private void SetMainImage(ProductImageDto target)

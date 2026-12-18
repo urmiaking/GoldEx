@@ -17,7 +17,7 @@ internal class MoltenGoldTradeRepository(GoldExDbContext context) :
         if (!context.Database.IsSqlServer())
             return;
         var resource = $"goldex-molten-desk:{context.CurrentStoreId.Value}";
-        await context.Database.ExecuteSqlInterpolatedAsync($"""
+        await context.Database.ExecuteSqlAsync($"""
             DECLARE @result int;
             EXEC @result = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
             IF @result < 0 THROW 50001, 'Could not lock molten gold desk.', 1;

@@ -34,7 +34,6 @@ public partial class PaymentConfirmation
             return;
 
         isSubmitting = true;
-        StateHasChanged();
 
         try
         {
@@ -47,7 +46,6 @@ public partial class PaymentConfirmation
         catch
         {
             isSubmitting = false;
-            StateHasChanged();
         }
     }
 }

@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Pages.InventoryStocks.ViewModels;
 using GoldEx.Client.Pages.Invoices.ViewModels;
 using GoldEx.Client.Pages.Products.Components;
@@ -460,7 +461,8 @@ public partial class InventoryStockList
             }
         };
 
-        await JsRuntime.InvokeVoidAsync("printDynamicBarcode", SettingsForJs, data);
+        if (!await JsRuntime.TryInvokeVoidAsync("printDynamicBarcode", SettingsForJs, data))
+            AddErrorToast("چاپ برچسب در مرورگر انجام نشد.");
     }
 
     private async Task OnPrintCoinBarcode(InventoryStockVm item)
@@ -473,7 +475,8 @@ public partial class InventoryStockList
             wage = ""
         };
 
-        await JsRuntime.InvokeVoidAsync("printDynamicBarcode", SettingsForJs, data);
+        if (!await JsRuntime.TryInvokeVoidAsync("printDynamicBarcode", SettingsForJs, data))
+            AddErrorToast("چاپ برچسب در مرورگر انجام نشد.");
     }
 
     private async Task<UnitType?> GetPriceUnitAsync(Guid wagePriceUnitId)
@@ -636,8 +639,10 @@ public partial class InventoryStockList
             _currentStore?.Slug ?? "default",
             context.Product.Barcode);
 
-        await JsRuntime.InvokeVoidAsync("navigator.clipboard.writeText", url);
-        AddSuccessToast($"لینک عمومی کالا کپی شد: {url}");
+        if (await JsRuntime.TryInvokeVoidAsync("navigator.clipboard.writeText", url))
+            AddSuccessToast($"لینک عمومی کالا کپی شد: {url}");
+        else
+            AddErrorToast("مرورگر نتوانست لینک را کپی کند.");
     }
 
     private async Task OnEditProduct(InventoryStockVm context)

@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.InventoryEntry.ViewModels;
 using GoldEx.Client.Pages.Invoices.Components;
@@ -135,7 +136,8 @@ public partial class ProductList
             }
         };
 
-        await JsRuntime.InvokeVoidAsync("printDynamicBarcode", SettingsForJs, data);
+        if (!await JsRuntime.TryInvokeVoidAsync("printDynamicBarcode", SettingsForJs, data))
+            AddErrorToast("چاپ برچسب در مرورگر انجام نشد.");
     }
 
     private async Task RemoveItem(ProductItemVm context)
@@ -186,7 +188,6 @@ public partial class ProductList
             productItem.Index = GetLastItemIndexNumber() + 1;
             Model.ProductItems.Add(productItem);
 
-            StateHasChanged();
         }
     }
 
@@ -205,7 +206,6 @@ public partial class ProductList
                 item.Index = GetLastItemIndexNumber() + 1;
                 Model.ProductItems.Add(item);
             }
-            StateHasChanged();
         }
     }
 

@@ -127,7 +127,6 @@ public partial class CoinBubbleComponent : IAsyncDisposable
                 var match = matchedCoins.FirstOrDefault(x => x.Type == coin.Type);
                 if (match?.MarketPrice > 0) coin.MarketPrice = match.MarketPrice;
             }
-            StateHasChanged();
         }
         catch
         {

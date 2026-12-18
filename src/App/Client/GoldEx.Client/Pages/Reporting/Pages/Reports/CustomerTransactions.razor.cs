@@ -1,4 +1,5 @@
-﻿using GoldEx.Sdk.Common.Extensions;
+using GoldEx.Client.Components.Extensions;
+using GoldEx.Sdk.Common.Extensions;
 using GoldEx.Shared.DTOs.Reporting;
 using GoldEx.Shared.Routings;
 using Microsoft.AspNetCore.Components;
@@ -15,7 +16,9 @@ public partial class CustomerTransactions
         var url = ClientRoutes.Reporting.Print.CustomerTransactions
             .AppendQueryString(WriteFilterToQuery());
 
-        await JsRuntime.InvokeVoidAsync("openReportPopup", Navigation.ToAbsoluteUri(url).ToString());
+        var (opened, hasPopup) = await JsRuntime.TryInvokeAsync<bool>("openReportPopup", Navigation.ToAbsoluteUri(url).ToString());
+        if (!opened || !hasPopup)
+            AddWarningToast("برای چاپ گزارش، اجازهٔ باز شدن پنجره را در مرورگر بدهید.");
     }
 
     private void OpenReference((string RefType, Guid? RefId) reference)

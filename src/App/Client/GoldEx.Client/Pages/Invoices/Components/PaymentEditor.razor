@@ -588,7 +588,7 @@
                                         <MudIconButton Icon="@Icons.Material.Filled.Visibility"
                                                        Color="Color.Default"
                                                        Size="Size.Medium"
-                                                       OnClick="@(() => JsRuntime.InvokeVoidAsync("openImageInNewTab", _checkImagePreviewUrl))" />
+                                                       OnClick="OpenCheckImagePreviewAsync" />
                                         <MudFileUpload T="IBrowserFile"
                                                        @bind-Files="Model.CheckImageFile"
                                                        For="@(() => Model.CheckImageFile!)"

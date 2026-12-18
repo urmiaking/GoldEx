@@ -54,7 +54,6 @@ public partial class CurrencyList
             currencyItem.Index = GetLastItemIndexNumber() + 1;
             Model.CurrencyItems.Add(currencyItem);
 
-            StateHasChanged();
         }
     }
 

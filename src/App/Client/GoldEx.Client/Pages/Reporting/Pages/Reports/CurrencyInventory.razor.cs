@@ -1,4 +1,5 @@
-﻿using GoldEx.Sdk.Common.Extensions;
+using GoldEx.Client.Components.Extensions;
+using GoldEx.Sdk.Common.Extensions;
 using GoldEx.Shared.Routings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -14,6 +15,8 @@ public partial class CurrencyInventory
         var url = ClientRoutes.Reporting.Print.CurrencyInventory
             .AppendQueryString(WriteFilterToQuery());
 
-        await JsRuntime.InvokeVoidAsync("openReportPopup", Navigation.ToAbsoluteUri(url).ToString());
+        var (opened, hasPopup) = await JsRuntime.TryInvokeAsync<bool>("openReportPopup", Navigation.ToAbsoluteUri(url).ToString());
+        if (!opened || !hasPopup)
+            AddWarningToast("برای چاپ گزارش، اجازهٔ باز شدن پنجره را در مرورگر بدهید.");
     }
 }

@@ -1,7 +1,9 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Calculator.Client.Services;
 using GoldEx.Calculator.Client.ViewModels;
 using GoldEx.Client.Components.Calculator.ViewModels;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using MudBlazor;
 using System.Text.Json;
@@ -19,21 +21,52 @@ public partial class InvoiceList
     [Inject] private IJSRuntime JsRuntime { get; set; } = default!;
     [Parameter] public string? Class { get; set; }
 
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private Task<AuthenticationState>? _observedAuthenticationState;
+
     protected override async Task OnInitializedAsync()
     {
-        _isLoggedIn = (await AuthenticationStateProvider.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
-
-        if (_isLoggedIn) 
-            await LoadInvoicesAsync();
-
-        InvoiceStore.Changed += async (_, _) =>
-        {
-            await LoadInvoicesAsync();
-            if (_table != null)
-                await _table.ReloadServerData();
-        };
-
+        InvoiceStore.Changed += OnInvoicesChanged;
         await base.OnInitializedAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var pending = AuthenticationStateTask;
+        if (!ReferenceEquals(_observedAuthenticationState, pending))
+        {
+            _observedAuthenticationState = pending;
+            _isLoggedIn = false;
+            _invoices = null;
+            if (pending is not null)
+            {
+                var state = await pending;
+                if (ReferenceEquals(pending, AuthenticationStateTask) && state.User.Identity?.IsAuthenticated == true)
+                {
+                    _isLoggedIn = true;
+                    await LoadInvoicesAsync();
+                }
+            }
+        }
+
+        await base.OnParametersSetAsync();
+    }
+
+    private async void OnInvoicesChanged(object? sender, EventArgs args)
+    {
+        await InvokeAsync(async () =>
+        {
+            if (!_isLoggedIn) return;
+            await LoadInvoicesAsync();
+            if (_table is not null)
+                await _table.ReloadServerData();
+        });
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        InvoiceStore.Changed -= OnInvoicesChanged;
+        await base.DisposeAsync();
     }
 
     private async Task LoadInvoicesAsync()
@@ -120,14 +153,16 @@ public partial class InvoiceList
     {
         var payload = invoice.ToPayload();
         var json = JsonSerializer.Serialize(payload, QuickInvoicePayload.JsonOptions);
-        await JsRuntime.InvokeVoidAsync("quickInvoice.printFromPayload", json);
+        if (!await JsRuntime.TryInvokeVoidAsync("quickInvoice.printFromPayload", json))
+            AddErrorToast("چاپ فاکتور در مرورگر انجام نشد.");
     }
 
     private async Task RePrintThermalInvoice(QuickInvoice invoice)
     {
         var payload = invoice.ToPayload();
         var json = JsonSerializer.Serialize(payload, QuickInvoicePayload.JsonOptions);
-        await JsRuntime.InvokeVoidAsync("quickInvoice.printThermalFromPayload", json);
+        if (!await JsRuntime.TryInvokeVoidAsync("quickInvoice.printThermalFromPayload", json))
+            AddErrorToast("چاپ فاکتور در مرورگر انجام نشد.");
     }
 
     private async Task OpenShareDialogAsync(QuickInvoice invoice)

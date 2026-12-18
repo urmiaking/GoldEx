@@ -205,7 +205,6 @@ public partial class CoinItemEditor
         if (result is { Canceled: false, Data: CustomerVm customerVm })
         {
             Model.CoinInstance.CoinPackage.Issuer = customerVm;
-            StateHasChanged();
         }
     }
 

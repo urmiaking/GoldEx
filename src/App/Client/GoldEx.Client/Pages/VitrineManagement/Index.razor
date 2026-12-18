@@ -284,9 +284,11 @@ else
     private async Task<Guid?> TouchTargetAsync(TouchEventArgs e)
     {
         if (e.ChangedTouches.Length == 0) return null;
-        _dragModule ??= await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/vitrine-collection-drag.js");
+        _dragModule ??= await JsRuntime.InvokeOrDefaultAsync<IJSObjectReference>("import", "./js/vitrine-collection-drag.js");
+        if (_dragModule is null) return null;
+
         var point = e.ChangedTouches[0];
-        var target = await _dragModule.InvokeAsync<string?>("collectionAt", point.ClientX, point.ClientY);
+        var target = await _dragModule.InvokeOrDefaultAsync<string>("collectionAt", point.ClientX, point.ClientY);
         return Guid.TryParse(target, out var id) ? id : null;
     }
 

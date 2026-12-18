@@ -45,9 +45,5 @@
     [Parameter] public ReportFilterVmBase Model { get; set; } = default!;
     [Parameter] public EventCallback<ReportFilterVmBase> OnSubmit { get; set; }
 
-    private async Task Submit(EditContext editContext)
-    {
-        if (editContext.Validate())
-            await OnSubmit.InvokeAsync(Model);
-    }
+    private Task Submit() => OnSubmit.InvokeAsync(Model);
 }

@@ -84,7 +84,6 @@ public partial class CurrencyList
                 Model.CurrencyItems.Add(item);
             }
 
-            StateHasChanged();
         }
     }
 }

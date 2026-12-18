@@ -132,7 +132,6 @@ public partial class CustomersInsightOverview : IAsyncDisposable
         {
             _currentBalanceIndex = (_currentBalanceIndex + 1) % _overallBalances.Count;
             StartSlideTimer();
-            StateHasChanged();
         }
     }
 

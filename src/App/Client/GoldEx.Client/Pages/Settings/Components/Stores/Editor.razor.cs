@@ -39,7 +39,6 @@ public partial class Editor
             await stream.CopyToAsync(ms);
             var bytes = ms.ToArray();
             _logoPreviewUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(bytes)}";
-            StateHasChanged();
         }
         catch (Exception ex)
         {
@@ -59,7 +58,6 @@ public partial class Editor
             await stream.CopyToAsync(ms);
             var bytes = ms.ToArray();
             _backgroundPreviewUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(bytes)}";
-            StateHasChanged();
         }
         catch (Exception ex)
         {

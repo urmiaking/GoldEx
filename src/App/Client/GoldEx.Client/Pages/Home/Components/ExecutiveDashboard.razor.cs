@@ -340,7 +340,6 @@ public partial class ExecutiveDashboard : IAsyncDisposable
         if (_salesSummaries.Count > 1)
         {
             _salesIndex = (_salesIndex + 1) % _salesSummaries.Count;
-            StateHasChanged();
         }
     }
 
@@ -349,7 +348,6 @@ public partial class ExecutiveDashboard : IAsyncDisposable
         if (_receivableSummaries.Count > 1)
         {
             _receivableIndex = (_receivableIndex + 1) % _receivableSummaries.Count;
-            StateHasChanged();
         }
     }
 
@@ -358,7 +356,6 @@ public partial class ExecutiveDashboard : IAsyncDisposable
         if (_payableSummaries.Count > 1)
         {
             _payableIndex = (_payableIndex + 1) % _payableSummaries.Count;
-            StateHasChanged();
         }
     }
 
@@ -367,7 +364,6 @@ public partial class ExecutiveDashboard : IAsyncDisposable
         if (_stockCategorySummaries.Count > 1)
         {
             _stockCategoryIndex = (_stockCategoryIndex + 1) % _stockCategorySummaries.Count;
-            StateHasChanged();
         }
     }
 

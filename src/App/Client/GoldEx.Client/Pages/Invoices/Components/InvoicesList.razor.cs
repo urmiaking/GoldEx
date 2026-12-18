@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Invoices.ViewModels;
 using GoldEx.Sdk.Common.Data;
@@ -45,9 +46,10 @@ public partial class InvoicesList
         await base.OnAfterRenderAsync(firstRender);
         if (!firstRender || CustomerId.HasValue) return;
 
-        _stickyModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/invoice-sticky-header.js");
-        _stickyTracker = await _stickyModule.InvokeAsync<IJSObjectReference>(
-            "trackFilterHeight", _invoiceDirectory, _invoiceFilters);
+        _stickyModule = await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./js/invoice-sticky-header.js");
+        if (_stickyModule is not null)
+            _stickyTracker = await _stickyModule.InvokeOrDefaultAsync<IJSObjectReference>(
+                "trackFilterHeight", _invoiceDirectory, _invoiceFilters);
     }
 
     public override async ValueTask DisposeAsync()

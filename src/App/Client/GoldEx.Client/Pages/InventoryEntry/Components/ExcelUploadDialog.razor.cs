@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Invoices.ViewModels;
 using GoldEx.Shared.DTOs.InventoryEntries;
@@ -39,13 +40,13 @@ public partial class ExcelUploadDialog
         _fileName = _selectedFile.Name;
         _fileReady = true;
 
-        StateHasChanged();
     }
 
     private async Task DownloadTemplate()
     {
         var url = ApiUrls.Files.GetInventoryEntryTemplate();
-        await JsRuntime.InvokeVoidAsync("open", url, "_blank");
+        if (!await JsRuntime.TryInvokeVoidAsync("open", url, "_blank"))
+            AddErrorToast("مرورگر نتوانست فایل نمونه را باز کند.");
     }
 
     private async Task HandleUpload()

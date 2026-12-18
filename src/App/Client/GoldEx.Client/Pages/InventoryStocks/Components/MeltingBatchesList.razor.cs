@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.InventoryStocks.ViewModels;
 using GoldEx.Sdk.Common.Data;
@@ -193,7 +194,8 @@ public partial class MeltingBatchesList
                 _ => "ندارد"
             })
         };
-        await JsRuntime.InvokeVoidAsync("printBarcode", labelData);
+        if (!await JsRuntime.TryInvokeVoidAsync("printBarcode", labelData))
+            AddErrorToast("چاپ برچسب در مرورگر انجام نشد.");
     }
     private void OnCreateMeltingBatch() =>
         Navigation.NavigateTo(ClientRoutes.InventoryStocks.MeltingBatches.Create);

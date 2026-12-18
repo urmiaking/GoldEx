@@ -5,14 +5,14 @@ using GoldEx.Calculator.Client.ViewModels;
 
 namespace GoldEx.Calculator.Client.Services;
 
-public class CalculationHistoryStore(ILocalStorageService localStorage, AuthenticationStateProvider auth)
+public class CalculationHistoryStore(ILocalStorageService localStorage, MiniProSession proSession)
 {
     private const string StorageKey = "GoldEx_Calc_History";
     private const int MaxItems = 15;
 
     public event EventHandler? Changed;
 
-    private async Task<bool> HasProAsync() => MiniProAccess.HasAccess((await auth.GetAuthenticationStateAsync()).User);
+    private Task<bool> HasProAsync() => proSession.HasAccessAsync();
 
     public async Task<List<CalculationHistoryItem>> GetAllAsync()
     {

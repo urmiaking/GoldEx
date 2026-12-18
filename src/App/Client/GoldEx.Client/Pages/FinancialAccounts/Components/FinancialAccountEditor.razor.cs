@@ -160,7 +160,6 @@ public partial class FinancialAccountEditor
                 throw new ArgumentOutOfRangeException(nameof(type), type, null);
         }
 
-        StateHasChanged();
     }
 
     private void OnCashAccountTypeChanged(CashAccountType cashAccountType)
@@ -174,6 +173,5 @@ public partial class FinancialAccountEditor
             Model.BrokerName = null;
         }
 
-        StateHasChanged();
     }
 }

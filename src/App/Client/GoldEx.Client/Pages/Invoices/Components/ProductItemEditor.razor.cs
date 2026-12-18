@@ -193,7 +193,6 @@ public partial class ProductItemEditor
                 OnWageTypeChanged(product.WageType);
             }
 
-            StateHasChanged();
         }
 
         Model.Product.Name = name;
@@ -244,14 +243,12 @@ public partial class ProductItemEditor
                 throw new ArgumentOutOfRangeException(nameof(wageType), wageType, null);
         }
 
-        StateHasChanged();
     }
 
     private void OnAddGemStone()
     {
         Model.Product.Stones ??= [];
         Model.Product.Stones.Add(new GemStoneVm());
-        StateHasChanged();
     }
 
     private void OnRemoveGemStone(int index)
@@ -313,7 +310,6 @@ public partial class ProductItemEditor
         if (result is { Canceled: false, Data: true })
         {
             await LoadCategoriesAsync();
-            StateHasChanged();
         }
     }
 
@@ -340,7 +336,6 @@ public partial class ProductItemEditor
                         Model.StonePriceUnitExchangeRate = response.ExchangeRate.Value;
                 });
 
-        StateHasChanged();
     }
 
     private void OnTotalWeightChanged(decimal? totalWeight)
@@ -350,13 +345,11 @@ public partial class ProductItemEditor
         {
             Model.Product.Weight = totalWeight;
         }
-        StateHasChanged();
     }
 
     private void OnWageChanged(decimal? wage)
     {
         Model.Product.Wage = wage;
-        StateHasChanged();
     }
 
     private async Task PurchaseWageTypeChanged(WageType? wageType)
@@ -388,7 +381,6 @@ public partial class ProductItemEditor
                 throw new ArgumentOutOfRangeException(nameof(wageType), wageType, null);
         }
 
-        StateHasChanged();
     }
 
     #region Customer
@@ -431,7 +423,6 @@ public partial class ProductItemEditor
         if (result is { Canceled: false, Data: CustomerVm customerVm })
         {
             Model.Product.MoltenGold!.Assayer = customerVm;
-            StateHasChanged();
         }
     }
 

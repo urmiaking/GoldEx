@@ -10,6 +10,7 @@ using GoldEx.Shared.Helpers;
 using GoldEx.Shared.Routings;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 
 namespace GoldEx.Client.Components.Calculator.Components;
@@ -78,6 +79,8 @@ public partial class SimpleCalculator
     private GetPriceUnitTitleResponse DefaultPriceUnit => _priceUnits.FirstOrDefault(x => x.IsDefault)
                                                            ?? new GetPriceUnitTitleResponse(Guid.Empty, "تومان", false, true, false);
 
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private Task<AuthenticationState>? _observedAuthenticationState;
     private bool IsAuthenticated { get; set; }
 
     protected override async Task OnInitializedAsync()
@@ -85,7 +88,9 @@ public partial class SimpleCalculator
         try
         {
             PriceStateService.OnPricesUpdated += OnPricesUpdated;
-            IsAuthenticated = await GetIsAuthenticatedAsync();
+            _observedAuthenticationState = AuthenticationStateTask;
+            IsAuthenticated = _observedAuthenticationState is { } pending
+                && (await pending).User.Identity?.IsAuthenticated == true;
 
             RestorePersistedState();
 
@@ -103,6 +108,36 @@ public partial class SimpleCalculator
         }
 
         await base.OnInitializedAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var pending = AuthenticationStateTask;
+        if (!ReferenceEquals(pending, _observedAuthenticationState))
+        {
+            _observedAuthenticationState = pending;
+            var authenticated = pending is not null && (await pending).User.Identity?.IsAuthenticated == true;
+            if (!ReferenceEquals(pending, AuthenticationStateTask)) return;
+
+            // Currency choices and settings are account-dependent, unlike the user's draft amount and weight.
+            IsAuthenticated = authenticated;
+            _priceUnits = [];
+            _settings = null;
+            _model.PriceUnit = null;
+            _model.WagePriceUnit = null;
+            _model.StonePriceUnit = null;
+            if (!authenticated)
+            {
+                _model.ProfitPercent = 7;
+                _model.TaxPercent = 10;
+            }
+            await EnsurePriceUnitsLoadedAsync();
+            if (authenticated)
+                await LoadSettingsAsync();
+            await LoadGramPriceAsync();
+        }
+
+        await base.OnParametersSetAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -200,12 +235,6 @@ public partial class SimpleCalculator
             return;
 
         await LoadGramPriceAsync();
-    }
-
-    private async Task<bool> GetIsAuthenticatedAsync()
-    {
-        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        return authenticationState.User.Identity is { IsAuthenticated: true };
     }
 
     private async Task LoadSettingsAsync()
@@ -490,7 +519,6 @@ public partial class SimpleCalculator
 
         await Calculate();
 
-        StateHasChanged();
     }
 
     private async Task OnBarcodeChanged(string? barcode)
@@ -619,7 +647,6 @@ public partial class SimpleCalculator
         ResetModel();
         _quickInvoiceProductName = null;
         await Calculate();
-        StateHasChanged();
 
         AddSuccessToast("کالا با موفقیت به فاکتور اضافه شد");
     }

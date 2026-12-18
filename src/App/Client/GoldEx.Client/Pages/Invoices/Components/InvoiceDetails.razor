@@ -192,9 +192,16 @@
     {
         await base.OnAfterRenderAsync(firstRender);
         if (!firstRender) return;
-        _self = DotNetObjectReference.Create(this);
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/invoice-details.js");
-        _observer = await _module.InvokeAsync<IJSObjectReference>("observeVisible", _root, _self);
+        _module = await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./js/invoice-details.js");
+        if (_module is not null)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _observer = await _module.InvokeOrDefaultAsync<IJSObjectReference>("observeVisible", _root, _self);
+        }
+
+        // If observation is unavailable, render the invoice's transactions eagerly instead of leaving a placeholder.
+        if (_observer is null)
+            await ActivateAsync();
     }
 
     [JSInvokable]

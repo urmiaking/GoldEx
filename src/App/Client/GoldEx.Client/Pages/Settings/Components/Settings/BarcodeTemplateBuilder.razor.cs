@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Pages.Settings.ViewModels;
 using GoldEx.Shared.DTOs.Settings.Barcodes;
 using GoldEx.Shared.Enums;
@@ -186,9 +187,20 @@ public partial class BarcodeTemplateBuilder
 
     private async Task ResetZoom()
     {
-        await using var module = await JsRuntime.InvokeAsync<IJSObjectReference>(
+        var module = await JsRuntime.InvokeOrDefaultAsync<IJSObjectReference>(
             "import", "./_content/GoldEx.Client.Components/js/barcode-preview.js");
-        _zoomLevel = await module.InvokeAsync<double>("fit", _canvas);
+        if (module is null) return;
+
+        try
+        {
+            var (succeeded, zoom) = await module.TryInvokeAsync<double>("fit", _canvas);
+            if (succeeded)
+                _zoomLevel = zoom;
+        }
+        finally
+        {
+            await module.TryDisposeAsync();
+        }
     }
 
     private string GetPositionLabel(BarcodePosition position)
@@ -248,7 +260,8 @@ public partial class BarcodeTemplateBuilder
             }).ToArray()
         };
 
-        await JsRuntime.InvokeVoidAsync("printDynamicBarcode", settingsForJs, testData);
+        if (!await JsRuntime.TryInvokeVoidAsync("printDynamicBarcode", settingsForJs, testData))
+            AddErrorToast("چاپ نمونهٔ برچسب در مرورگر انجام نشد.");
     }
 
     private void SetMobileTab(int tabIndex)

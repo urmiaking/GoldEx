@@ -97,7 +97,6 @@ public partial class ProductList
                 Model.ProductItems.Add(item);
             }
 
-            StateHasChanged();
         }
     }
 
