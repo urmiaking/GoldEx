@@ -93,6 +93,33 @@ public static class WebHostingExtensions
         app.UseAuthorization();
         app.UseAntiforgery();
         app.UseSession();
+
+        // A dedicated worker request can cache only the anonymous Mini home.
+        // Never mark an authenticated SSR document as an offline shell.
+        app.Use(async (context, next) =>
+        {
+            const string shellHeader = "X-GoldEx-Mini-Public-Shell";
+            var request = context.Request;
+            if (HttpMethods.IsGet(request.Method) && request.Path == "/" &&
+                request.Headers[shellHeader] == "1" && request.QueryString.Value is null or "" &&
+                !request.Headers.ContainsKey("Cookie") && !request.Headers.ContainsKey("Authorization") &&
+                !context.User.Identities.Any(identity => identity.IsAuthenticated))
+            {
+                context.Items[App.PublicOfflineShellKey] = true;
+                context.Response.OnStarting(() =>
+                {
+                    if (context.Response.StatusCode == StatusCodes.Status200OK &&
+                        context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        context.Response.Headers[shellHeader] = "1";
+                        context.Response.Headers.CacheControl = "no-store";
+                    }
+                    return Task.CompletedTask;
+                });
+            }
+            await next(context);
+        });
+
         app.MapStaticAssets();
 
         app.MapControllers();

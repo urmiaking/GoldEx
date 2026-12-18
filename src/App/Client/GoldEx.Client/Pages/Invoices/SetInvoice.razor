@@ -6,7 +6,7 @@
 
 <PageTitle>@(IdValue.HasValue ? "ویرایش فاکتور" : "فاکتور جدید")</PageTitle>
 
-<MudContainer MaxWidth="MaxWidth.ExtraLarge">
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" data-pwa-defer="invoice">
     <EditorForm Id="@IdValue" CustomerId="@CustomerId" Barcode="@EffectiveBarcode" TradeScale="@TradeScaleValue" InvoiceType="@InvoiceTypeValue" />
 
 </MudContainer>

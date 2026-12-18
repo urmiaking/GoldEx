@@ -1,20 +1,7 @@
-﻿window.swEvents = {
-    startListening: function (blazorReady) {
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
-                .then(reg => {
-                    reg.addEventListener('updatefound', async () => {
-                        const installingWorker = reg.installing;
-                        if (installingWorker) {
-                            try {
-                                await blazorReady;
-                                await DotNet.invokeMethodAsync('GoldEx.Client.Components', 'OnServiceWorkerInstalling');
-                            } catch { /* The update can proceed without the optional toast. */ }
-                        }
-                    });
-                });
-        }
-
+window.swEvents = {
+    startListening: function () {
+        if (window.__goldExInstallBound) return;
+        window.__goldExInstallBound = true;
         // ---- PWA install state ----
         window.deferredInstallPrompt = null;
         window.canInstallPwa = false;

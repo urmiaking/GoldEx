@@ -4,123 +4,225 @@
 self.importScripts('./service-worker-assets.js');
 self.importScripts('/notification-worker.js');
 
-/*
- * Cache naming
- */
-const CACHE_PREFIX = 'blazor-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}${self.assetsManifest.version}`;
-const API_CACHE = `${CACHE_NAME}-api`;
+const CACHE_PREFIX = 'goldex-enterprise-static-v2-';
+const isPlatformHost = () => {
+    const host = self.location.hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === 'goldexsoft.ir' || host.endsWith('.goldexsoft.ir');
+};
 
-/*
- * Files safe to pre-cache
- */
-const PRECACHE_INCLUDE = [
-    /\.html$/,
-    /\.js$/,
-    /\.css$/,
-    /\.json$/,
-    /\.woff2?$/,
-    /\.png$/,
-    /\.jpe?g$/,
-    /\.gif$/,
-    /\.ico$/,
-    /\.wasm$/,
-    /\.dll$/,
-    /\.dat$/,
-    /\.blat$/
-];
+const BUILD_VERSION = self.assetsManifest.version;
+const CACHE_NAME = CACHE_PREFIX + BUILD_VERSION;
+const LEGACY_CACHE_PREFIX = 'blazor-cache-';
+const COMPLETE = new URL('./__goldex-sw-complete__', self.registration.scope).href;
+const ACTIVE = new URL('./__goldex-sw-active__', self.registration.scope).href;
+const PRECACHE_INCLUDE = /\.(?:m?js|css|json|woff2?|png|jpe?g|gif|ico|svg|webp|wasm|dll|dat|blat)$/i;
+const PRECACHE_EXCLUDE = /(?:^|\/)(?:service-worker(?:\.published|-assets)?\.js|GoldEx\.Client\.styles\.css)$/i;
+const scopeUrl = new URL(self.registration.scope);
+const isPublicStorefrontAsset = path => /^(?:\/assets\/(?:vitrine|fontawesome)|\/uploads)(?:\/|$)/i.test(path);
+const assets = new Map();
+for (const asset of self.assetsManifest.assets) {
+    const url = new URL(asset.url, scopeUrl);
+    if (url.origin !== scopeUrl.origin || !url.pathname.startsWith(scopeUrl.pathname)
+        || url.search || url.hash || !PRECACHE_INCLUDE.test(url.pathname)
+        || PRECACHE_EXCLUDE.test(url.pathname) || isPublicStorefrontAsset(url.pathname)
+        || /^\/(?:api|account|uploads|health|_blazor)(?:\/|$)/i.test(url.pathname)) continue;
+    assets.set(url.href, asset.hash);
+}
 
-const PRECACHE_EXCLUDE = [
-    /^service-worker\.js$/,
-    /^GoldEx\.Client\.styles\.css$/
-];
+let lastProgress;
+const belongsToScope = client => {
+    try {
+        const url = new URL(client.url);
+        return url.origin === scopeUrl.origin && url.pathname.startsWith(scopeUrl.pathname);
+    } catch { return false; }
+};
 
-const BASE_PATH = '/';
+async function report(phase, completed, total) {
+    lastProgress = { type: 'GOLDEX_PWA_PROGRESS', phase, completed, total, version: BUILD_VERSION };
+    // A disappearing page must not fail the install.
+    try {
+        for (const client of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+            if (belongsToScope(client)) {
+                try { client.postMessage(lastProgress); } catch {}
+            }
+        }
+    } catch {}
+}
 
-/* ============================
- * INSTALL
- * ============================ */
-self.addEventListener('install', event => {
-    self.skipWaiting();
+const isPublicAssetResponse = response => response.ok && response.type === 'basic' && !response.redirected
+    && !/\bprivate\b/i.test(response.headers.get('Cache-Control') || '')
+    && !/text\/html/i.test(response.headers.get('Content-Type') || '');
 
-    event.waitUntil((async () => {
+self.addEventListener('install', event => event.waitUntil((async () => {
+    if (!isPlatformHost()) return;
+    const total = assets.size;
+    let completed = 0;
+    let writable = false;
+    await report('downloading', completed, total);
+    try {
         const cache = await caches.open(CACHE_NAME);
+        // A worker-only update can use the same asset manifest as the active
+        // worker. A fully staged cache is immutable; never delete or rewrite it.
+        if (!(await cache.match(COMPLETE))) {
+            writable = true;
+            const entries = [...assets];
+            for (let index = 0; index < entries.length; index += 8) {
+                const results = await Promise.allSettled(entries.slice(index, index + 8).map(async ([url, integrity]) => {
+                    const request = new Request(url, {
+                        cache: 'reload', credentials: 'omit', redirect: 'error', integrity
+                    });
+                    const response = await fetch(request);
+                    if (!isPublicAssetResponse(response)) throw new Error('Offline asset unavailable: ' + url);
+                    if (/\bno-store\b/i.test(response.headers.get('Cache-Control') || '')) {
+                        // Validate the full download, but leave revalidation-only assets out of CacheStorage.
+                        await response.arrayBuffer();
+                    } else {
+                        await cache.put(url, response);
+                    }
+                    completed++;
+                }));
+                const failure = results.find(result => result.status === 'rejected');
+                if (failure) throw failure.reason;
+                await report('downloading', completed, total);
+            }
+            await cache.put(COMPLETE, new Response('1'));
+        }
+        await report('ready', total, total);
+    } catch (error) {
+        if (writable) await caches.delete(CACHE_NAME);
+        await report('error', completed, total);
+        throw error;
+    }
+})()));
 
-        const requests = self.assetsManifest.assets
-            .filter(asset =>
-                PRECACHE_INCLUDE.some(r => r.test(asset.url)) &&
-                !PRECACHE_EXCLUDE.some(r => r.test(asset.url))
-            )
-            .map(asset =>
-                new Request(asset.url, {
-                    cache: 'reload',
-                    credentials: 'omit'
-                })
-            );
+self.addEventListener('activate', event => event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+        .filter(name => (name.startsWith(CACHE_PREFIX) || name.startsWith(LEGACY_CACHE_PREFIX)) &&
+            (!isPlatformHost() || name !== CACHE_NAME))
+        .map(name => caches.delete(name)));
+    if (!isPlatformHost()) {
+        await self.registration.unregister();
+        return;
+    }
+    await self.clients.claim();
+    try {
+        // Write only when genuinely active; an installing cache is not proof
+        // of a prior generation with the page-level unsaved-edit protection.
+        await (await caches.open(CACHE_NAME)).put(ACTIVE, new Response('1'));
+    } catch { /* Later activation checks will conservatively probe. */ }
+})()));
 
-        await Promise.allSettled(requests.map(r => cache.add(r)));
+// On the first transition, an old page can reload unconditionally when the
+// controller changes. WindowClient.url identifies the creation URL in Chrome,
+// not the current SPA route: a window opened on the dashboard might be
+// editing an invoice now. Any in-scope window must confirm its new page guard
+// before we supersede the old generation. Normal v2 upgrades skip this probe.
+const legacyProbeTimeout = 650;
+const legacyGuardInterval = 1000;
+const legacyGuardDuration = 12000;
+let activationAttempt;
+let explicitlyLegacy = false;
+const activationRequesters = new Map();
+const informedRequesters = new Set();
 
-        // Cache root
+function queryUpdateGuard(client) {
+    return new Promise(resolve => {
         try {
-            await cache.add(new Request(BASE_PATH, { cache: 'reload' }));
-        } catch { }
-    })());
-});
+            const { port1, port2 } = new MessageChannel();
+            const finish = value => {
+                clearTimeout(timeout);
+                port1.close();
+                resolve(value);
+            };
+            const timeout = setTimeout(() => finish(false), legacyProbeTimeout);
+            port1.onmessage = event => finish(event.data?.type === 'GOLDEX_PWA_GUARD_READY');
+            port1.onmessageerror = () => finish(false);
+            try {
+                client.postMessage({ type: 'GOLDEX_PWA_GUARD_QUERY' }, [port2]);
+            } catch {
+                port2.close();
+                finish(false);
+            }
+        } catch {
+            resolve(false);
+        }
+    });
+}
 
-/* ============================
- * ACTIVATE
- * ============================ */
-self.addEventListener('activate', event => {
-    event.waitUntil((async () => {
-        const swHost = self.location.hostname.toLowerCase();
-        const isPlatformHost = swHost === 'localhost' || swHost === '127.0.0.1' || swHost.endsWith('goldexsoft.ir');
-        if (!isPlatformHost) {
-            await self.registration.unregister();
-            const keys = await caches.keys();
-            await Promise.all(keys.map(k => caches.delete(k)));
+async function hasPossibleLegacyWindow() {
+    try {
+        const current = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const results = await Promise.all(current.filter(belongsToScope).map(queryUpdateGuard));
+        return results.some(acknowledged => !acknowledged);
+    } catch {
+        return true;
+    }
+}
+
+async function runActivationGuard() {
+    let established = false;
+    try {
+        const names = await caches.keys();
+        if (!names.some(name => name.startsWith(LEGACY_CACHE_PREFIX))) {
+            for (const cacheName of names.filter(name => name.startsWith(CACHE_PREFIX))) {
+                if (await caches.match(ACTIVE, { cacheName })) {
+                    established = true;
+                    break;
+                }
+            }
+        }
+    } catch { /* Absent or unknown evidence never proves a protected active generation. */ }
+    if (established && !explicitlyLegacy) {
+        await self.skipWaiting();
+        return;
+    }
+    const deadline = Date.now() + legacyGuardDuration;
+    while (Date.now() < deadline) {
+        if (!(await hasPossibleLegacyWindow())) {
+            await self.skipWaiting();
             return;
         }
+        for (const [identity, requester] of activationRequesters) {
+            if (informedRequesters.has(identity)) continue;
+            informedRequesters.add(identity);
+            try { requester.postMessage({ type: 'GOLDEX_PWA_LEGACY_CLIENT_OPEN' }); } catch {}
+        }
+        const remainder = deadline - Date.now();
+        if (remainder <= 0) return;
+        await new Promise(resolve => setTimeout(resolve, Math.min(legacyGuardInterval, remainder)));
+    }
+}
 
-        const keys = await caches.keys();
+function requestActivation(source, legacy) {
+    explicitlyLegacy ||= legacy;
+    activationRequesters.set(source.id || source, source);
+    if (!activationAttempt) {
+        activationAttempt = runActivationGuard().finally(() => {
+            explicitlyLegacy = false;
+            activationRequesters.clear();
+            informedRequesters.clear();
+            activationAttempt = undefined;
+        });
+    }
+    return activationAttempt;
+}
 
-        await Promise.all(
-            keys
-                .filter(k => k.startsWith(CACHE_PREFIX) && !k.includes(self.assetsManifest.version))
-                .map(k => caches.delete(k))
-        );
-
-        await self.clients.claim();
-    })());
+self.addEventListener('message', event => {
+    if (!belongsToScope(event.source)) return;
+    if (event.data?.type === 'GOLDEX_PWA_STATUS' && lastProgress) event.source.postMessage(lastProgress);
+    const legacy = event.data?.action === 'skipWaiting';
+    if (event.data?.type === 'GOLDEX_PWA_ACTIVATE' || legacy) {
+        event.waitUntil(requestActivation(event.source, legacy));
+    }
 });
 
-/* ============================
- * FETCH
- * ============================ */
 self.addEventListener('fetch', event => {
-    if (event.request.method !== 'GET') return;
-
-    // 0. A. CUSTOM SHOWCASE DOMAIN BYPASS & SELF-DESTRUCT
-    // Check the host where the service worker is installed, NOT event.request.url!
-    const swHost = self.location.hostname.toLowerCase();
-    const isPlatformHost = swHost === 'localhost' || swHost === '127.0.0.1' || swHost.endsWith('goldexsoft.ir');
-    if (!isPlatformHost) {
-        self.registration.unregister();
-        return;
-    }
-
-    const url = new URL(event.request.url);
-
-    // 0. B. CROSS-ORIGIN REQUESTS BYPASS
-    // Never intercept or cache cross-origin requests (CDNs, Google Fonts, external APIs, etc.)
-    if (url.origin !== self.location.origin) {
-        return;
-    }
-
-    // 0. C. Blazor Server / SignalR bypass
-    if (url.pathname.startsWith('/_blazor')) {
-        return;
-    }
-
+    const request = event.request;
+    if (request.method !== 'GET' || !isPlatformHost()) return;
+    const url = new URL(request.url);
+    if (url.origin !== scopeUrl.origin || !url.pathname.startsWith(scopeUrl.pathname)
+        || /^\/(?:api|account|uploads|health|_blazor)(?:\/|$)/i.test(url.pathname)) return;
     /* ============================
      * 0. D. BYPASS FOR VITRINE ROUTES & MEDIA ON PLATFORM HOSTS
      *    Never intercept Vitrine routes, Vitrine assets, range or video requests.
@@ -172,156 +274,21 @@ self.addEventListener('fetch', event => {
         return;
     }
 
+    if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')
+        || request.headers.has('blazor-enhanced-nav')) {
+        // SSR responses may contain account, store or authentication data.
+        // Never persist them; show a generic offline notice on network failure.
+        event.respondWith(fetch(request).catch(() => new Response(
+            '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خطای ارتباط با سرور</title><style>body{font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#18181b;color:#f4f4f5;text-align:center;padding:20px}h1{font-size:1.4rem;color:#daa520;margin-bottom:8px}p{color:#a1a1aa;margin-bottom:20px;font-size:0.95rem}button{background:#daa520;border:none;color:#000;font-weight:bold;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px}</style></head><body><div><h1>عدم برقراری ارتباط با سرور</h1><p>لطفاً اتصال اینترنت خود را بررسی نمایید.</p><button onclick="location.reload()">تلاش مجدد</button></div></body></html>',
+            { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+        )));
+        return;
+    }
+
+    if (!assets.has(url.href) || request.headers.has('range')) return;
+    // Read only the active build's cache, never the installing or waiting build.
     event.respondWith((async () => {
-
-        /* ============================
-         * 1. API REQUESTS
-         *    NETWORK FIRST
-         * ============================ */
-        if (url.pathname.startsWith('/api/')) {
-            const cache = await caches.open(API_CACHE);
-
-            try {
-                const networkResponse = await fetch(event.request);
-
-                if (networkResponse && networkResponse.ok) {
-                    await cache.put(event.request, networkResponse.clone());
-                }
-
-                return networkResponse;
-            } catch {
-                const cached = await cache.match(event.request);
-                if (cached) return cached;
-
-                return new Response(
-                    JSON.stringify({ error: 'Offline and no cached data' }),
-                    {
-                        status: 503,
-                        headers: { 'Content-Type': 'application/json' }
-                    }
-                );
-            }
-        }
-
-        /* ============================
-         * 2. Blazor framework files
-         *    - blazor.boot.json & boot scripts: network-first (detect new releases instantly)
-         *    - assemblies & static assets: cache-first
-         * ============================ */
-        if (url.pathname.startsWith('/_framework/')) {
-            // Boot manifest and boot scripts must ALWAYS be network-first
-            if (url.pathname.endsWith('blazor.boot.json') || url.pathname.endsWith('blazor.web.js')) {
-                try {
-                    const response = await fetch(event.request);
-                    if (response.ok) {
-                        const cache = await caches.open(CACHE_NAME);
-                        await cache.put(event.request, response.clone());
-                    }
-                    return response;
-                } catch {
-                    const cached = await caches.match(event.request);
-                    if (cached) return cached;
-                    return new Response('Offline boot file missing', {
-                        status: 503,
-                        headers: { 'Content-Type': 'text/plain' }
-                    });
-                }
-            }
-
-            const cleanUrl = new URL(event.request.url);
-            cleanUrl.search = '';
-
-            const cached =
-                await caches.match(cleanUrl.toString()) ||
-                await caches.match(event.request);
-
-            if (cached) return cached;
-
-            try {
-                const response = await fetch(event.request);
-                if (response.ok) {
-                    const cache = await caches.open(CACHE_NAME);
-                    await cache.put(event.request, response.clone());
-                }
-                return response;
-            } catch {
-                return new Response('Offline framework file missing', {
-                    status: 503,
-                    headers: { 'Content-Type': 'text/plain' }
-                });
-            }
-        }
-
-        /* ============================
-         * 3. Navigation and HTML requests (including Blazor Enhanced Navigation)
-         *    network-first
-         * ============================ */
-        const isHtmlRequest =
-            event.request.mode === 'navigate' ||
-            event.request.headers.get('accept')?.includes('text/html') ||
-            event.request.headers.has('blazor-enhanced-nav');
-
-        if (isHtmlRequest) {
-            try {
-                return await fetch(event.request);
-            } catch {
-                const cache = await caches.open(CACHE_NAME);
-                const fallback = await cache.match(BASE_PATH);
-                if (fallback) return fallback;
-
-                return new Response(
-                    '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خطای ارتباط با سرور</title><style>body{font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#18181b;color:#f4f4f5;text-align:center;padding:20px}h1{font-size:1.4rem;color:#daa520;margin-bottom:8px}p{color:#a1a1aa;margin-bottom:20px;font-size:0.95rem}button{background:#daa520;border:none;color:#000;font-weight:bold;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px}</style></head><body><div><h1>عدم برقراری ارتباط با سرور</h1><p>لطفاً اتصال اینترنت خود را بررسی نمایید.</p><button onclick="location.reload()">تلاش مجدد</button></div></body></html>',
-                    {
-                        status: 503,
-                        headers: { 'Content-Type': 'text/html; charset=utf-8' }
-                    }
-                );
-            }
-        }
-
-        /* ============================
-         * 4. Static assets
-         *    cache-first
-         * ============================ */
-        const isStaticAsset =
-            PRECACHE_INCLUDE.some(r => r.test(url.pathname)) ||
-            url.pathname.startsWith('/_content/') ||
-            url.pathname.startsWith('/css/') ||
-            url.pathname.startsWith('/js/') ||
-            url.pathname.startsWith('/fonts/') ||
-            url.pathname.startsWith('/images/') ||
-            url.pathname.startsWith('/icons/');
-
-        if (isStaticAsset) {
-            const cache = await caches.open(CACHE_NAME);
-            const cached = await cache.match(event.request);
-            if (cached) return cached;
-
-            try {
-                const response = await fetch(event.request);
-
-                if (response.ok && response.status === 200) {
-                    await cache.put(event.request, response.clone());
-                }
-
-                return response;
-            } catch {
-                return new Response('', { status: 503, statusText: 'Offline' });
-            }
-        }
-
-        // For any other request, pass directly to network
-        return fetch(event.request);
-
+        const cache = await caches.open(CACHE_NAME);
+        return await cache.match(url.href, { ignoreVary: true }) || fetch(request);
     })());
 });
-
-/* ============================
- * MESSAGE (skipWaiting)
- * ============================ */
-self.addEventListener('message', event => {
-    if (event.data && event.data.action === 'skipWaiting') {
-        self.skipWaiting();
-    }
-});
-

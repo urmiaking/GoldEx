@@ -4,6 +4,8 @@
 @using GoldEx.Client.Components.Calculator.ViewModels
 @inherits GoldExComponentBase
 
+@if (_finalizing) { <span hidden data-pwa-busy="true"></span> }
+
 @if (_basketCount > 0)
 {
     <div class="quick-invoice-fab">
