@@ -4,7 +4,6 @@
 @implements IDisposable
 @inject IStoreContext StoreContext
 @inject GoldEx.Client.Components.Services.Abstractions.IThemeService ThemeService
-@inject ISnackbar ToastService
 @inject IJSRuntime JSRuntime
 
 @if (StoreContext.IsCustomDomain)
@@ -28,12 +27,10 @@ else
 }
 
 @code {
-    private static ISnackbar? _staticToastService;
     private TaskCompletionSource? _appearanceRendered;
 
     protected override async Task OnInitializedAsync()
     {
-        _staticToastService = ToastService;
         if (!StoreContext.IsCustomDomain)
         {
             if (OperatingSystem.IsBrowser())
@@ -75,12 +72,5 @@ else
     {
         ThemeService.OnAppearanceChanged -= RenderAppearanceAsync;
         _appearanceRendered?.TrySetResult();
-    }
-
-    [JSInvokable]
-    public static Task OnServiceWorkerInstalling()
-    {
-        _staticToastService?.Add("در حال بروز رسانی و نصب نسخه جدید ...", Severity.Info);
-        return Task.CompletedTask;
     }
 }

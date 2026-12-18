@@ -1,7 +1,9 @@
 // PWA Helper Script for GoldEx
-// Handles service worker registration, background updates, and platform-specific installation prompt UI.
+// Handles platform-specific installation prompts. Updates use the shared PWA lifecycle.
 
 (function () {
+  if (window.__goldExInstallBound) return;
+  window.__goldExInstallBound = true;
   // Dynamic CSS Styling Injection for PWA Toasts
   const style = document.createElement('style');
   style.textContent = `
@@ -102,60 +104,6 @@
   // Global variables for compatibility
   window.deferredInstallPrompt = null;
   window.canInstallPwa = false;
-
-  // Service Worker Registration
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
-        .then(registration => {
-          // Listen for updatefound event to detect service worker updates
-          registration.addEventListener('updatefound', () => {
-            const newWorker = registration.installing;
-            if (newWorker) {
-              newWorker.addEventListener('statechange', () => {
-                if (newWorker.state === 'installed') {
-                  if (navigator.serviceWorker.controller) {
-                    // There is an existing active service worker; show update toast
-                    showUpdateToast(newWorker);
-                  }
-                }
-              });
-            }
-          });
-        })
-        .catch(error => {
-          console.error('Service Worker registration failed:', error);
-        });
-    });
-
-    // Reload the page once the new service worker activated and took control
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing) {
-        refreshing = true;
-        window.location.reload();
-      }
-    });
-  }
-
-  // Toast for background update installation
-  function showUpdateToast(worker) {
-    if (document.getElementById('pwa-update-toast')) return;
-
-    const toast = document.createElement('div');
-    toast.id = 'pwa-update-toast';
-    toast.className = 'pwa-toast';
-    toast.innerHTML = `
-      <h4 class="pwa-toast-title">بروزرسانی برنامه</h4>
-      <p class="pwa-toast-body">نسخه جدیدی از برنامه در حال نصب در پس‌زمینه است. برنامه به طور خودکار بارگذاری مجدد خواهد شد...</p>
-    `;
-    document.body.appendChild(toast);
-
-    // Give user 2.5 seconds to read the toast, then post skipWaiting to activate update
-    setTimeout(() => {
-      worker.postMessage({ action: 'skipWaiting' });
-    }, 2500);
-  }
 
   // Installation Prompt for Android/Windows/Mac/Linux
   window.addEventListener('beforeinstallprompt', (e) => {

@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
     <link rel="stylesheet" href="_content/GoldEx.Client.Components/css/appearance.css" />
     <link rel="stylesheet" href="@Assets["css/mini-workspace.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/GoldEx.Client.Components/css/pwa-update.css"]" />
 
     <ImportMap />
 
@@ -30,18 +31,25 @@
 </head>
 
 <body>
+    @if (HttpContext.Items.ContainsKey(PublicOfflineShellKey))
+    {
+        <aside class="gex-pwa-offline-note" role="status">
+            حالت آفلاین: نرخ‌های نمایش‌داده‌شده زنده نیستند. قبل از محاسبه، نرخ هر گرم را بررسی و در صورت نیاز دستی وارد کنید.
+        </aside>
+    }
     <Routes @rendermode="RenderModeForPage" />
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
     <script src="@Assets["quick-invoice.js"]"></script>
     <script src="_framework/blazor.web.js" autostart="false"></script>
 
     <script>
-        const goldexMiniReady = Blazor.start({
+        Blazor.start({
             webAssembly: {}
         });
     </script>
 
-    <script src="sw-events.js"></script>
-    <script>swEvents.startListening(goldexMiniReady);</script>
+    <script src="@Assets["_content/GoldEx.Client.Components/js/pwa-update.js"]"></script>
+    <script src="@Assets["sw-events.js"]"></script>
+    <script>swEvents.startListening();</script>
 </body>
 </html>

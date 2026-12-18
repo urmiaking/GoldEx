@@ -1,0 +1,52 @@
+/* Update is independent of Blazor hydration and safe above the mobile workspace dock. */
+.gex-pwa-update {
+    --update-accent: var(--mud-palette-primary, #ba8a13);
+    position: fixed;
+    z-index: 1399;
+    inset-inline-start: max(1rem, env(safe-area-inset-right));
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    width: min(22rem, calc(100vw - 2rem));
+    box-sizing: border-box;
+    padding: .95rem 1.1rem;
+    display: grid;
+    gap: .55rem;
+    background: var(--mud-palette-surface, #25252a);
+    color: var(--mud-palette-text-primary, #fafafa);
+    border: 1px solid color-mix(in srgb, var(--update-accent) 38%, transparent);
+    border-radius: 1rem;
+    box-shadow: 0 12px 38px rgb(0 0 0 / .23);
+    font-family: inherit;
+    line-height: 1.6;
+    animation: gex-update-enter .26s ease-out both;
+}
+.gex-pwa-update .pwa-update-header { display: flex; align-items: center; gap: .7rem; }
+.gex-pwa-update .pwa-update-header > div { flex: 1; min-width: 0; }
+.gex-pwa-update .pwa-update-icon { display: grid; place-items: center; flex: 0 0 2.25rem; height: 2.25rem; border-radius: .75rem; color: var(--update-accent); background: color-mix(in srgb, var(--update-accent) 15%, transparent); font: 1.5rem system-ui; }
+.gex-pwa-update strong { font-size: .94rem; }
+.gex-pwa-update p { margin: 0; font-size: .8rem; }
+.gex-pwa-update .pwa-update-percent { font-variant-numeric: tabular-nums; font-size: .9rem; }
+.gex-pwa-update progress { appearance: none; width: 100%; height: .36rem; border: 0; border-radius: 1rem; overflow: hidden; background: color-mix(in srgb, var(--update-accent) 20%, transparent); color: var(--update-accent); }
+.gex-pwa-update progress::-webkit-progress-bar { background: transparent; }
+.gex-pwa-update progress::-webkit-progress-value { background: var(--update-accent); border-radius: inherit; }
+.gex-pwa-update progress::-moz-progress-bar { background: var(--update-accent); }
+.gex-pwa-update progress:indeterminate { background: linear-gradient(90deg,transparent,var(--update-accent),transparent) 0 0/45% 100% no-repeat; animation: gex-update-pulse 1.2s ease-in-out infinite alternate; }
+.gex-pwa-update .pwa-update-action:not([hidden]) { justify-self: start; font: inherit; color: inherit; background: transparent; border: 1px solid var(--update-accent); border-radius: .55rem; padding: .2rem .7rem; cursor: pointer; }
+@keyframes gex-update-enter { from { opacity: 0; transform: translateY(.65rem); } }
+@keyframes gex-update-pulse { to { background-position: 100% 0; } }
+@media(min-width: 960px) { .gex-pwa-update { inset-inline-start: auto; inset-inline-end: 1.5rem; bottom: 1.5rem; } }
+@media(prefers-reduced-motion: reduce) { .gex-pwa-update, .gex-pwa-update progress:indeterminate { animation: none; } }
+
+/* Defer installation prompts visually while an application update is in progress. */
+body:has(#goldex-pwa-update) :is(#pwa-install-toast, #pwa-ios-install-toast) { display: none; }
+
+/* Rendered only in the explicit anonymous Mini offline shell, never in the online app. */
+.gex-pwa-offline-note {
+    margin: .5rem auto;
+    max-width: 52rem;
+    padding: .5rem 1rem;
+    background: #fff3cf;
+    color: #513500;
+    border-inline-start: .25rem solid #b87e09;
+    font-size: .9rem; line-height: 1.7;
+    text-align: start;
+}

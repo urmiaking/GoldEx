@@ -5,6 +5,8 @@ namespace GoldEx.Calculator.Server.Components;
 
 public partial class App
 {
+    internal static readonly object PublicOfflineShellKey = new();
+
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
     private IComponentRenderMode? RenderModeForPage => HttpContext.Request.Path.StartsWithSegments("/Account") ||
@@ -14,6 +16,10 @@ public partial class App
 
     private IComponentRenderMode GetRenderMode()
     {
+        // Offline boot must never negotiate an InteractiveServer circuit.
+        if (HttpContext.Items.ContainsKey(PublicOfflineShellKey))
+            return RenderMode.InteractiveWebAssembly;
+
         if (HttpContext.Request.Path.StartsWithSegments("/ssr"))
             return RenderMode.InteractiveServer;
 

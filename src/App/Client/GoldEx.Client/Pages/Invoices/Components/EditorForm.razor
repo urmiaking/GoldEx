@@ -7,7 +7,7 @@
 }
 else
 {
-    <div class="invoice-workspace">
+    <div class="invoice-workspace" data-pwa-defer>
         <MudForm Model="_model" @ref="_form" Validation="@(_invoiceValidator.ValidateValue)" ValidationDelay="0">
             <header class="invoice-workspace-heading">
                 <div class="invoice-workspace-title"><h1>@(IsEditMode ? "ویرایش فاکتور" : "ثبت فاکتور")</h1></div>
