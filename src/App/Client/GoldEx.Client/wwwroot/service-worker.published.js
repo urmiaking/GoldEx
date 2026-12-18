@@ -18,13 +18,16 @@ const ACTIVE = new URL('./__goldex-sw-active__', self.registration.scope).href;
 const PRECACHE_INCLUDE = /\.(?:m?js|css|json|woff2?|png|jpe?g|gif|ico|svg|webp|wasm|dll|dat|blat)$/i;
 const PRECACHE_EXCLUDE = /(?:^|\/)(?:service-worker(?:\.published|-assets)?\.js|GoldEx\.Client\.styles\.css)$/i;
 const scopeUrl = new URL(self.registration.scope);
+// The .NET 11 client manifest includes the standalone WASM loader even though
+// neither hosted Blazor Web App publishes it; both boot via blazor.web.js.
+const standaloneWasmBootstrap = new URL('./_framework/blazor.webassembly.js', scopeUrl).pathname;
 const isPublicStorefrontAsset = path => /^(?:\/assets\/(?:vitrine|fontawesome)|\/uploads)(?:\/|$)/i.test(path);
 const assets = new Map();
 for (const asset of self.assetsManifest.assets) {
     const url = new URL(asset.url, scopeUrl);
     if (url.origin !== scopeUrl.origin || !url.pathname.startsWith(scopeUrl.pathname)
         || url.search || url.hash || !PRECACHE_INCLUDE.test(url.pathname)
-        || PRECACHE_EXCLUDE.test(url.pathname) || isPublicStorefrontAsset(url.pathname)
+        || url.pathname === standaloneWasmBootstrap || PRECACHE_EXCLUDE.test(url.pathname) || isPublicStorefrontAsset(url.pathname)
         || /^\/(?:api|account|uploads|health|_blazor)(?:\/|$)/i.test(url.pathname)) continue;
     assets.set(url.href, asset.hash);
 }

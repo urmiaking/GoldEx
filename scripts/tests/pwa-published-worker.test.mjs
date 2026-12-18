@@ -111,6 +111,40 @@ for (const [name, prefix, file] of workers) {
         assert.equal(h.activations(), 0);
     });
 
+    test(name + ': .NET 11 hosted worker ignores only the absent standalone WebAssembly bootstrap', async () => {
+        const standalone = { url: '_framework/blazor.webassembly.js', hash: 'sha256-8m04B5bRZyZ/uufVgrxlxCtMir2neTrXaQv/2H5QXrY=' };
+        const hosted = { url: '_framework/blazor.web.js', hash: 'sha256-hosted-bootstrap' };
+        const required = { url: '_framework/dotnet.native.hash.wasm', hash: 'sha256-required-runtime' };
+        const legacyName = prefix + 'previous';
+        const create = () => harness(file, [standalone, hosted, required], { [legacyName]: new Map() });
+        const publicResponse = () => {
+            const asset = new Response('known local asset', { headers: { 'content-type': 'application/javascript' } });
+            Object.defineProperty(asset, 'type', { value: 'basic' });
+            return asset;
+        };
+        const install = await create();
+        install.setFetch(async request => {
+            if (request.url.endsWith(standalone.url)) throw new TypeError('Fetch API cannot load the nonexistent logical file; SRI fails');
+            return publicResponse();
+        });
+        await install.emit('install');
+        assert.equal(install.seen.some(request => request.url.endsWith(standalone.url)), false);
+        for (const asset of [hosted, required]) {
+            assert.equal(install.seen.find(request => request.url.endsWith(asset.url)).integrity, asset.hash);
+        }
+        assert.equal(install.messages.at(-1).phase, 'ready');
+        assert.equal(install.cacheMap.has(legacyName), true);
+        const fail = await create();
+        fail.setFetch(async request => {
+            if (request.url.endsWith(required.url)) throw new TypeError('Required runtime SRI mismatch');
+            return publicResponse();
+        });
+        await assert.rejects(fail.emit('install'), /Required runtime SRI mismatch/);
+        assert.deepEqual([...fail.cacheMap.keys()], [legacyName]);
+        assert.equal(fail.messages.at(-1).phase, 'error');
+        assert.equal(fail.activations(), 0);
+    });
+
     test(name + ': same-manifest worker update respects an already-complete cache', async () => {
         const h = await harness(file, [bundledAsset], { [prefix + 'next']: new Map([
             [origin + '/__goldex-sw-complete__', new Response('1')]

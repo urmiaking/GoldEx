@@ -19,12 +19,15 @@ const MINI_PUBLIC_SHELL_ASSET = /^\/(?:\b(?:_content|_framework|css|js)\/[A-Za-z
 const PRECACHE_INCLUDE = /\.(?:m?js|css|json|woff2?|png|jpe?g|gif|ico|svg|webp|wasm|dll|dat|blat)$/i;
 const PRECACHE_EXCLUDE = /(?:^|\/)(?:service-worker(?:\.published|-assets)?\.js|GoldEx\.Calculator\.Client\.styles\.css)$/i;
 const scopeUrl = new URL(self.registration.scope);
+// The .NET 11 client manifest includes the standalone WASM loader even though
+// neither hosted Blazor Web App publishes it; both boot via blazor.web.js.
+const standaloneWasmBootstrap = new URL('./_framework/blazor.webassembly.js', scopeUrl).pathname;
 const assets = new Map();
 for (const asset of self.assetsManifest.assets) {
     const url = new URL(asset.url, scopeUrl);
     if (url.origin !== scopeUrl.origin || !url.pathname.startsWith(scopeUrl.pathname)
         || url.search || url.hash || !PRECACHE_INCLUDE.test(url.pathname)
-        || PRECACHE_EXCLUDE.test(url.pathname)
+        || url.pathname === standaloneWasmBootstrap || PRECACHE_EXCLUDE.test(url.pathname)
         || /^\/(?:api|account|uploads|health|_blazor)(?:\/|$)/i.test(url.pathname)) continue;
     assets.set(url.href, asset.hash);
 }
@@ -70,7 +73,7 @@ async function getPublicShell() {
             const url = new URL(value, scopeUrl);
             return url.origin === scopeUrl.origin && url.pathname.startsWith(scopeUrl.pathname)
                 && !url.search && !url.hash && MINI_PUBLIC_SHELL_ASSET.test(url.pathname)
-                && !PRECACHE_EXCLUDE.test(url.pathname) ? url.href : undefined;
+                && url.pathname !== standaloneWasmBootstrap && !PRECACHE_EXCLUDE.test(url.pathname) ? url.href : undefined;
         } catch { return undefined; }
     };
     const add = (value, integrity = '') => {
