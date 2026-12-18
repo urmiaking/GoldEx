@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 const client = new URL('../../src/App/Client/GoldEx.Client/', import.meta.url);
 const server = new URL('../../src/App/Server/GoldEx.Server/', import.meta.url);
@@ -79,4 +80,18 @@ test('print opens after loaded fonts and logo, preserving popup close behavior',
     assert.match(source, /link\[rel="stylesheet"\]/);
     assert.match(source, /window\.addEventListener\('afterprint'/);
     assert.match(source, /window\.print\(\)/);
+});
+
+test('report popup distinguishes a real window from browser popup blocking', () => {
+    const calls = [];
+    let popup = {};
+    const window = { open: (...args) => { calls.push(args); return popup; } };
+    runInNewContext(readClient('wwwroot/js/report-print.js'), { window, screen: { width: 1400, height: 1000 } });
+
+    assert.equal(window.openReportPopup('/reports/print/example'), true);
+    assert.deepEqual(calls[0].slice(0, 2), ['/reports/print/example', '_blank']);
+    assert.match(calls[0][2], /width=1000,height=800/);
+
+    popup = null;
+    assert.equal(window.openReportPopup('/reports/print/example'), false);
 });

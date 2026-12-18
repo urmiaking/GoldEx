@@ -40,7 +40,7 @@ jobs:
       DEPLOY_STATE_FILE: ${{ vars.GOLDEX_DEPLOY_STATE_FILE }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ssh-key: |
             ${{ secrets.DEPLOY_KEY }}

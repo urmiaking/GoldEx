@@ -1,7 +1,6 @@
 @using GoldEx.Shared.Constants
 @using Microsoft.AspNetCore.Components.Authorization
 @implements IDisposable
-@inject AuthenticationStateProvider Auth
 @inject NavigationManager Navigation
 
 @if (_expiry is not null)
@@ -25,6 +24,7 @@
     private MaxWidth BannerMaxWidth => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').Equals("dashboard", StringComparison.OrdinalIgnoreCase)
         ? MaxWidth.ExtraExtraLarge : MaxWidth.ExtraLarge;
     private Timer? _timer;
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private string RemainingText
     {
@@ -38,15 +38,23 @@
         }
     }
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        var user = (await Auth.GetAuthenticationStateAsync()).User;
-        if (!DemoAccess.IsDemo(user)) return;
-        _expiry = DemoAccess.GetExpiry(user);
-        if (_expiry is null) return;
+        var pending = AuthenticationStateTask;
+        var user = pending is null ? null : (await pending).User;
+        if (!ReferenceEquals(pending, AuthenticationStateTask)) return;
+
+        var expiry = user is not null && DemoAccess.IsDemo(user) ? DemoAccess.GetExpiry(user) : null;
+        if (_expiry == expiry) return;
+        _timer?.Dispose();
+        _timer = null;
+        _expiry = expiry;
+        if (expiry is null) return;
+
         _timer = new Timer(_ => _ = InvokeAsync(() =>
         {
-            if (_expiry <= DateTimeOffset.UtcNow)
+            if (_expiry != expiry) return;
+            if (expiry <= DateTimeOffset.UtcNow)
                 Navigation.NavigateTo("/Account/Login?demoExpired=1", forceLoad: true);
             else
                 StateHasChanged();

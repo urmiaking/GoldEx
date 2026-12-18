@@ -9,7 +9,6 @@
 	<ItemGroup>
 		<PackageReference Include="Mapster" Version="10.0.15" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
 		<PackageReference Include="Humanizer.Core.fa" Version="3.0.10" />
 		<PackageReference Include="Microsoft.AspNetCore.Authorization" Version="11.0.1" />
 		<PackageReference Include="Microsoft.Extensions.Configuration" Version="11.0.1" />

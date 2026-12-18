@@ -31,7 +31,7 @@
                     </MudSelect>
                 </MudItem>
                 <MudItem xs="12" md="6" lg="@(InvoiceType is InvoiceType.Sell ? 4 : 6)">
-                    <MudNumericField T="decimal"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal"
                                      @bind-Value="Model.Amount"
                                      Label="@Model.GetDisplayName(() => Model.Amount)"
                                      For="() => Model.Amount"
@@ -46,7 +46,7 @@
                                      InputMode="InputMode.numeric" />
                 </MudItem>
                 <MudItem xs="12" md="12" lg="@(InvoiceType is InvoiceType.Sell ? 4 : 6)">
-                    <MudNumericField T="decimal"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal"
                                      @bind-Value="Model.UnitPrice"
                                      Label="@Model.GetDisplayName(() => Model.UnitPrice)"
                                      For="() => Model.UnitPrice"
@@ -111,7 +111,7 @@
                                          For="() => Model.TaxPercent"
                                          dir="ltr"
                                          Immediate="false"
-                                         Format="#,##0.##"
+                                         Format="0.##"
                                          Adornment="Adornment.End"
                                          AdornmentText="درصد"
                                          HideSpinButtons="true"

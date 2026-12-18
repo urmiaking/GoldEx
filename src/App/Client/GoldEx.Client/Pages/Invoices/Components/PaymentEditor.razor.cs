@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Customers.ViewModels;
 using GoldEx.Client.Pages.FinancialAccounts.Components;
@@ -354,7 +355,6 @@ public partial class PaymentEditor
             await LoadFinancialAccountsAsync();
             Model.FinancialAccount = Model.FinancialAccounts?.FirstOrDefault(x => x.Id == financialAccount.Id);
             _cashAccountSearch = Model.FinancialAccount?.Title ?? string.Empty;
-            StateHasChanged();
         }
     }
 
@@ -486,7 +486,6 @@ public partial class PaymentEditor
         if (_customerFinancialAccounts.Any()) 
             Model.CheckIssuerFinancialAccount = _customerFinancialAccounts.First();
 
-        StateHasChanged();
     }
 
     #endregion
@@ -504,20 +503,22 @@ public partial class PaymentEditor
     {
         var file = args.File;
 
-        // Revoke previous object URL if it was a blob (not a server URL)
-        if (_checkImagePreviewUrl != null && _checkImagePreviewUrl.StartsWith("blob:"))
-            await JsRuntime.InvokeVoidAsync("URL.revokeObjectURL", _checkImagePreviewUrl);
+        using var dotnetStream = new DotNetStreamReference(file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024));
+        var preview = await JsRuntime.InvokeOrDefaultAsync<string>("createObjectURL", dotnetStream);
 
-        // Generate local preview URL
-        var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024); // 5MB
-        var dotnetStream = new DotNetStreamReference(stream);
-        _checkImagePreviewUrl = await JsRuntime.InvokeAsync<string>("createObjectURL", dotnetStream);
+        // Do not leave a stale preview visible for a new attachment.
+        if (_checkImagePreviewUrl?.StartsWith("blob:") == true)
+            await JsRuntime.TryInvokeVoidAsync("URL.revokeObjectURL", _checkImagePreviewUrl);
+
+        _checkImagePreviewUrl = preview;
+        if (preview is null)
+            AddWarningToast("پیش‌نمایش تصویر چک در مرورگر باز نشد.");
     }
 
     private async Task ClearCheckImage()
     {
         if (_checkImagePreviewUrl?.StartsWith("blob:") == true)
-            await JsRuntime.InvokeVoidAsync("URL.revokeObjectURL", _checkImagePreviewUrl);
+            await JsRuntime.TryInvokeVoidAsync("URL.revokeObjectURL", _checkImagePreviewUrl);
 
         _checkImagePreviewUrl = null;
         Model.CheckImageFile = null;
@@ -534,10 +535,17 @@ public partial class PaymentEditor
         return ms.ToArray();
     }
 
+    private async Task OpenCheckImagePreviewAsync()
+    {
+        if (_checkImagePreviewUrl is not null
+            && !await JsRuntime.TryInvokeVoidAsync("openImageInNewTab", _checkImagePreviewUrl))
+            AddWarningToast("مرورگر نتوانست تصویر چک را باز کند.");
+    }
+
     public override async ValueTask DisposeAsync()
     {
         if (_checkImagePreviewUrl?.StartsWith("blob:") == true)
-            await JsRuntime.InvokeVoidAsync("URL.revokeObjectURL", _checkImagePreviewUrl);
+            await JsRuntime.TryInvokeVoidAsync("URL.revokeObjectURL", _checkImagePreviewUrl);
 
         await base.DisposeAsync();
     }
@@ -680,7 +688,6 @@ public partial class PaymentEditor
         if (result is { Canceled: false, Data: CustomerVm customerVm })
         {
             Model.CoinInstance.CoinPackage.Issuer = customerVm;
-            StateHasChanged();
         }
     }
 

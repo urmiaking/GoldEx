@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Sdk.Common.Extensions;
 using GoldEx.Shared.Routings;
 using Microsoft.AspNetCore.Components;
@@ -12,6 +13,8 @@ public partial class ProfitAnalysis
     private async Task PrintReport()
     {
         var url = ClientRoutes.Reporting.Print.ProfitAnalysis.AppendQueryString(WriteFilterToQuery());
-        await JsRuntime.InvokeVoidAsync("openReportPopup", Navigation.ToAbsoluteUri(url).ToString());
+        var (opened, hasPopup) = await JsRuntime.TryInvokeAsync<bool>("openReportPopup", Navigation.ToAbsoluteUri(url).ToString());
+        if (!opened || !hasPopup)
+            AddWarningToast("برای چاپ گزارش، اجازهٔ باز شدن پنجره را در مرورگر بدهید.");
     }
 }

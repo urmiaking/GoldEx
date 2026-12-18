@@ -208,7 +208,7 @@ public sealed class StoreBackupSnapshotSqlTester
                 Assert.That(manifest.Assets!.Keys, Is.EquivalentTo(new[] { imageA.TrimStart('/') }));
                 var newImage = $"/uploads/products/{Guid.NewGuid():D}.png";
                 await File.WriteAllBytesAsync(AssetPath(newImage), new byte[] { 7, 8, 9 });
-                await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE [ProductImages] SET [Url] = {newImage} WHERE [Url] = {imageA}");
+                await db.Database.ExecuteSqlAsync($"UPDATE [ProductImages] SET [Url] = {newImage} WHERE [Url] = {imageA}");
                 File.Delete(AssetPath(imageA));
                 var emergency = await archive.RestoreOfflineAsync(a.Id.Value, archivedBytes, contentRoot, vault);
                 Assert.That(await File.ReadAllBytesAsync(AssetPath(imageA)), Is.EqualTo(new byte[] { 1, 2, 3 }));

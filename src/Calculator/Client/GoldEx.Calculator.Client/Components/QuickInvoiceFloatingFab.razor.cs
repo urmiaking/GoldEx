@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using System.Globalization;
 using System.Text.Json;
 using GoldEx.Calculator.Client.Services;
@@ -16,6 +17,7 @@ public partial class QuickInvoiceFloatingFab : IAsyncDisposable
     private bool _finalizing;
 
     [Inject] private IJSRuntime JsRuntime { get; set; } = default!;
+    [Inject] private MiniProSession ProSession { get; set; } = default!;
     [Inject] private QuickInvoiceBasketStore BasketStore { get; set; } = default!;
     [Inject] private QuickInvoiceStore InvoiceStore { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
@@ -53,9 +55,7 @@ public partial class QuickInvoiceFloatingFab : IAsyncDisposable
 
     private async Task FinalizeInvoiceCoreAsync()
     {
-        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-
-        if (!GoldEx.Calculator.Shared.MiniProAccess.HasAccess(authState.User))
+        if (!await ProSession.HasAccessAsync())
         {
             Snackbar.Add("برای صدور فاکتور نسخه حرفه‌ای را فعال کنید", Severity.Info);
             await Task.Delay(1500);
@@ -95,11 +95,15 @@ public partial class QuickInvoiceFloatingFab : IAsyncDisposable
         await InvoiceStore.AddInvoiceAsync(invoice);
 
         var json = JsonSerializer.Serialize(items, QuickInvoicePayload.JsonOptions);
-        await JsRuntime.InvokeVoidAsync("quickInvoice.printFromPayload", json);
+        var printOpened = await JsRuntime.TryInvokeVoidAsync("quickInvoice.printFromPayload", json);
 
+        // The invoice has been saved; clearing the basket also prevents duplicate issuance on a print failure.
         await BasketStore.ClearAsync();
         _basketCount = 0;
-        Snackbar.Add($"فاکتور شماره {invoiceNumber} با موفقیت صادر شد", Severity.Success);
+        if (printOpened)
+            Snackbar.Add($"فاکتور شماره {invoiceNumber} با موفقیت صادر شد", Severity.Success);
+        else
+            Snackbar.Add($"فاکتور شماره {invoiceNumber} ثبت شد؛ چاپ را از فهرست فاکتورها دوباره امتحان کنید.", Severity.Warning);
     }
 
     private async Task OpenBasketDialogAsync()
@@ -111,7 +115,6 @@ public partial class QuickInvoiceFloatingFab : IAsyncDisposable
         await dialog.Result;
 
         _basketCount = await BasketStore.GetCountAsync();
-        StateHasChanged();
     }
 
     private static string GetPersianDateTimeNow()

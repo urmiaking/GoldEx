@@ -46,7 +46,6 @@ public partial class LabSubmissionStep
         if (result is { Canceled: false, Data: CustomerVm customerVm })
         {
             Model.Assayer = new GetCustomerNameResponse(customerVm.Id!.Value, customerVm.FullName);
-            StateHasChanged();
         }
     }
 }

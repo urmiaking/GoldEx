@@ -91,7 +91,7 @@
                                      Variant="Variant.Outlined" />
                 </MudItem>
                 <MudItem xs="12" md="6">
-                    <MudNumericField For="@(() => Model.ExtraCostsAmount)"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" For="@(() => Model.ExtraCostsAmount)"
                                      Format="#,##0.##"
                                      Immediate="true"
                                      dir="ltr"

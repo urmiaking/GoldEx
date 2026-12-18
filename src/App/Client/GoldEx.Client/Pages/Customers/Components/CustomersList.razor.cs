@@ -261,7 +261,6 @@ public partial class CustomersList
     {
         // Preserve the loaded window after editing instead of discarding previously revealed cards.
         await LoadCustomersAsync(take: Math.Max(BatchSize, _nextOffset));
-        if (!IsDisposed) StateHasChanged();
     }
 
     #region Mobile filters

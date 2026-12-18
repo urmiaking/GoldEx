@@ -5,11 +5,11 @@ window.openReportPopup = function (url) {
     const left = (screen.width - width) / 2;
     const top = (screen.height - height) / 2;
 
-    window.open(
+    return Boolean(window.open(
         url,
         '_blank',
         `toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=${width},height=${height},top=${top},left=${left}`
-    );
+    ));
 };
 
 // Localize only rendered report text. Financial values, identifiers, links and

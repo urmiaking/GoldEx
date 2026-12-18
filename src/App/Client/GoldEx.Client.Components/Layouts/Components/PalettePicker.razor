@@ -61,8 +61,9 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/palette-picker.js");
-        _binding = await _module.InvokeAsync<IJSObjectReference>("bind", _trigger, _popover);
+        _module = await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/palette-picker.js");
+        if (_module is not null)
+            _binding = await _module.InvokeOrDefaultAsync<IJSObjectReference>("bind", _trigger, _popover);
     }
     public async ValueTask DisposeAsync()
     {

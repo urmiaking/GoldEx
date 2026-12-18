@@ -90,7 +90,7 @@
             <MudGrid Spacing="4">
                 <MudItem xs="12" md="6">
                     <div class="d-flex gap-2 align-items-center">
-                        <MudNumericField @bind-Value="Model.Amount"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" @bind-Value="Model.Amount"
                                          T="decimal"
                                          HideSpinButtons="true"
                                          Format="#,##0.###"
@@ -133,7 +133,7 @@
                 @if (Model.PriceUnit?.Id != BasePriceUnit.Id)
                 {
                     <MudItem xs="12" md="6">
-                        <MudNumericField T="decimal?"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                          Value="Model.GetDisplayExchangeRate(BasePriceUnit)"
                                          ValueChanged="@(v => Model.SetFromDisplayExchangeRate(v, BasePriceUnit))"
                                          DebounceInterval="1"
@@ -370,7 +370,7 @@
                             </MudSelect>
                         </MudItem>
                         <MudItem xs="12" md="6">
-                            <MudNumericField T="decimal?"
+                            <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                              Value="Model.CoinUnitPrice"
                                              ValueChanged="OnCoinUnitPriceChanged"
                                              Label="@Model.GetDisplayName(() => Model.CoinUnitPrice)"
@@ -588,7 +588,7 @@
                                         <MudIconButton Icon="@Icons.Material.Filled.Visibility"
                                                        Color="Color.Default"
                                                        Size="Size.Medium"
-                                                       OnClick="@(() => JsRuntime.InvokeVoidAsync("openImageInNewTab", _checkImagePreviewUrl))" />
+                                                       OnClick="OpenCheckImagePreviewAsync" />
                                         <MudFileUpload T="IBrowserFile"
                                                        @bind-Files="Model.CheckImageFile"
                                                        For="@(() => Model.CheckImageFile!)"

@@ -164,7 +164,6 @@ public class UserAccountsController(
     [AllowAnonymous]
     [IgnoreAntiforgeryToken]
     [HttpGet(ApiRoutes.UserAccounts.GetPasskeyRequestOptions)]
-    [Authorize(Roles = $"{BuiltinRoles.Administrators}, {BuiltinRoles.Owners}")]
     public async Task<IActionResult> GetPasskeyRequestOptionsAsync([FromQuery] string? username, CancellationToken cancellationToken = default)
     {
         var result = await service.GetPasskeyRequestOptionsAsync(username, cancellationToken);

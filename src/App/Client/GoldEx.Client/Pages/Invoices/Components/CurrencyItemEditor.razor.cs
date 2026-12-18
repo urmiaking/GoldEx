@@ -175,7 +175,6 @@ public partial class CurrencyItemEditor
         if (result is { Canceled: false, Data: FinancialAccountVm })
         {
             await LoadFinancialAccountsAsync();
-            StateHasChanged();
         }
     }
 

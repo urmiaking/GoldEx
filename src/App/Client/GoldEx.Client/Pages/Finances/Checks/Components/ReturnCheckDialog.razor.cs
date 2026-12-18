@@ -20,7 +20,6 @@ public partial class ReturnCheckDialog
     private async Task Submit()
     {
         _processing = true;
-        StateHasChanged();
 
         var request = new ReturnCheckPaymentRequest(_description);
 

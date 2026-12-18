@@ -91,7 +91,6 @@ public partial class RecentInvoicesOverview : IAsyncDisposable
         if (_remainingSummaries.Count > 1)
         {
             _remainingIndex = (_remainingIndex + 1) % _remainingSummaries.Count;
-            StateHasChanged();
         }
     }
 
@@ -100,7 +99,6 @@ public partial class RecentInvoicesOverview : IAsyncDisposable
         if (_todaySellSummaries.Count > 1)
         {
             _todaySellIndex = (_todaySellIndex + 1) % _todaySellSummaries.Count;
-            StateHasChanged();
         }
     }
 
@@ -109,7 +107,6 @@ public partial class RecentInvoicesOverview : IAsyncDisposable
         if (_todayPurchaseSummaries.Count > 1)
         {
             _todayPurchaseIndex = (_todayPurchaseIndex + 1) % _todayPurchaseSummaries.Count;
-            StateHasChanged();
         }
     }
 

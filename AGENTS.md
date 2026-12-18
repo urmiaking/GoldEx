@@ -19,6 +19,10 @@ This file should be the single source of truth for all AI agents working on the 
 - Use plain Persian that a shop owner can understand. Name the workflow and the practical outcome, as in «در موبایل می‌توانید دکمهٔ چاپ فاکتور را ببینید و استفاده کنید». Store the date in `releasedAt` as `yyyy-MM-dd` and use a unique, increasing numeric `major.minor.patch` in `version`.
 - The release history was cleared on 2026-11-29 with `[]`. Keep it empty until the first qualifying change and continue after the previous version `1.0.127`, starting at `1.0.128` for a patch. The home page compares the newest version against the browser's `LastSeenReleaseVersion`, so reusing a lower number would suppress the new-version dialog for existing users. Previous entries are available in Git history.
 
+### Grouped monetary inputs
+
+- Use the shared live numeric grouping opted in by data-live-grouping for fields that already have a grouped monetary Format. Preserve fractional scale, culture, and validation; opt in money only (e.g. Fixed wage, not percentage wage). Test while the input still has focus, with Persian/Arabic digits, paste, caret edits, and the value that is persisted.
+
 ### AI Build Execution Policy
 - After every implementation change in GoldEx, including UI/Razor/CSS changes, build and run the affected application locally and verify its readiness before handing it back for user testing. This is the user's explicit standing instruction (2026-11-30). Use the existing primary project directory, restart only the affected local development host, and do not require a separate run request.
 - Pure documentation changes do not require an application restart. Do not push, merge or deploy to production without authorization.
@@ -46,7 +50,7 @@ This file should be the single source of truth for all AI agents working on the 
 - Verify with `python scripts/test_affected_apps.py`, `python scripts/test_deploy_affected.py` and `python scripts/test_docker_version.py`. These use temporary Git repositories/mocked Docker calls and do not publish or deploy applications.
 
 ## Project Overview
-GoldEx is a modern jewelry store management, accounting, and gold trading platform for gold/jewelry stores built with .NET 10, Blazor Web App, MudBlazor, and Domain-Driven Design (DDD).
+GoldEx is a modern jewelry store management, accounting, and gold trading platform for gold/jewelry stores built with .NET 11, Blazor Web App, MudBlazor, and Domain-Driven Design (DDD).
 
 The solution contains:
 - GoldEx: Main enterprise web application

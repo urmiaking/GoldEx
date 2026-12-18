@@ -37,7 +37,7 @@ internal class InventoryStockRepository(
             return;
 
         var resource = $"goldex-stock:{dbContext.CurrentStoreId.Value}:{productId.Value}";
-        await dbContext.Database.ExecuteSqlInterpolatedAsync($"""
+        await dbContext.Database.ExecuteSqlAsync($"""
             DECLARE @result int;
             EXEC @result = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
             IF @result < 0 THROW 50001, 'Could not lock product inventory.', 1;

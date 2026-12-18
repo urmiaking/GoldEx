@@ -40,17 +40,17 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/responsive-dialog.js");
+        _module ??= await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/responsive-dialog.js");
+        if (_module is null) return;
+
         if (_wasOpen != Open)
         {
-            await _module.InvokeVoidAsync("setOpen", _dialog, Open);
+            if (!await _module.TryInvokeVoidAsync("setOpen", _dialog, Open)) return;
             _wasOpen = Open;
         }
-        if (Open && SessionKey != _focusedSession)
-        {
-            await _module.InvokeVoidAsync("focusSession", _dialog, SessionKey);
+        if (Open && SessionKey != _focusedSession
+            && await _module.TryInvokeVoidAsync("focusSession", _dialog, SessionKey))
             _focusedSession = SessionKey;
-        }
         if (!Open) _focusedSession = null;
     }
     private Task Close() => Busy ? Task.CompletedTask : OnClose.InvokeAsync();

@@ -12,6 +12,7 @@ using GoldEx.Shared.Helpers;
 using GoldEx.Shared.Routings;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 
 namespace GoldEx.Client.Pages.Calculate.Components;
@@ -22,6 +23,8 @@ public partial class AdvancedCalculator
     [Parameter] public int Elevation { get; set; } = 24;
 
     [Inject] private IPriceStateService PriceStateService { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private Task<AuthenticationState>? _observedAuthenticationState;
 
     private GetSettingResponse? _settings;
     private List<GetPriceUnitTitleResponse> _priceUnits = [];
@@ -51,9 +54,25 @@ public partial class AdvancedCalculator
     {
         try
         {
-            await LoadPriceUnitsAsync();
-            await LoadSettingsAsync();
-            await LoadCategoriesAsync();
+            var pending = AuthenticationStateTask;
+            var authenticated = pending is not null && (await pending).User.Identity?.IsAuthenticated == true;
+            if (!ReferenceEquals(pending, AuthenticationStateTask)) return;
+
+            if (!ReferenceEquals(pending, _observedAuthenticationState))
+            {
+                _observedAuthenticationState = pending;
+                _model.PriceUnit = null;
+                _priceUnits = [];
+                _settings = null;
+                _productCategories = [];
+            }
+
+            await LoadPriceUnitsAsync(authenticated);
+            if (authenticated)
+            {
+                await LoadSettingsAsync();
+                await LoadCategoriesAsync();
+            }
         }
         finally
         {
@@ -71,11 +90,9 @@ public partial class AdvancedCalculator
 
     #region Load Initial Data
 
-    private async Task LoadPriceUnitsAsync()
+    private async Task LoadPriceUnitsAsync(bool authenticated)
     {
-        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-
-        if (authenticationState.User.Identity is { IsAuthenticated: false })
+        if (!authenticated)
         {
             var priceUnit = new GetPriceUnitTitleResponse(Guid.Empty, "تومان", false, true, false);
 
@@ -103,11 +120,6 @@ public partial class AdvancedCalculator
 
     private async Task LoadSettingsAsync()
     {
-        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-
-        if (authenticationState.User.Identity is { IsAuthenticated: false })
-            return;
-
         await SendRequestAsync<ISettingService, GetSettingResponse?>(
             action: (s, ct) => s.GetAsync(ct),
             afterSend: response =>
@@ -145,7 +157,6 @@ public partial class AdvancedCalculator
         await LoadGramPriceAsync();
         await RefreshAsync();
 
-        StateHasChanged();
     }
 
     private async Task OnProductTypeChanged(ProductType productType)
@@ -219,7 +230,6 @@ public partial class AdvancedCalculator
     {
         await RefreshAsync();
 
-        StateHasChanged();
     }
 
     private async Task<decimal> CalculateFinalPriceAsync(GetInventoryStockResponse? item, GetPriceUnitTitleResponse? contextPriceUnit)
@@ -331,6 +341,5 @@ public partial class AdvancedCalculator
         _model.GramPrice = gramPrice;
         await RefreshPricesAsync();
 
-        StateHasChanged();
     }
 }

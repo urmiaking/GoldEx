@@ -109,7 +109,6 @@ public partial class CoinList
                 Model.CoinItems.Add(item);
             }
 
-            StateHasChanged();
         }
     }
 }

@@ -60,7 +60,7 @@
         </MudItem>
         <MudItem xs="12" sm="6" md="3">
             <div class="melting-inline-input">
-                <MudNumericField Adornment="Adornment.End"
+                <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                                  AdornmentText="@Model.FeePriceUnit?.Title"
                                  For="() => Model.FeeAmount"
                                  dir="ltr"
@@ -102,7 +102,7 @@
         @if (Model.FeePriceUnit?.Id != Model.PriceUnit?.Id)
         {
             <MudItem xs="12" sm="6" md="3">
-                <MudNumericField For="() => Model.FeeExchangeRate"
+                <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" For="() => Model.FeeExchangeRate"
                                  Format="#,##0.########"
                                  dir="ltr"
                                  HideSpinButtons="true"

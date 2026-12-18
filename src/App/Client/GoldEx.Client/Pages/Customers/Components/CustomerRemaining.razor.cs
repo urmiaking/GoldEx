@@ -174,7 +174,6 @@ public partial class CustomerRemaining
 
         StartSlideTimer(); // or StopSlideTimer(), depending on desired UX
 
-        StateHasChanged();
     }
 
     public override ValueTask DisposeAsync()

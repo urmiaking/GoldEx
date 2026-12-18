@@ -47,18 +47,19 @@
         await base.OnAfterRenderAsync(firstRender);
         if (!firstRender) return;
 
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/settings-sheet.js");
-        _binding = await _module.InvokeAsync<IJSObjectReference>("bind", _panel);
+        _module = await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/settings-sheet.js");
+        if (_module is not null)
+            _binding = await _module.InvokeOrDefaultAsync<IJSObjectReference>("bind", _panel);
     }
 
     private async Task OpenAsync()
     {
-        if (_binding is not null) await _binding.InvokeVoidAsync("open");
+        if (_binding is not null) await _binding.TryInvokeVoidAsync("open");
     }
 
     private async Task CloseAsync()
     {
-        if (_binding is not null) await _binding.InvokeVoidAsync("close");
+        if (_binding is not null) await _binding.TryInvokeVoidAsync("close");
     }
 
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)

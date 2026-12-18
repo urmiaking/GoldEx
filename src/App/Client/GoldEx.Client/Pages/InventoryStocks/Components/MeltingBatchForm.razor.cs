@@ -193,7 +193,6 @@ public partial class MeltingBatchForm
     private void OnIndexChanged(int index)
     {
         _activeIndex = index;
-        StateHasChanged();
     }
 
     private void BackToList()
@@ -232,7 +231,6 @@ public partial class MeltingBatchForm
         if (result is { Canceled: false, Data: FinancialAccountVm })
         {
             await LoadFinancialAccountsAsync();
-            StateHasChanged();
         }
     }
 }

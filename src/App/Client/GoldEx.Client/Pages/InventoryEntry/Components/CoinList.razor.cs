@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.InventoryEntry.ViewModels;
 using GoldEx.Client.Pages.Invoices.Components;
@@ -115,7 +116,6 @@ public partial class CoinList
             coinItem.Index = GetLastItemIndexNumber() + 1;
             Model.CoinItems.Add(coinItem);
 
-            StateHasChanged();
         }
     }
 
@@ -182,7 +182,8 @@ public partial class CoinList
             wage = ""
         };
 
-        await JsRuntime.InvokeVoidAsync("printDynamicBarcode", SettingsForJs, data);
+        if (!await JsRuntime.TryInvokeVoidAsync("printDynamicBarcode", SettingsForJs, data))
+            AddErrorToast("چاپ برچسب در مرورگر انجام نشد.");
     }
 
     private async Task ReserveBarcode(CoinItemVm item)

@@ -178,7 +178,6 @@ public partial class Editor
     {
         Model.Stones ??= [];
         Model.Stones.Add(new GemStoneVm());
-        StateHasChanged();
     }
 
     private void OnRemoveGemStone(int index)
@@ -225,7 +224,6 @@ public partial class Editor
         if (result is { Canceled: false, Data: true })
         {
             await LoadCategoriesAsync();
-            StateHasChanged();
         }
     }
 
@@ -251,7 +249,6 @@ public partial class Editor
             OnWageTypeChanged(product.WageType);
         }
 
-        StateHasChanged();
     }
 
     private async Task LoadStoneTypesAsync()

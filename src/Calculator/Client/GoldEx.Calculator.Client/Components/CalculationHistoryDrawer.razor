@@ -47,16 +47,20 @@
 
     public async Task OpenAsync()
     {
-        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/side-panel.js");
-        _binding ??= await _module.InvokeAsync<IJSObjectReference>("bind", _panel);
+        _module ??= await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/side-panel.js");
+        if (_module is null) return;
+
+        _binding ??= await _module.InvokeOrDefaultAsync<IJSObjectReference>("bind", _panel);
+        if (_binding is null) return;
+
         await RefreshAsync();
-        await _binding.InvokeVoidAsync("open");
+        await _binding.TryInvokeVoidAsync("open");
     }
 
     public async Task CloseAsync()
     {
         if (_binding is not null)
-            await _binding.InvokeVoidAsync("close");
+            await _binding.TryInvokeVoidAsync("close");
     }
 
     private async Task RefreshAsync()

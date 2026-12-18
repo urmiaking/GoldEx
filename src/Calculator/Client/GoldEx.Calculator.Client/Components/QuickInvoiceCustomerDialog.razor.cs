@@ -137,7 +137,6 @@ public partial class QuickInvoiceCustomerDialog
                 contentType = "image/png";
             }
             _model.CompanyLogo = $"data:{contentType};base64,{base64}";
-            StateHasChanged();
         }
         catch (Exception)
         {
@@ -148,6 +147,5 @@ public partial class QuickInvoiceCustomerDialog
     private void ClearLogo()
     {
         _model.CompanyLogo = null;
-        StateHasChanged();
     }
 }

@@ -6,13 +6,13 @@ using GoldEx.Client.Components.Calculator.ViewModels;
 
 namespace GoldEx.Calculator.Client.Services;
 
-public sealed class QuickInvoiceBasketStore(ILocalStorageService localStorage, AuthenticationStateProvider auth)
+public sealed class QuickInvoiceBasketStore(ILocalStorageService localStorage, MiniProSession proSession)
 {
     private const int MaxItems = 50;
 
     public event EventHandler? Changed;
 
-    private async Task<bool> HasProAsync() => MiniProAccess.HasAccess((await auth.GetAuthenticationStateAsync()).User);
+    private Task<bool> HasProAsync() => proSession.HasAccessAsync();
 
     public async Task<List<QuickInvoicePayload>> GetItemsAsync()
     {

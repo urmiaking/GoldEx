@@ -167,7 +167,6 @@
     {
         _isInitialized = false;
         _errorMessage = null;
-        StateHasChanged();
         await Task.Delay(300);
         await InitializeCameraAsync();
     }
@@ -184,7 +183,6 @@
 
         _lastScannedCode = result;
         _lastScanTime = now;
-        StateHasChanged();
 
         await OnBarcodeScanned.InvokeAsync(result);
 

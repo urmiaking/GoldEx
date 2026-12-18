@@ -40,7 +40,6 @@ public partial class InventoryKardexFilters
                 _selectedItem = inventoryStockItem.Currency.Title;
             }
 
-            StateHasChanged();
         }
     }
 

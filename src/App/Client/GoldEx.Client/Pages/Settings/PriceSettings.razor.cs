@@ -42,7 +42,7 @@ public partial class PriceSettings
     {
         _loading = true;
         _scopeError = false;
-        StateHasChanged();
+        RenderLoadingState();
         var scopes = await SendRequestAsync<IStorePriceSettingsService, List<PriceSettingsScopeDto>>(
             (s, ct) => s.GetScopesAsync(ct));
         if (scopes is null || scopes.Count == 0)
@@ -72,7 +72,7 @@ public partial class PriceSettings
         _loading = true;
         _listError = false;
         _rows = [];
-        StateHasChanged();
+        RenderLoadingState();
         await Task.Yield();
         if (_isGlobal)
         {
@@ -89,6 +89,9 @@ public partial class PriceSettings
         }
         _loading = false;
     }
+
+    // This loader can run after an earlier await in initialization or a save callback.
+    private void RenderLoadingState() => StateHasChanged();
 
     private IEnumerable<StorePriceSettingDto> FilteredRows
     {

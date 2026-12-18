@@ -31,6 +31,7 @@ public static class DependencyInjection
                 services.AddClientServices();
 
             services.AddClientAndServerServices(Defaults.Classes.Position.BottomRight);
+            services.AddScoped<MiniProSession>();
             services.AddScoped<QuickInvoiceBasketStore>();
             services.AddScoped<QuickInvoiceStore>();
             services.AddScoped<CalculationHistoryStore>();

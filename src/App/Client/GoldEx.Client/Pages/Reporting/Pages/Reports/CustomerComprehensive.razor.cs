@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Client.Pages.Reporting.ViewModels;
 using GoldEx.Shared.DTOs.Customers;
 using GoldEx.Shared.DTOs.Reporting;
@@ -78,6 +79,8 @@ public partial class CustomerComprehensive
             includeDetails = _filters.IncludeDetails,
             landscape = _printOrientation == "landscape"
         });
-        await JS.InvokeVoidAsync("openReportPopup", Navigation.ToAbsoluteUri(url).ToString());
+        var (opened, hasPopup) = await JS.TryInvokeAsync<bool>("openReportPopup", Navigation.ToAbsoluteUri(url).ToString());
+        if (!opened || !hasPopup)
+            AddWarningToast("برای چاپ گزارش، اجازهٔ باز شدن پنجره را در مرورگر بدهید.");
     }
 }

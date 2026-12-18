@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using GoldEx.Shared.DTOs.Notifications;
 using GoldEx.Shared.Enums;
 using GoldEx.Shared.Routings;
@@ -34,10 +35,15 @@ public partial class Notifications
     {
         await base.OnAfterRenderAsync(firstRender);
         if (!firstRender) return;
-        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/notifications.js");
-        _binding = await _module.InvokeAsync<IJSObjectReference>("bind", _panel);
+        _module = await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/notifications.js");
+        if (_module is null) return;
+
+        _binding = await _module.InvokeOrDefaultAsync<IJSObjectReference>("bind", _panel);
         await SendRequestAsync<IPushNotificationService, PushConfigurationResponse>((s, ct) => s.GetConfigurationAsync(ct), afterSend: result => _pushConfiguration = result);
-        _pushState = await _module.InvokeAsync<PushState>("getState");
+        var (hasPushState, pushState) = await _module.TryInvokeAsync<PushState>("getState");
+        if (!hasPushState) return;
+
+        _pushState = pushState;
         if (_pushState.Permission == "granted" && _pushConfiguration.Enabled)
             await EnablePushAsync(false);
         _polling = PollAsync(_lifetime.Token);
@@ -45,13 +51,12 @@ public partial class Notifications
     }
     public async Task OpenAsync()
     {
-        if (_binding is null) return;
-        await _binding.InvokeVoidAsync("open");
-        await LoadNotificationsAsync();
+        if (_binding is not null && await _binding.TryInvokeVoidAsync("open"))
+            await LoadNotificationsAsync();
     }
     public async Task CloseAsync()
     {
-        if (_binding is not null) await _binding.InvokeVoidAsync("close");
+        if (_binding is not null) await _binding.TryInvokeVoidAsync("close");
     }
     private void LocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(CloseAsync);
     private async Task PollAsync(CancellationToken ct)

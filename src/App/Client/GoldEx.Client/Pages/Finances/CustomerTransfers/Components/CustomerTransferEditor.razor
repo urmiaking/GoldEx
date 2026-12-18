@@ -182,7 +182,7 @@
                 </MudItem>
 
                 <MudItem xs="12" md="4">
-                    <MudNumericField T="decimal"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal"
                                      @bind-Value="@Model.Amount"
                                      dir="ltr"
                                      Immediate="true"
@@ -210,7 +210,7 @@
                 @if (Model.PriceUnit != null && PriceUnits.FirstOrDefault(x => x.IsDefault) != null && Model.PriceUnit.Id != PriceUnits.First(x => x.IsDefault).Id)
                 {
                     <MudItem xs="12">
-                        <MudNumericField T="decimal?"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                          @bind-Value="@Model.ExchangeRate"
                                          dir="ltr"
                                          Variant="Variant.Outlined"

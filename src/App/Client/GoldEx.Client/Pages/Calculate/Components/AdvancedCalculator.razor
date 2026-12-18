@@ -74,7 +74,7 @@
             <MudExpansionPanels Dense Elevation="4">
                 <MudExpansionPanel Expanded="true" Text="فیلترها">
                     <MudText Typo="Typo.subtitle2" Class="mt-2">محدوده قیمت</MudText>
-                    <MudNumericField T="decimal?"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                      Label="@_model.GetDisplayName(() => _model.MinPrice)"
                                      For="() => _model.MinPrice"
                                      @bind-Value="_model.MinPrice"
@@ -88,7 +88,7 @@
                                      Adornment="Adornment.End"
                                      AdornmentText="@_model.PriceUnit?.Title" />
 
-                    <MudNumericField T="decimal?"
+                    <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                                      Label="@_model.GetDisplayName(() => _model.MaxPrice)"
                                      For="() => _model.MaxPrice"
                                      @bind-Value="_model.MaxPrice"

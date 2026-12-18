@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Extensions;
 using Blazored.LocalStorage;
 using GoldEx.Client.Components.Constants;
 using GoldEx.Client.Components.Services.Abstractions;
@@ -95,8 +96,9 @@ public sealed class ThemeService(ILocalStorageService localStorage, IJSRuntime j
 
     public async Task SyncBrowserAsync()
     {
-        _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/appearance.js");
-        await _module.InvokeVoidAsync("sync", IsDarkMode, CurrentPalette);
+        _module ??= await js.InvokeOrDefaultAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/appearance.js");
+        if (_module is not null)
+            await _module.TryInvokeVoidAsync("sync", IsDarkMode, CurrentPalette);
     }
 
     public async ValueTask DisposeAsync()

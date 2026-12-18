@@ -184,6 +184,7 @@ else if (Data is not null)
             await JsRuntime.InvokeVoidAsync("GoldEx.removeSplash");
         }
         catch (JSException) { /* The splash is optional on standalone print routes. */ }
-        await JsRuntime.InvokeVoidAsync("printAndClose");
+        if (!await JsRuntime.TryInvokeVoidAsync("printAndClose"))
+            AddWarningToast("چاپ خودکار انجام نشد. از گزینهٔ چاپ مرورگر استفاده کنید.");
     }
 }

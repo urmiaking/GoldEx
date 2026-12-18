@@ -67,16 +67,19 @@
     {
         if (firstRender)
         {
-            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/navigation.js");
-            _menu = await _module.InvokeAsync<IJSObjectReference>("bind", _panel);
-            _dockModule = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/liquid-dock.js");
-            _dockBinding = await _dockModule.InvokeAsync<IJSObjectReference>("bind", _panel);
+            _module = await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/navigation.js");
+            if (_module is not null)
+                _menu = await _module.InvokeOrDefaultAsync<IJSObjectReference>("bind", _panel);
+
+            _dockModule = await JS.InvokeOrDefaultAsync<IJSObjectReference>("import", "./_content/GoldEx.Client.Components/js/liquid-dock.js");
+            if (_dockModule is not null)
+                _dockBinding = await _dockModule.InvokeOrDefaultAsync<IJSObjectReference>("bind", _panel);
         }
         // Notifications and other layout updates should not resync an unchanged drawer.
         if (_menu is not null && _lastSyncedOpen != IsDrawerOpen)
         {
-            await _menu.InvokeVoidAsync("update", IsDrawerOpen);
-            _lastSyncedOpen = IsDrawerOpen;
+            if (await _menu.TryInvokeVoidAsync("update", IsDrawerOpen))
+                _lastSyncedOpen = IsDrawerOpen;
         }
     }
     public async Task CloseAsync()
@@ -84,8 +87,8 @@
         if (!IsDrawerOpen) return;
         if (_menu is not null)
         {
-            await _menu.InvokeVoidAsync("update", false);
-            _lastSyncedOpen = false;
+            if (await _menu.TryInvokeVoidAsync("update", false))
+                _lastSyncedOpen = false;
         }
         await IsDrawerOpenChanged.InvokeAsync(false);
     }

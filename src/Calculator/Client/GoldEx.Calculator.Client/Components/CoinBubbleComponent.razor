@@ -10,7 +10,7 @@
             <button type="button" class="mini-action mini-section-action" @onclick="LoadLiveRatesAsync"><ShellIcon Name="refresh" /><span>به‌روزرسانی نرخ‌ها</span></button>
         </header>
         <div class="mini-fields">
-            <MudNumericField T="decimal?"
+            <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                 @bind-Value="_model.OuncePriceUsdInput"
                 Label="اونس جهانی طلا"
                 Immediate="true"
@@ -21,7 +21,7 @@
                 Adornment="Adornment.End"
                 AdornmentText="دلار"
                 dir="ltr" />
-            <MudNumericField T="decimal?"
+            <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                 @bind-Value="_model.UsdRateTomanInput"
                 Label="نرخ دلار آزاد"
                 Format="#,##0.##"
@@ -48,7 +48,7 @@
                     <span class="mini-pill @(bubblePct > 0 ? "mini-negative" : "mini-positive")">حباب <bdi>@(ready ? bubblePct.ToString("+0.0;-0.0;0.0") + "%" : "—")</bdi></span>
                 </header>
 
-                <MudNumericField T="decimal?"
+                <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
                     @bind-Value="coin.MarketPriceInput"
                     Label="قیمت بازار سکه"
                     Format="#,##0.##"
