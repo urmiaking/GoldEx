@@ -23,6 +23,9 @@ This file should be the single source of truth for all AI agents working on the 
 
 - Use the shared live numeric grouping opted in by data-live-grouping for fields that already have a grouped monetary Format. Preserve fractional scale, culture, and validation; opt in money only (e.g. Fixed wage, not percentage wage). Test while the input still has focus, with Persian/Arabic digits, paste, caret edits, and the value that is persisted.
 
+### Browser runtime compatibility
+- Keep both apps on .NET 10 LTS while older Chromium/Firefox users need the WebAssembly and offline workflows. .NET 11's default exnref startup requirement is incompatible with Chromium 109 and Firefox 115 ESR. Read [runtime compatibility](docs/ai/DOTNET11_UPGRADE.md) before changing SDK/runtime. Preserve the no-op migration history and test PWA offline in Mini.
+
 ### AI Build Execution Policy
 - After every implementation change in GoldEx, including UI/Razor/CSS changes, build and run the affected application locally and verify its readiness before handing it back for user testing. This is the user's explicit standing instruction (2026-11-30). Use the existing primary project directory, restart only the affected local development host, and do not require a separate run request.
 - Pure documentation changes do not require an application restart. Do not push, merge or deploy to production without authorization.

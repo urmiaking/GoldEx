@@ -107,9 +107,9 @@ internal static class ModelBuilderExtensions
                 .HasForeignKey(ut => ut.UserId)
                 .IsRequired();
 
-            // Use Identity 11's complex JSON mapping on the existing SQL Server
-            // column. SQL Server 2022 supports JSON text but not the native json type.
-            b.ComplexProperty(x => x.Data).ToJson("Data").HasColumnType("nvarchar(max)");
+            // The ASP.NET Core 10 stores use an owned passkey JSON entity.
+            // Keep the existing Data column and its contents unchanged.
+            b.OwnsOne(x => x.Data, passkeyData => passkeyData.ToJson());
         });
     }
 }

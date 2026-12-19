@@ -15,12 +15,12 @@ When a current build is already available, add `--no-build --no-restore`. Mini r
 ## Build and test
 
 ```bash
-dotnet build GoldEx.sln
+dotnet build GoldEx.slnx
 dotnet test src/Tests/GoldEx.Tests.Server/GoldEx.Tests.Server.csproj
 dotnet test src/Tests/GoldEx.Mcp.Tests/GoldEx.Mcp.Tests.csproj
 ```
 
-`GoldEx.sln` uses repository-relative paths. The checked-in `GoldEx.slnx` currently uses paths under `D:/source/GoldEx`.
+`GoldEx.slnx` is the supported repository-relative solution on Windows and Linux.
 
 Follow the [AI build policy](../../AGENTS.md#ai-build-execution-policy). See [browser behavior tests](../../scripts/tests/README.md) and [deployment tests](DEPLOYMENT.md#verification) for targeted checks.
 
