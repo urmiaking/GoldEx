@@ -167,13 +167,13 @@ else
                                     {
                                         <div class="invoice-core-rate-control">
                                             <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?"
-                                                             @bind-Value="@_model.ExchangeRate"
+                                                             @bind-Value="@_model.ExchangeRate" @bind-Value:after="_exchangeRateOverride.SetManual"
                                                              Variant="Variant.Outlined"
                                                              dir="ltr"
                                                              Label="@_model.GetDisplayName(() => _model.ExchangeRate)"
                                                              For="() => _model.ExchangeRate"
                                                              Format="#,##0.##"
-                                                             DebounceInterval="1"
+                                                             Immediate="true"
                                                              HideSpinButtons="true"
                                                              Adornment="Adornment.End"
                                                              AdornmentText="@_priceUnits.FirstOrDefault(x => x.IsDefault)?.Title"

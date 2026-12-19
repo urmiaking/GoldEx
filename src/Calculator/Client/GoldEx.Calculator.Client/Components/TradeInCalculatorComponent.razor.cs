@@ -42,13 +42,15 @@ public partial class TradeInCalculatorComponent : IAsyncDisposable
 
     private async Task LoadLivePriceAsync()
     {
+        if (_model.IsUsedGramPriceManual && _model.IsNewGramPriceManual) return;
+
         try
         {
             var price = await PriceStateService.GetAsync(GoldUnitType.Gram, null, false);
-            if (price != null && decimal.TryParse(price.Value?.Replace(",", "").Replace("٬", "").Trim(), out var rate) && rate > 0)
+            if (!IsDisposed && price != null && decimal.TryParse(price.Value?.Replace(",", "").Replace("٬", "").Trim(), out var rate) && rate > 0)
             {
-                if (_model.UsedGramPrice == 0) _model.UsedGramPrice = rate;
-                if (_model.NewGramPrice == 0) _model.NewGramPrice = rate;
+                if (!_model.IsUsedGramPriceManual) _model.UsedGramPrice = rate;
+                if (!_model.IsNewGramPriceManual) _model.NewGramPrice = rate;
                 StateHasChanged();
             }
         }

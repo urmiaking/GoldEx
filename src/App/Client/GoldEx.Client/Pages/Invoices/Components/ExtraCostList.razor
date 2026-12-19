@@ -54,12 +54,12 @@
                                   Immediate="true" DebounceInterval="200" />
                     @if (item.PriceUnit != PriceUnit)
                     {
-                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?" @bind-Value="item.ExchangeRate"
+                        <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal?" @bind-Value="item.ExchangeRate" @bind-Value:after="item.ExchangeRateOverride.SetManual"
                                          For="@(() => item.ExchangeRate)"
                                          Class="invoice-adjustments-rate"
                                          Label="@item.ExchangeRateLabel"
                                          Format="#,##0.########"
-                                         HideSpinButtons="true" DebounceInterval="1"
+                                         HideSpinButtons="true" Immediate="true"
                                          Margin="Margin.Dense" Variant="Variant.Outlined" />
                     }
                 </div>

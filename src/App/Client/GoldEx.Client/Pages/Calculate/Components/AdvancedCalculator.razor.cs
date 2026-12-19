@@ -1,3 +1,4 @@
+using GoldEx.Client.Components.Services;
 using GoldEx.Client.Pages.Calculate.ViewModels;
 using GoldEx.Sdk.Common.Data;
 using GoldEx.Sdk.Common.Extensions;
@@ -29,6 +30,7 @@ public partial class AdvancedCalculator
     private GetSettingResponse? _settings;
     private List<GetPriceUnitTitleResponse> _priceUnits = [];
     private readonly AdvancedCalculatorVm _model = new();
+    private readonly LiveRateOverride _marketRate = new();
     private MudTable<GetInventoryStockResponse> _table = default!;
     private List<GetProductCategoryResponse> _productCategories = [];
 
@@ -43,7 +45,7 @@ public partial class AdvancedCalculator
         if (IsDisposed) return;
         await InvokeAsync(async () =>
         {
-            if (IsDisposed) return;
+            if (IsDisposed || _marketRate.IsManual) return;
             await LoadGramPriceAsync();
             await RefreshPricesAsync();
             StateHasChanged();
@@ -134,10 +136,17 @@ public partial class AdvancedCalculator
 
     private async Task LoadGramPriceAsync()
     {
+        if (_marketRate.IsManual)
+            return;
+
+        var revision = _marketRate.Revision;
         await SendRequestAsync<IPriceStateService, GetPriceResponse?>(
             action: (s, ct) => s.GetAsync(_model.UnitType, _model.PriceUnit?.Id, true, ct),
             afterSend: response =>
             {
+                if (IsDisposed || !_marketRate.CanApply(revision))
+                    return;
+
                 decimal.TryParse(response?.Value, out var gramPriceValue);
 
                 _model.GramPrice = gramPriceValue;
@@ -152,6 +161,12 @@ public partial class AdvancedCalculator
 
     private async Task OnPriceUnitChanged(GetPriceUnitTitleResponse? priceUnit)
     {
+        if (_model.PriceUnit?.Id != priceUnit?.Id)
+        {
+            _marketRate.Reset();
+            _model.GramPrice = 0;
+        }
+
         _model.PriceUnit = priceUnit;
 
         await LoadGramPriceAsync();
@@ -184,6 +199,7 @@ public partial class AdvancedCalculator
 
     private async Task ResetModel()
     {
+        _marketRate.Reset();
         _model.SetNull();
 
         await LoadGramPriceAsync();
@@ -298,8 +314,14 @@ public partial class AdvancedCalculator
 
     private async Task SelectUnitType(GoldUnitType item)
     {
+        if (_model.UnitType == item)
+            return;
+
+        _marketRate.Reset();
+        _model.GramPrice = 0;
         _model.UnitType = item;
         await LoadGramPriceAsync();
+        await RefreshPricesAsync();
 
         StateHasChanged();
     }
@@ -338,6 +360,7 @@ public partial class AdvancedCalculator
 
     private async Task OnGramPriceChanged(decimal gramPrice)
     {
+        _marketRate.SetManual();
         _model.GramPrice = gramPrice;
         await RefreshPricesAsync();
 

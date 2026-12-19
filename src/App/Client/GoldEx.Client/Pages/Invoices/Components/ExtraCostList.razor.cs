@@ -47,6 +47,12 @@ public partial class ExtraCostList
 
     private async Task SelectPriceUnit(GetPriceUnitTitleResponse priceUnit, InvoiceExtraCostVm item)
     {
+        if (item.PriceUnit?.Id == priceUnit.Id)
+            return;
+
+        item.ExchangeRateOverride.Reset();
+        item.ExchangeRate = null;
+        var revision = item.ExchangeRateOverride.Revision;
         item.PriceUnit = priceUnit;
         item.AmountAdornmentText = priceUnit.Title;
         item.ExchangeRateLabel = $"نرخ تبدیل {item.PriceUnit.Title} به {PriceUnit.Title}";
@@ -55,7 +61,7 @@ public partial class ExtraCostList
             action: (s, ct) => s.GetExchangeRateAsync(priceUnit.Id, PriceUnit.Id, ct),
             afterSend: response =>
             {
-                if (response.ExchangeRate.HasValue)
+                if (!IsDisposed && item.ExchangeRateOverride.CanApply(revision) && response.ExchangeRate.HasValue)
                     item.ExchangeRate = response.ExchangeRate.Value;
 
                 StateHasChanged();

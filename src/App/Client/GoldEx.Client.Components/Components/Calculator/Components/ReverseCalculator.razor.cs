@@ -1,4 +1,5 @@
 using GoldEx.Client.Components.Calculator.Validators;
+using GoldEx.Client.Components.Services;
 using GoldEx.Client.Components.Calculator.ViewModels;
 using GoldEx.Shared.DTOs.Prices;
 using GoldEx.Shared.DTOs.PriceUnits;
@@ -18,6 +19,7 @@ public partial class ReverseCalculator
     [Inject] private IPriceStateService PriceStateService { get; set; } = default!;
 
     private readonly ReverseCalculatorVm _model = new();
+    private readonly LiveRateOverride _marketRate = new();
     private MudForm _form = default!;
     private readonly ReverseCalculatorValidator _calculatorValidator = new();
     private List<GetPriceUnitTitleResponse> _priceUnits = [];
@@ -52,7 +54,7 @@ public partial class ReverseCalculator
     {
         await InvokeAsync(async () =>
         {
-            if (IsDisposed) return;
+            if (IsDisposed || _marketRate.IsManual) return;
             await LoadUnitPriceAsync();
             await Calculate();
         });
@@ -76,10 +78,17 @@ public partial class ReverseCalculator
 
     private async Task LoadUnitPriceAsync()
     {
+        if (_marketRate.IsManual)
+            return;
+
+        var revision = _marketRate.Revision;
         await SendRequestAsync<IPriceStateService, GetPriceResponse?>(
             action: (s, ct) => s.GetAsync(_model.GoldUnitType, _model.PriceUnit?.Id, ApplySafetyMargin, ct),
             afterSend: response =>
             {
+                if (IsDisposed || !_marketRate.CanApply(revision))
+                    return;
+
                 decimal.TryParse(response?.Value, out var unitPriceValue);
 
                 _model.UnitPrice = unitPriceValue;
@@ -94,6 +103,12 @@ public partial class ReverseCalculator
 
     private async Task OnPriceUnitChanged(GetPriceUnitTitleResponse? priceUnit)
     {
+        if (_model.PriceUnit?.Id != priceUnit?.Id)
+        {
+            _marketRate.Reset();
+            _model.UnitPrice = 0;
+        }
+
         _model.PriceUnit = priceUnit;
         
 
@@ -143,6 +158,11 @@ public partial class ReverseCalculator
 
     private async Task OnGoldUnitTypeChanged(GoldUnitType unitType)
     {
+        if (_model.GoldUnitType == unitType)
+            return;
+
+        _marketRate.Reset();
+        _model.UnitPrice = 0;
         _model.GoldUnitType = unitType;
         await LoadUnitPriceAsync();
         await Calculate();
@@ -150,6 +170,7 @@ public partial class ReverseCalculator
 
     private Task OnUnitPriceChanged(decimal unitPrice)
     {
+        _marketRate.SetManual();
         _model.UnitPrice = unitPrice;
         return Calculate();
     }

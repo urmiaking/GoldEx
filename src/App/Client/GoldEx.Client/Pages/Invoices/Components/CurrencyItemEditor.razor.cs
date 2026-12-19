@@ -25,6 +25,8 @@ public partial class CurrencyItemEditor
     [Inject] private ResponsiveDialogService ResponsiveDialogs { get; set; } = default!;
     public string FinancialAccountLabel => InvoiceType is InvoiceType.Purchase ? "واریز به حساب" : "واریز از حساب";
 
+    private readonly LiveRateOverride _marketRate = new();
+
     private List<GetPriceUnitTitleResponse> _currencies = [];
     private MudForm _form = default!;
     private bool _isProcessing;
@@ -100,15 +102,24 @@ public partial class CurrencyItemEditor
         if (currency is null)
             return;
 
+        if (Model.Currency?.Id == currency.Id)
+            return;
+
+        _marketRate.Reset();
+        Model.UnitPrice = 0;
         Model.Currency = currency;
 
         if (PriceUnit is null)
             return;
 
+        var revision = _marketRate.Revision;
         await SendRequestAsync<IPriceService, GetExchangeRateResponse>(
             action: (s, ct) => s.GetExchangeRateAsync(currency.Id, PriceUnit.Id, ct),
             afterSend: response =>
             {
+                if (IsDisposed || !_marketRate.CanApply(revision))
+                    return;
+
                 Model.UnitPrice = response.ExchangeRate ?? 0;
 
                 StateHasChanged();

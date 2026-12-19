@@ -40,6 +40,8 @@ public partial class EditorForm
 
     private bool IsEditMode => Id.HasValue;
 
+    private readonly LiveRateOverride _exchangeRateOverride = new();
+
     private InvoiceVm _model = InvoiceVm.CreateDefaultInstance();
     private readonly DialogOptions _dialogOptions = new() { CloseButton = true, FullWidth = true, FullScreen = false, MaxWidth = MaxWidth.Medium };
     private readonly InvoiceValidator _invoiceValidator = new();
@@ -238,9 +240,12 @@ public partial class EditorForm
 
     private async Task LoadGramPriceAsync()
     {
+        var revision = _exchangeRateOverride.Revision;
+        var invoiceType = _model.InvoiceType;
+        var priceUnitId = _model.InvoicePriceUnit?.Id;
         await SendRequestAsync<IPriceService, GetPriceResponse?>(
-            action: (s, ct) => s.GetAsync(GoldUnitType.Gram, _model.InvoicePriceUnit?.Id,
-                _model.InvoiceType switch
+            action: (s, ct) => s.GetAsync(GoldUnitType.Gram, priceUnitId,
+                invoiceType switch
                 {
                     InvoiceType.Sell => true,
                     InvoiceType.Purchase => false,
@@ -248,7 +253,8 @@ public partial class EditorForm
                 }, ct),
             afterSend: response =>
             {
-                _gramPrice = response;
+                if (!IsDisposed && revision == _exchangeRateOverride.Revision && invoiceType == _model.InvoiceType && priceUnitId == _model.InvoicePriceUnit?.Id)
+                    _gramPrice = response;
             });
     }
 
@@ -1099,14 +1105,21 @@ public partial class EditorForm
         if (priceUnit is null)
             return;
 
-        _model.InvoicePriceUnit = priceUnit;
-
-        if (_model.InvoicePriceUnit is null)
+        if (_model.InvoicePriceUnit?.Id == priceUnit.Id)
             return;
 
+        _exchangeRateOverride.Reset();
+        _model.InvoicePriceUnit = priceUnit;
+        _model.ExchangeRate = null;
+        var revision = _exchangeRateOverride.Revision;
+
         await LoadGramPriceAsync();
+        if (revision != _exchangeRateOverride.Revision)
+            return;
 
         await LoadExchangeRateAsync();
+        if (revision != _exchangeRateOverride.Revision)
+            return;
 
         foreach (var item in _model.ProductItems)
         {
@@ -1258,10 +1271,17 @@ public partial class EditorForm
             return;
         }
 
+        if (_exchangeRateOverride.IsManual)
+            return;
+
+        var revision = _exchangeRateOverride.Revision;
         await SendRequestAsync<IPriceService, GetExchangeRateResponse>(
-            action: (s, ct) =>
-                s.GetExchangeRateAsync(_model.InvoicePriceUnit.Id, DefaultPriceUnit.Id, ct),
-            afterSend: response => _model.ExchangeRate = response.ExchangeRate);
+            action: (s, ct) => s.GetExchangeRateAsync(_model.InvoicePriceUnit.Id, DefaultPriceUnit.Id, ct),
+            afterSend: response =>
+            {
+                if (!IsDisposed && _exchangeRateOverride.CanApply(revision))
+                    _model.ExchangeRate = response.ExchangeRate;
+            });
     }
 
     private async Task SubmitAsync()

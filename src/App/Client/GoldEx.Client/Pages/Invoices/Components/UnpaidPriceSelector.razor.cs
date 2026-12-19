@@ -1,4 +1,5 @@
-﻿using GoldEx.Shared.DTOs.Prices;
+﻿using GoldEx.Client.Components.Services;
+using GoldEx.Shared.DTOs.Prices;
 using GoldEx.Shared.DTOs.PriceUnits;
 using GoldEx.Shared.Services.Abstractions;
 using Microsoft.AspNetCore.Components;
@@ -19,6 +20,8 @@ public partial class UnpaidPriceSelector
     // ExchangeRate همیشه در جهت Main -> Secondary ذخیره می‌شود.
     [Parameter] public decimal? ExchangeRate { get; set; }
     [Parameter] public EventCallback<decimal?> ExchangeRateChanged { get; set; }
+
+    private readonly LiveRateOverride _exchangeRateOverride = new();
 
     private string SelectedMode
     {
@@ -78,6 +81,7 @@ public partial class UnpaidPriceSelector
         get => RoundedDisplayExchangeRate;
         set
         {
+            _exchangeRateOverride.SetManual();
             if (value is null)
             {
                 _ = SetExchangeRateAsync(null);
@@ -103,8 +107,12 @@ public partial class UnpaidPriceSelector
     {
         if (UnpaidPriceUnit == newUnit) return;
 
+        _exchangeRateOverride.Reset();
+        var revision = _exchangeRateOverride.Revision;
         UnpaidPriceUnit = newUnit;
         await UnpaidPriceUnitChanged.InvokeAsync(newUnit);
+        if (!_exchangeRateOverride.CanApply(revision))
+            return;
 
         if (newUnit is not null && MainPriceUnit is not null)
         {
@@ -133,6 +141,7 @@ public partial class UnpaidPriceSelector
                 return;
             }
 
+            var revision = _exchangeRateOverride.Revision;
             decimal? fetchedRate = null;
             await SendRequestAsync<IPriceService, GetExchangeRateResponse>(
                 action: (s, ct) => s.GetExchangeRateAsync(MainPriceUnit.Id, UnpaidPriceUnit.Id, ct),
@@ -140,6 +149,9 @@ public partial class UnpaidPriceSelector
                 {
                     fetchedRate = response.ExchangeRate;
                 });
+
+            if (IsDisposed || !_exchangeRateOverride.CanApply(revision))
+                return;
 
             await SetExchangeRateAsync(fetchedRate);
             StateHasChanged();

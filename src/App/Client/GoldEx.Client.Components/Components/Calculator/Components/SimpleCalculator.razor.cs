@@ -1,4 +1,5 @@
 using GoldEx.Client.Components.Calculator.Validators;
+using GoldEx.Client.Components.Services;
 using GoldEx.Client.Components.Calculator.ViewModels;
 using GoldEx.Sdk.Common.Extensions;
 using GoldEx.Shared.DTOs.Prices;
@@ -29,6 +30,9 @@ public partial class SimpleCalculator
     [Inject] private IPriceStateService PriceStateService { get; set; } = default!;
 
     private readonly CalculatorVm _model = new();
+    private readonly LiveRateOverride _marketRate = new();
+    private readonly LiveRateOverride _wageRate = new();
+    private readonly LiveRateOverride _stoneRate = new();
     private readonly CalculatorValidator _calculatorValidator = new();
     private MudForm _form = default!;
     private GetSettingResponse? _settings;
@@ -154,9 +158,8 @@ public partial class SimpleCalculator
 
         await InvokeAsync(async () =>
         {
-            if (IsDisposed) return;
+            if (IsDisposed || _marketRate.IsManual) return;
             await LoadGramPriceAsync();
-            await Calculate();
         });
     }
 
@@ -231,7 +234,7 @@ public partial class SimpleCalculator
 
     private async Task EnsureGramPriceLoadedAsync()
     {
-        if (_model.GramPrice > 0)
+        if (_model.GramPrice > 0 || _marketRate.IsManual)
             return;
 
         await LoadGramPriceAsync();
@@ -255,13 +258,20 @@ public partial class SimpleCalculator
 
     private async Task LoadGramPriceAsync()
     {
+        if (_marketRate.IsManual)
+            return;
+
         if (_model.PriceUnit is null)
             return;
 
+        var revision = _marketRate.Revision;
         await SendRequestAsync<IPriceStateService, GetPriceResponse?>(
             action: (s, ct) => s.GetAsync(_model.GoldUnitType, _model.PriceUnit?.Id, _applySafetyMargin, ct),
             afterSend: async response =>
             {
+                if (IsDisposed || !_marketRate.CanApply(revision))
+                    return;
+
                 decimal.TryParse(response?.Value, out var gramPriceValue);
                 _model.GramPrice = gramPriceValue;
                 await Calculate();
@@ -327,6 +337,9 @@ public partial class SimpleCalculator
 
     private async Task OnWageTypeChanged(WageType? wageType)
     {
+        if (_model.WageType != wageType)
+            _wageRate.Reset();
+
         _model.WageType = wageType;
         switch (wageType)
         {
@@ -355,6 +368,7 @@ public partial class SimpleCalculator
 
     private async Task OnWageExchangeRateChanged(decimal? exchangeRate)
     {
+        _wageRate.SetManual();
         _model.WageExchangeRate = exchangeRate;
         await Calculate();
     }
@@ -367,6 +381,7 @@ public partial class SimpleCalculator
 
     private async Task OnStoneExchangeRateChanged(decimal? exchangeRate)
     {
+        _stoneRate.SetManual();
         _model.StoneExchangeRate = exchangeRate;
         await Calculate();
     }
@@ -375,7 +390,14 @@ public partial class SimpleCalculator
     {
         try
         {
+            if (_model.StonePriceUnit?.Id != priceUnit.Id)
+                _stoneRate.Reset();
+            if (_stoneRate.IsManual)
+                return;
+
             _model.StonePriceUnit = priceUnit;
+            _model.StoneExchangeRate = null;
+            var revision = _stoneRate.Revision;
 
             if (_model.PriceUnit is null)
                 return;
@@ -385,7 +407,7 @@ public partial class SimpleCalculator
                     action: (s, ct) => s.GetExchangeRateAsync(_model.StonePriceUnit.Id, _model.PriceUnit.Id, ct),
                     afterSend: response =>
                     {
-                        if (response.ExchangeRate.HasValue)
+                        if (!IsDisposed && _stoneRate.CanApply(revision) && response.ExchangeRate.HasValue)
                         {
                             _model.StoneExchangeRate = response.ExchangeRate.Value;
                         }
@@ -401,8 +423,14 @@ public partial class SimpleCalculator
     {
         try
         {
+            if (_model.WagePriceUnit?.Id != priceUnit.Id)
+                _wageRate.Reset();
+            if (_wageRate.IsManual)
+                return;
+
             _model.WagePriceUnit = priceUnit;
             _model.WageExchangeRate = null;
+            var revision = _wageRate.Revision;
 
             if (_model.PriceUnit is null)
                 return;
@@ -412,7 +440,7 @@ public partial class SimpleCalculator
                     action: (s, ct) => s.GetExchangeRateAsync(_model.WagePriceUnit.Id, _model.PriceUnit.Id, ct),
                     afterSend: response =>
                     {
-                        if (response.ExchangeRate.HasValue)
+                        if (!IsDisposed && _wageRate.CanApply(revision) && response.ExchangeRate.HasValue)
                         {
                             _model.WageExchangeRate = response.ExchangeRate.Value;
                         }
@@ -426,6 +454,11 @@ public partial class SimpleCalculator
 
     private async Task SelectGoldUnitType(GoldUnitType unitType)
     {
+        if (_model.GoldUnitType == unitType)
+            return;
+
+        _marketRate.Reset();
+        _model.GramPrice = 0;
         _model.GoldUnitType = unitType;
         await LoadGramPriceAsync();
         await Calculate();
@@ -433,6 +466,7 @@ public partial class SimpleCalculator
 
     private async void OnProductTypeChanged(ProductType productType)
     {
+        var previousMargin = _applySafetyMargin;
         _model.ProductType = productType;
 
         switch (productType)
@@ -457,6 +491,9 @@ public partial class SimpleCalculator
                 throw new ArgumentOutOfRangeException(nameof(productType), productType, null);
         }
 
+        if (previousMargin != _applySafetyMargin && !_marketRate.IsManual)
+            _marketRate.Reset();
+
         await LoadGramPriceAsync();
         await Calculate();
     }
@@ -478,6 +515,7 @@ public partial class SimpleCalculator
 
     private async Task OnGramPriceChanged(decimal gramPrice)
     {
+        _marketRate.SetManual();
         _model.GramPrice = gramPrice;
 
         await Calculate();
@@ -509,11 +547,16 @@ public partial class SimpleCalculator
         if (priceUnit == _model.PriceUnit)
             return;
 
+        _marketRate.Reset();
+        _wageRate.Reset();
+        _stoneRate.Reset();
         _model.PriceUnit = priceUnit;
         _model.GramPrice = 0;
 
         await EnsureGramPriceLoadedAsync();
 
+        if (_model.StonePriceUnit != null)
+            await SelectStonePriceUnit(_model.StonePriceUnit);
         if (_model.WagePriceUnit != null)
             await SelectWagePriceUnit(_model.WagePriceUnit);
 

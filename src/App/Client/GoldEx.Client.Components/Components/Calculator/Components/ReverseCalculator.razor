@@ -27,7 +27,7 @@
                                      AdornmentText="@PriceUnitAdornment"
                                      For="() => _model.UnitPrice"
                                      Format="#,##0.##"
-                                     DebounceInterval="1"
+                                     Immediate="true"
                                      HideSpinButtons="true"
                                      Margin="Margin.Dense"
                                      Label="@(_model.GetDisplayName(() => _model.UnitPrice))"

@@ -30,6 +30,11 @@ public partial class ProductItemEditor
     [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
     [Inject] private ResponsiveDialogService ResponsiveDialogs { get; set; } = default!;
 
+    private readonly LiveRateOverride _marketRate = new();
+    private readonly LiveRateOverride _wageRate = new();
+    private readonly LiveRateOverride _costRate = new();
+    private readonly LiveRateOverride _stoneRate = new();
+
     private readonly ProductItemValidator _productItemValidator = new();
 
     private MudForm _form = default!;
@@ -114,10 +119,14 @@ public partial class ProductItemEditor
 
     private async Task LoadGramPriceAsync()
     {
+        var revision = _marketRate.Revision;
         await SendRequestAsync<IPriceService, GetPriceResponse?>(
             action: (s, ct) => s.GetAsync(Model.Product.GoldUnitType, PriceUnit.Id, true, ct),
             afterSend: response =>
             {
+                if (IsDisposed || !_marketRate.CanApply(revision))
+                    return;
+
                 decimal.TryParse(response?.Value, out var gramPriceValue);
 
                 Model.GramPrice = gramPriceValue;
@@ -266,6 +275,12 @@ public partial class ProductItemEditor
 
     private async Task SelectWagePriceUnit(GetPriceUnitTitleResponse priceUnit)
     {
+        if (Model.Product.WagePriceUnitId == priceUnit.Id)
+            return;
+
+        _wageRate.Reset();
+        var revision = _wageRate.Revision;
+        Model.WageExchangeRate = null;
         Model.Product.WagePriceUnitId = priceUnit.Id;
         Model.Product.WagePriceUnitTitle = priceUnit.Title;
 
@@ -274,7 +289,7 @@ public partial class ProductItemEditor
                 action: (s, ct) => s.GetExchangeRateAsync(Model.Product.WagePriceUnitId.Value, PriceUnit.Id, ct),
                 afterSend: response =>
                 {
-                    if (response.ExchangeRate.HasValue)
+                    if (!IsDisposed && _wageRate.CanApply(revision) && response.ExchangeRate.HasValue)
                         Model.WageExchangeRate = response.ExchangeRate.Value;
                 });
 
@@ -283,6 +298,11 @@ public partial class ProductItemEditor
 
     private async Task SelectCostPriceUnit(GetPriceUnitTitleResponse priceUnit)
     {
+        if (Model.CostPriceUnitId == priceUnit.Id)
+            return;
+
+        _costRate.Reset();
+        var revision = _costRate.Revision;
         Model.CostPriceUnitId = priceUnit.Id;
         Model.CostPriceUnitTitle = priceUnit.Title;
         Model.CostPriceExchangeRate = null;
@@ -292,7 +312,7 @@ public partial class ProductItemEditor
                 action: (s, ct) => s.GetExchangeRateAsync(Model.CostPriceUnitId.Value, PriceUnit.Id, ct),
                 afterSend: response =>
                 {
-                    if (response.ExchangeRate.HasValue)
+                    if (!IsDisposed && _costRate.CanApply(revision) && response.ExchangeRate.HasValue)
                         Model.CostPriceExchangeRate = response.ExchangeRate.Value;
                 });
 
@@ -315,12 +335,23 @@ public partial class ProductItemEditor
 
     private async Task OnGoldUnitTypeSelected(GoldUnitType unitType)
     {
+        if (Model.Product.GoldUnitType == unitType)
+            return;
+
+        _marketRate.Reset();
+        Model.GramPrice = 0;
         Model.Product.GoldUnitType = unitType;
         await LoadGramPriceAsync();
     }
 
     private async Task OnProductStonePriceUnitChanged(GetPriceUnitTitleResponse? priceUnit)
     {
+        if (Model.Product.StonePriceUnit?.Id == priceUnit?.Id)
+            return;
+
+        _stoneRate.Reset();
+        var revision = _stoneRate.Revision;
+        Model.StonePriceUnitExchangeRate = null;
         Model.Product.StonePriceUnit = priceUnit;
 
         if (Model.Product.StonePriceUnit?.Id == PriceUnit.Id)
@@ -332,7 +363,7 @@ public partial class ProductItemEditor
                 action: (s, ct) => s.GetExchangeRateAsync(Model.Product.StonePriceUnit.Id, PriceUnit.Id, ct),
                 afterSend: response =>
                 {
-                    if (response.ExchangeRate.HasValue)
+                    if (!IsDisposed && _stoneRate.CanApply(revision) && response.ExchangeRate.HasValue)
                         Model.StonePriceUnitExchangeRate = response.ExchangeRate.Value;
                 });
 

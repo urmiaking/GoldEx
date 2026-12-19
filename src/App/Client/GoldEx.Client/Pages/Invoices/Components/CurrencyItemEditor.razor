@@ -45,9 +45,9 @@
                                      Variant="Variant.Outlined"
                                      InputMode="InputMode.numeric" />
                 </MudItem>
-                <MudItem xs="12" md="12" lg="@(InvoiceType is InvoiceType.Sell ? 4 : 6)">
+                <MudItem xs="12" md="12" lg="@(InvoiceType is InvoiceType.Sell ? 4 : 6)" @oninput="@(_ => _marketRate.SetManual())">
                     <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" T="decimal"
-                                     @bind-Value="Model.UnitPrice"
+                                     @bind-Value="Model.UnitPrice" @bind-Value:after="_marketRate.SetManual"
                                      Label="@Model.GetDisplayName(() => Model.UnitPrice)"
                                      For="() => Model.UnitPrice"
                                      dir="ltr"

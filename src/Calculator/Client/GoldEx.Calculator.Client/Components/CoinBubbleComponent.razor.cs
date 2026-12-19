@@ -41,6 +41,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
         try
         {
             var prices = await PriceStateService.GetListAsync();
+            if (IsDisposed) return;
 
             // ۱. دریافت دقیق نرخ انس جهانی طلا (دلار) - تفکیک دقیق از انس نقره، پلاتین و پالادیوم
             var goldOunce = prices.FirstOrDefault(x => x.PriceCatalog == PriceCatalog.Gold)
@@ -48,7 +49,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
                          ?? prices.FirstOrDefault(x => x.Title.Contains("انس") && (x.Title.Contains("طلا") || x.Title.Contains("جهانی") || x.Title.Contains("Gold")) && !x.Title.Contains("نقره") && !x.Title.Contains("پلاتین") && !x.Title.Contains("پالادیوم"))
                          ?? prices.FirstOrDefault(x => x.Type == MarketType.Ounce && !x.Title.Contains("نقره") && !x.Title.Contains("پلاتین") && !x.Title.Contains("پالادیوم"));
 
-            if (goldOunce != null && TryParseDecimal(goldOunce.Value, out var ounceVal) && ounceVal > 0)
+            if (!_model.IsOuncePriceUsdManual && goldOunce != null && TryParseDecimal(goldOunce.Value, out var ounceVal) && ounceVal > 0)
             {
                 var normalized = NormalizeOuncePrice(ounceVal);
                 if (normalized > 0) _model.OuncePriceUsd = normalized;
@@ -59,7 +60,7 @@ public partial class CoinBubbleComponent : IAsyncDisposable
                    ?? prices.FirstOrDefault(x => x.Title == "دلار" || x.Title == "دلار آزاد" || x.Title == "دلار آمریکا")
                    ?? prices.FirstOrDefault(x => x.Title.Contains("دلار") && !x.Title.Contains("کانادا") && !x.Title.Contains("استرالیا") && !x.Title.Contains("نیما") && !x.Title.Contains("حواله") && !x.Title.Contains("مبادله") && !x.Title.Contains("توافقی"));
 
-            if (usd != null && TryParseDecimal(usd.Value, out var usdVal) && usdVal > 0)
+            if (!_model.IsUsdRateTomanManual && usd != null && TryParseDecimal(usd.Value, out var usdVal) && usdVal > 0)
             {
                 _model.UsdRateToman = NormalizeUsdRate(usdVal);
             }
@@ -125,8 +126,11 @@ public partial class CoinBubbleComponent : IAsyncDisposable
             foreach (var coin in _model.Coins)
             {
                 var match = matchedCoins.FirstOrDefault(x => x.Type == coin.Type);
-                if (match?.MarketPrice > 0) coin.MarketPrice = match.MarketPrice;
+                if (!coin.IsMarketPriceManual && match?.MarketPrice > 0)
+                    coin.MarketPrice = match.MarketPrice;
             }
+
+            StateHasChanged();
         }
         catch
         {

@@ -36,10 +36,12 @@ public partial class GoldDcaComponent : IAsyncDisposable
 
     private async Task LoadLivePriceAsync()
     {
+        if (_model.IsLiveGramPriceManual) return;
+
         try
         {
             var price = await PriceStateService.GetAsync(GoldUnitType.Gram, null, false);
-            if (price != null && decimal.TryParse(price.Value?.Replace(",", "").Trim(), out var rate) && rate > 0)
+            if (!IsDisposed && !_model.IsLiveGramPriceManual && price != null && decimal.TryParse(price.Value?.Replace(",", "").Trim(), out var rate) && rate > 0)
             {
                 _model.LiveGramPrice = rate;
                 StateHasChanged();

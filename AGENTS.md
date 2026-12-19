@@ -19,6 +19,10 @@ This file should be the single source of truth for all AI agents working on the 
 - Use plain Persian that a shop owner can understand. Name the workflow and the practical outcome, as in «در موبایل می‌توانید دکمهٔ چاپ فاکتور را ببینید و استفاده کنید». Store the date in `releasedAt` as `yyyy-MM-dd` and use a unique, increasing numeric `major.minor.patch` in `version`.
 - The release history was cleared on 2026-11-29 with `[]`. Keep it empty until the first qualifying change and continue after the previous version `1.0.127`, starting at `1.0.128` for a patch. The home page compares the newest version against the browser's `LastSeenReleaseVersion`, so reusing a lower number would suppress the new-version dialog for existing users. Previous entries are available in Git history.
 
+### Manual rates in calculators and invoices
+
+- Track manual edits per editable rate, including explicitly cleared values. Check the override after awaiting a quote, since a refresh or lookup can already be running when the user edits. Resume automatic rates for an explicitly changed denomination or currency pair. Mark in-progress edits before committing rates on blur in invoice fields that need to preserve fractional typing. Mini coin prices track overrides independently for each coin and both reference rates. Quick-invoice rows retain the rate and total captured when added to the basket. Enterprise invoice rows use their saved rates and only look up new defaults when the user changes the relevant rate unit or selection.
+
 ### Grouped monetary inputs
 
 - Use the shared live numeric grouping opted in by data-live-grouping for fields that already have a grouped monetary Format. Preserve fractional scale, culture, and validation; opt in money only (e.g. Fixed wage, not percentage wage). Test while the input still has focus, with Persian/Arabic digits, paste, caret edits, and the value that is persisted.

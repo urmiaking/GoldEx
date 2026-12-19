@@ -10,7 +10,7 @@
                 <div class="d-flex flex-column flex-wrap align-center gap-3 pa-3">
                     <MudNumericField data-live-grouping="true" Culture="@System.Globalization.CultureInfo.InvariantCulture" Pattern="[0-9۰-۹٠-٩,.٫٬−\-]*" Adornment="Adornment.End"
                                      AdornmentText="@PriceUnit.Title"
-                                     @bind-Value="Model.GramPrice"
+                                     @bind-Value="Model.GramPrice" @bind-Value:after="_marketRate.SetManual"
                                      For="@(() => Model.GramPrice)"
                                      Format="#,##0.##"
                                      dir="ltr"

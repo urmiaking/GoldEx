@@ -38,6 +38,9 @@ public partial class PaymentEditor
     [Inject] private ResponsiveDialogService ResponsiveDialogs { get; set; } = default!;
     [Inject] public IJSRuntime JsRuntime { get; set; } = default!;
 
+    private readonly LiveRateOverride _exchangeRateOverride = new();
+    private readonly LiveRateOverride _coinRateOverride = new();
+
     // Cash-account results live within the form scroll area, never in the popup portal.
     private string _cashAccountSearch = string.Empty;
     private bool _cashAccountOptionsOpen;
@@ -262,6 +265,12 @@ public partial class PaymentEditor
 
     private async Task SelectPriceUnit(GetPriceUnitTitleResponse priceUnit)
     {
+        if (Model.PriceUnit?.Id == priceUnit.Id)
+            return;
+
+        _exchangeRateOverride.Reset();
+        _coinRateOverride.Reset();
+        Model.ExchangeRate = null;
         Model.PriceUnit = priceUnit;
         Model.AmountAdornmentText = priceUnit.Title;
 
@@ -293,12 +302,20 @@ public partial class PaymentEditor
 
         Model.Amount = amount;
         Model.AmountAdornmentText = BasePriceUnit.Title;
+        _exchangeRateOverride.Reset();
+        _coinRateOverride.Reset();
         Model.PriceUnit = BasePriceUnit;
+    }
+
+    private void OnExchangeRateChanged(decimal? rate)
+    {
+        _exchangeRateOverride.SetManual();
+        Model.SetFromDisplayExchangeRate(rate, BasePriceUnit);
     }
 
     private async Task LoadExchangeRateAsync()
     {
-        if (Model.PriceUnit is null)
+        if (_exchangeRateOverride.IsManual || Model.PriceUnit is null)
             return;
 
         if (Model.PriceUnit.Id == BasePriceUnit.Id)
@@ -308,6 +325,7 @@ public partial class PaymentEditor
             return;
         }
 
+        var revision = _exchangeRateOverride.Revision;
         await SendRequestAsync<IPriceService, GetExchangeRateResponse>(
             action: (s, ct) => s.GetExchangeRateAsync(
                 Model.PriceUnit.Id,
@@ -315,6 +333,9 @@ public partial class PaymentEditor
                 ct),
             afterSend: response =>
             {
+                if (IsDisposed || !_exchangeRateOverride.CanApply(revision))
+                    return;
+
                 Model.ExchangeRate = response.ExchangeRate;
                 StateHasChanged();
             });
@@ -569,6 +590,12 @@ public partial class PaymentEditor
             return;
 
         Model.CoinInstance ??= new CoinInstanceVm();
+        if (Model.CoinInstance.Coin?.Id == coin.Id)
+            return;
+
+        _coinRateOverride.Reset();
+        Model.CoinUnitPrice = 0;
+        UpdateCoinTotalAmount();
         Model.CoinInstance.Coin = coin;
         Model.CoinInstance.Weight = coin.Weight;
         Model.CoinInstance.Fineness = coin.Fineness;
@@ -580,12 +607,13 @@ public partial class PaymentEditor
                 Model.CoinInstance.MintYear = null;
         }
 
+        var revision = _coinRateOverride.Revision;
         var targetUnitId = Model.PriceUnit?.IsDefault == true ? null : Model.PriceUnit?.Id;
         await SendRequestAsync<ICoinService, GetExchangeRateResponse?>(
             action: (s, ct) => s.GetPriceAsync(coin.Id, targetUnitId, ct),
             afterSend: response =>
             {
-                if (response is null)
+                if (response is null || IsDisposed || !_coinRateOverride.CanApply(revision))
                     return;
 
                 Model.CoinUnitPrice = response.ExchangeRate ?? 0;
@@ -634,6 +662,7 @@ public partial class PaymentEditor
 
     private void OnCoinUnitPriceChanged(decimal? unitPrice)
     {
+        _coinRateOverride.SetManual();
         Model.CoinUnitPrice = unitPrice ?? 0;
         UpdateCoinTotalAmount();
     }

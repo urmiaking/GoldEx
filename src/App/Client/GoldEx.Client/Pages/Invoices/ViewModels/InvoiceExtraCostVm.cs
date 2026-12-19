@@ -1,4 +1,5 @@
 ﻿using GoldEx.Shared.DTOs.PriceUnits;
+using GoldEx.Client.Components.Services;
 using System.ComponentModel.DataAnnotations;
 using GoldEx.Shared.DTOs.Invoices;
 
@@ -16,6 +17,7 @@ public class InvoiceExtraCostVm
 
     [Display(Name = "نرخ تبدیل")]
     public decimal? ExchangeRate { get; set; }
+    internal LiveRateOverride ExchangeRateOverride { get; } = new();
 
     public string? ExchangeRateLabel { get; set; }
     public string AmountAdornmentText { get; set; } = default!;

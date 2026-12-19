@@ -17,7 +17,17 @@ public sealed class DcaPurchaseItem
 public sealed class GoldDcaVm
 {
     public decimal LiveGramPrice { get; set; }
-    public decimal? LiveGramPriceInput { get => LiveGramPrice == 0m ? null : LiveGramPrice; set => LiveGramPrice = value ?? 0m; }
+    public bool IsLiveGramPriceManual { get; private set; }
+
+    public decimal? LiveGramPriceInput
+    {
+        get => LiveGramPrice == 0m ? null : LiveGramPrice;
+        set
+        {
+            IsLiveGramPriceManual = true;
+            LiveGramPrice = value ?? 0m;
+        }
+    }
     public decimal SalesFeePercent { get; set; }
     public decimal? SalesFeePercentInput { get => SalesFeePercent == 0m ? null : SalesFeePercent; set => SalesFeePercent = value ?? 0m; } // درصد تخمینی کسر کارمزد/سود موقع فروش
 

@@ -20,6 +20,8 @@ public partial class UsedProductEditor
     [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
     [Inject] private ResponsiveDialogService ResponsiveDialogs { get; set; } = default!;
 
+    private readonly LiveRateOverride _marketRate = new();
+
     private readonly UsedProductValidator _usedProductValidator = new();
 
     private MudForm _form = default!;
@@ -48,16 +50,25 @@ public partial class UsedProductEditor
 
     private async Task OnUnitTypeSelected(GoldUnitType unitType)
     {
+        if (Model.UnitType == unitType)
+            return;
+
+        _marketRate.Reset();
+        Model.GramPrice = 0;
         Model.UnitType = unitType;
         await LoadGramPriceAsync();
     }
 
     private async Task LoadGramPriceAsync()
     {
+        var revision = _marketRate.Revision;
         await SendRequestAsync<IPriceService, GetPriceResponse?>(
             action: (s, ct) => s.GetAsync(Model.UnitType, PriceUnit.Id, true, ct),
             afterSend: response =>
             {
+                if (IsDisposed || !_marketRate.CanApply(revision))
+                    return;
+
                 decimal.TryParse(response?.Value, out var gramPriceValue);
 
                 Model.GramPrice = gramPriceValue;

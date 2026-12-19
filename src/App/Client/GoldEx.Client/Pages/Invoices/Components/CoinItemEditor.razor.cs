@@ -25,6 +25,8 @@ public partial class CoinItemEditor
     [CascadingParameter] private ResponsiveDialogSession? Session { get; set; }
     [Inject] private ResponsiveDialogService ResponsiveDialogs { get; set; } = default!;
 
+    private readonly LiveRateOverride _marketRate = new();
+
     private List<GetCoinResponse> _coins = [];
     private List<GetCustomerResponse> _customers = [];
     private MudForm _form = default!;
@@ -115,6 +117,11 @@ public partial class CoinItemEditor
         if (coin is null)
             return;
 
+        if (Model.CoinInstance.Coin?.Id == coin.Id)
+            return;
+
+        _marketRate.Reset();
+        Model.UnitPrice = 0;
         Model.CoinInstance.Coin = coin;
         Model.CoinInstance.Weight = coin.Weight;
         Model.CoinInstance.Fineness = coin.Fineness;
@@ -129,11 +136,15 @@ public partial class CoinItemEditor
         if (PriceUnit is null)
             return;
 
+        var revision = _marketRate.Revision;
         await SendRequestAsync<ICoinService, GetExchangeRateResponse?>(
             action: (s, ct) => s.GetPriceAsync(coin.Id, PriceUnit.IsDefault ? null : PriceUnit.Id, ct),
             afterSend: response =>
             {
                 if (response is null)
+                    return;
+
+                if (IsDisposed || !_marketRate.CanApply(revision))
                     return;
 
                 Model.UnitPrice = response.ExchangeRate ?? 0;

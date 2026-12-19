@@ -11,7 +11,17 @@ public sealed class TradeInVm
     public decimal UsedFineness { get; set; } = 750m;
     public decimal UsedFinenessDeduction { get; set; } = 15m;
     public decimal UsedGramPrice { get; set; }
-    public decimal? UsedGramPriceInput { get => UsedGramPrice == 0m ? null : UsedGramPrice; set => UsedGramPrice = value ?? 0m; }
+    public bool IsUsedGramPriceManual { get; private set; }
+
+    public decimal? UsedGramPriceInput
+    {
+        get => UsedGramPrice == 0m ? null : UsedGramPrice;
+        set
+        {
+            IsUsedGramPriceManual = true;
+            UsedGramPrice = value ?? 0m;
+        }
+    }
 
     public string? UsedItemName { get; set; }
 
@@ -20,7 +30,17 @@ public sealed class TradeInVm
     public decimal? NewWeightInput { get => NewWeight == 0m ? null : NewWeight; set => NewWeight = value ?? 0m; }
     public decimal NewFineness { get; set; } = 750m;
     public decimal NewGramPrice { get; set; }
-    public decimal? NewGramPriceInput { get => NewGramPrice == 0m ? null : NewGramPrice; set => NewGramPrice = value ?? 0m; }
+    public bool IsNewGramPriceManual { get; private set; }
+
+    public decimal? NewGramPriceInput
+    {
+        get => NewGramPrice == 0m ? null : NewGramPrice;
+        set
+        {
+            IsNewGramPriceManual = true;
+            NewGramPrice = value ?? 0m;
+        }
+    }
     public WageType? NewWageType { get; set; } = WageType.Percent;
     public decimal? NewWage { get; set; }
     public decimal NewProfitPercent { get; set; } = 7m;

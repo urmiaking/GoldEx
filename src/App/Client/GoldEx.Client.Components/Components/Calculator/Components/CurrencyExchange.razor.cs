@@ -1,4 +1,5 @@
 ﻿using GoldEx.Client.Components.Calculator.ViewModels;
+using GoldEx.Client.Components.Services;
 using GoldEx.Sdk.Common.Extensions;
 using GoldEx.Shared.DTOs.Prices;
 using GoldEx.Shared.DTOs.PriceUnits;
@@ -15,6 +16,8 @@ public partial class CurrencyExchange
     [Parameter] public int Elevation { get; set; } = 24;
 
     private readonly CurrencyExchangeVm _model = new();
+    private readonly LiveRateOverride _exchangeRate = new();
+    private readonly LiveRateOverride _feeRate = new();
     private List<GetPriceUnitTitleResponse> _priceUnits = [];
 
     private const decimal MinReasonableDisplayedRate = 0.0001m;
@@ -133,6 +136,10 @@ public partial class CurrencyExchange
 
     private async Task OnFeeTypeChanged(WageType? feeType)
     {
+        if (_model.FeeType == feeType)
+            return;
+
+        _feeRate.Reset();
         _model.FeeType = feeType;
 
         switch (feeType)
@@ -170,12 +177,18 @@ public partial class CurrencyExchange
 
     private async Task OnFeeExchangeRateChanged(decimal? exchangeRate)
     {
+        _feeRate.SetManual();
         _model.FeeExchangeRate = exchangeRate;
         await RecalculateAsync();
     }
 
     private async Task SelectFeePriceUnit(GetPriceUnitTitleResponse priceUnit)
     {
+        if (_model.FeePriceUnit?.Id != priceUnit.Id)
+            _feeRate.Reset();
+        if (_feeRate.IsManual)
+            return;
+
         _model.FeePriceUnit = priceUnit;
         _model.FeeExchangeRate = null;
 
@@ -188,20 +201,24 @@ public partial class CurrencyExchange
             return;
         }
 
+        var revision = _feeRate.Revision;
         await SendRequestAsync<IPriceService, GetExchangeRateResponse>(
             action: (s, ct) => s.GetExchangeRateAsync(_model.FeePriceUnit.Id, _model.DestinationPriceUnit.Id, ct),
             afterSend: response =>
             {
-                if (response.ExchangeRate.HasValue)
+                if (!IsDisposed && _feeRate.CanApply(revision) && response.ExchangeRate.HasValue)
                     _model.FeeExchangeRate = response.ExchangeRate.Value;
 
                 StateHasChanged();
-            },
-            cancelPrevious: true);
+            });
     }
 
     private async Task OnSourcePriceUnitChanged(GetPriceUnitTitleResponse? unit)
     {
+        if (_model.SourcePriceUnit?.Id == unit?.Id)
+            return;
+
+        _exchangeRate.Reset();
         _model.SourcePriceUnit = unit;
         _model.ExchangeRate = null;
         _model.IsExchangeRateInverted = false;
@@ -211,10 +228,19 @@ public partial class CurrencyExchange
 
     private async Task OnDestinationPriceUnitChanged(GetPriceUnitTitleResponse? unit)
     {
+        if (_model.DestinationPriceUnit?.Id == unit?.Id)
+            return;
+
+        _exchangeRate.Reset();
+        _feeRate.Reset();
+        _model.FeeExchangeRate = null;
         _model.DestinationPriceUnit = unit;
         _model.ExchangeRate = null;
         _model.IsExchangeRateInverted = false;
-        await EnsureExchangeRateLoadedAsync(force: true);
+        var exchangeRateTask = EnsureExchangeRateLoadedAsync(force: true);
+        if (_model.FeeType is WageType.Fixed && _model.FeePriceUnit is { } feeUnit)
+            await SelectFeePriceUnit(feeUnit);
+        await exchangeRateTask;
         await RecalculateAsync();
     }
 
@@ -226,12 +252,16 @@ public partial class CurrencyExchange
 
     private async Task OnExchangeRateChanged(decimal? exchangeRate)
     {
+        _exchangeRate.SetManual();
         _model.ExchangeRate = exchangeRate;
         await RecalculateAsync();
     }
 
     private async Task EnsureExchangeRateLoadedAsync(bool force)
     {
+        if (_exchangeRate.IsManual)
+            return;
+
         if (_model.SourcePriceUnit is null || _model.DestinationPriceUnit is null)
             return;
 
@@ -246,13 +276,14 @@ public partial class CurrencyExchange
         if (!force && effectiveRate is > 0)
             return;
 
+        var revision = _exchangeRate.Revision;
         await SendRequestAsync<IPriceService, GetExchangeRateResponse>(
             action: (s, ct) => s.GetExchangeRateAsync(_model.SourcePriceUnit.Id, _model.DestinationPriceUnit.Id, ct),
             afterSend: response =>
             {
-                SetExchangeRateFromEffective(response.ExchangeRate);
-            },
-            cancelPrevious: true);
+                if (!IsDisposed && _exchangeRate.CanApply(revision))
+                    SetExchangeRateFromEffective(response.ExchangeRate);
+            });
     }
 
     private async Task RecalculateAsync()
@@ -269,8 +300,6 @@ public partial class CurrencyExchange
         if (_model.SourceAmount <= 0)
         {
             _model.DestinationAmount = 0;
-            _model.ExchangeRate = _model.SourcePriceUnit.Id == _model.DestinationPriceUnit.Id ? 1 : null;
-            _model.IsExchangeRateInverted = false;
             _model.FeeInDestination = 0;
             _model.FinalDestinationAmount = 0;
             StateHasChanged();
@@ -287,8 +316,11 @@ public partial class CurrencyExchange
             return;
         }
 
-        if (GetEffectiveRate() is null)
+        if (GetEffectiveRate() is not > 0)
             await EnsureExchangeRateLoadedAsync(force: false);
+
+        if (_model.SourceAmount is not > 0 || _model.SourcePriceUnit is null || _model.DestinationPriceUnit is null)
+            return;
 
         var effectiveRate = GetEffectiveRate();
         if (effectiveRate is > 0)
@@ -299,29 +331,8 @@ public partial class CurrencyExchange
             return;
         }
 
-        StateHasChanged();
-
-        await SendRequestAsync<IPriceService, GetExchangeRateResponse>(
-            action: (s, ct) => s.GetExchangeRateAsync(
-                _model.SourcePriceUnit.Id,
-                _model.DestinationPriceUnit.Id,
-                ct),
-            afterSend: response =>
-            {
-                var rate = response.ExchangeRate;
-                SetExchangeRateFromEffective(rate);
-
-                var r = GetEffectiveRate();
-                _model.DestinationAmount = r.HasValue
-                    ? _model.SourceAmount.Value * r.Value
-                    : null;
-
-                CalculateFeeAndFinalize();
-
-                StateHasChanged();
-            },
-            cancelPrevious: true);
-
+        _model.DestinationAmount = null;
+        CalculateFeeAndFinalize();
         StateHasChanged();
     }
 
