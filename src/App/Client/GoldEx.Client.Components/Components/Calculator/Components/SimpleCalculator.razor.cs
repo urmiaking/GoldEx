@@ -34,7 +34,8 @@ public partial class SimpleCalculator
     private readonly LiveRateOverride _wageRate = new();
     private readonly LiveRateOverride _stoneRate = new();
     private readonly CalculatorValidator _calculatorValidator = new();
-    private MudForm _form = default!;
+    private MudForm? _form;
+    private bool _formReady;
     private GetSettingResponse? _settings;
     private GetProductResponse? _searchedProduct;
     private List<GetPriceUnitTitleResponse> _priceUnits = [];
@@ -146,8 +147,11 @@ public partial class SimpleCalculator
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) 
+        if (firstRender)
+        {
+            _formReady = true;
             await Calculate();
+        }
 
         await base.OnAfterRenderAsync(firstRender);
     }
@@ -291,6 +295,11 @@ public partial class SimpleCalculator
 
     private async Task Calculate()
     {
+        // Price requests can complete during initialization, before the form is rendered.
+        // The first render calculates again using the latest model values.
+        if (IsDisposed || !_formReady || _form is not { } form)
+            return;
+
         try
         {
             if (_model.Weight == 0 || _model is { WageType: not null, Wage: null, Fineness: 0 })
@@ -299,9 +308,9 @@ public partial class SimpleCalculator
                 return;
             }
 
-            await _form.ValidateAsync();
+            await form.ValidateAsync();
 
-            if (_form.IsValid)
+            if (form.IsValid)
             {
                 if (_model.ProductType is ProductType.UsedGold)
                 {
@@ -407,9 +416,9 @@ public partial class SimpleCalculator
                     action: (s, ct) => s.GetExchangeRateAsync(_model.StonePriceUnit.Id, _model.PriceUnit.Id, ct),
                     afterSend: response =>
                     {
-                        if (!IsDisposed && _stoneRate.CanApply(revision) && response.ExchangeRate.HasValue)
+                        if (!IsDisposed && _stoneRate.CanApply(revision) && response?.ExchangeRate is { } rate)
                         {
-                            _model.StoneExchangeRate = response.ExchangeRate.Value;
+                            _model.StoneExchangeRate = rate;
                         }
                     });
         }
@@ -440,9 +449,9 @@ public partial class SimpleCalculator
                     action: (s, ct) => s.GetExchangeRateAsync(_model.WagePriceUnit.Id, _model.PriceUnit.Id, ct),
                     afterSend: response =>
                     {
-                        if (!IsDisposed && _wageRate.CanApply(revision) && response.ExchangeRate.HasValue)
+                        if (!IsDisposed && _wageRate.CanApply(revision) && response?.ExchangeRate is { } rate)
                         {
-                            _model.WageExchangeRate = response.ExchangeRate.Value;
+                            _model.WageExchangeRate = rate;
                         }
                     });
         }
@@ -596,8 +605,10 @@ public partial class SimpleCalculator
 
                      _model.CreateFrom(response, wagePriceUnit, stonePriceUnit);
 
-                     await SelectWagePriceUnit(_model.WagePriceUnit!);
-                     await SelectStonePriceUnit(_model.StonePriceUnit!);
+                     if (_model.WagePriceUnit is { } wageUnit)
+                         await SelectWagePriceUnit(wageUnit);
+                     if (_model.StonePriceUnit is { } stoneUnit)
+                         await SelectStonePriceUnit(stoneUnit);
                      OnProductTypeChanged(_model.ProductType);
 
                      //await InquiryBarcodeAsync(barcode);

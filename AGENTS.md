@@ -248,6 +248,8 @@ GoldEx supports a hybrid licensing system designed for multi-tenant and multi-st
 
 ## GoldEx Calculator Storage & Printing Architecture
 
+- The shared `SimpleCalculator` may receive a live quote before its `MudForm` is rendered. Defer validation until the first render and calculate again then. Barcode products can lack wage or stone units; only request conversions for present units.
+
 GoldEx Calculator (`GoldEx.Calculator.Client`) is an offline-first client-side tool (PWA/Wasm) designed to manage invoices and store profiles independently of the backend database.
 
 - **Shared native workspace**: GoldEx Mini uses the main application's Drawer and Liquid Dock, ShellBrand and line icons, appearance controls, floating palette, RTL breakpoints, and shared stylesheet in `src/App/Client/GoldEx.Client.Components/wwwroot/css/appearance.css`. Mini supplies its own navigation, AppBar and bottom bar. The native tool links use real Calculator routes and preserve both `/` and `/simple`. Keep the existing guest/signed-in invoice access, rate feed, local history and invoice workflows. Mini links the two workspace styles by the URLs in its PWA asset manifest; the enterprise host uses the fingerprinted RCL URL.
