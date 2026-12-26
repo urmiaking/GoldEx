@@ -1,0 +1,63 @@
+@using GoldEx.Shared.DTOs.BulkSms
+@using GoldEx.Shared.Services.Abstractions
+@inject IBulkSmsService Service
+@implements IDisposable
+
+<div class="sms-work" dir="rtl">
+    @if (_error is not null)
+    {
+        <div class="notice error" role="alert">@_error <button type="button" @onclick="Reload">تلاش مجدد</button></div>
+    }
+    <div class="columns">
+        <section class="panel" aria-labelledby="aud-title">
+            <header><span class="icon"><ShellIcon Name="users" /></span><div><h2 id="aud-title">گیرندگان</h2><small>فقط شماره‌های همراه معتبر و غیرتکراری</small></div><b class="pill">@Fa(_total) نفر</b></header>
+            <div class="filters">
+                <label><span>جستجوی مشتری</span><input type="search" value="@_query" @oninput="QueryChanged" placeholder="نام یا شماره همراه" maxlength="100" /></label>
+                <label><span>نوع مشتری</span><select value="@_typeValue" @onchange="TypeChanged"><option value="">همه مشتریان</option>@foreach(var t in Enum.GetValues<CustomerType>()){<option value="@((int)t)">@TypeName(t)</option>}</select></label>
+            </div>
+            <div class="choose"><label><input type="checkbox" checked="@(_all && _ids.Count==0)" @onchange="SelectAll" disabled="@(_total==0 || _busy)" /> انتخاب همه نتایج</label><button type="button" disabled="@(Selected==0 || _busy)" @onclick="Clear">پاک کردن انتخاب</button></div>
+            <div class="audience" role="region" tabindex="0" aria-label="فهرست مشتریان قابل انتخاب">
+                <Virtualize TItem="AudienceRow" @key="_revision" Context="r" ItemsProvider="LoadRows" ItemSize="58" OverscanCount="4">
+                    <ItemContent>
+                        <label class="person" @key="r.CustomerId">
+                            <input type="checkbox" checked="@Checked(r.CustomerId)" @onchange="() => Toggle(r.CustomerId)" disabled="@_busy" />
+                            <span class="avatar">@Initial(r.FullName)</span><span class="person-name"><strong>@r.FullName</strong><small>@TypeName(r.Type)</small></span>
+                            <bdi class="number">@Fa(r.Mobile)</bdi>
+                        </label>
+                    </ItemContent>
+                    <Placeholder><div class="person ghost"><i></i><i></i></div></Placeholder>
+                    <EmptyContent><div class="empty"><ShellIcon Name="search" /><b>مشتری قابل انتخابی پیدا نشد</b><small>نام یا فیلتر نوع مشتری را تغییر دهید.</small></div></EmptyContent>
+                </Virtualize>
+            </div>
+        </section>
+        <section class="panel compose" aria-labelledby="compose-title">
+            <header><span class="icon warm"><ShellIcon Name="mail" /></span><div><h2 id="compose-title">متن پیامک</h2><small>یک متن برای همهٔ گیرندگان انتخاب‌شده</small></div></header>
+            <label class="editor"><span>پیام شما</span><textarea @bind="_text" @bind:event="oninput" @bind:after="Invalidate" maxlength="@BulkSmsRules.MaxLength" rows="5" placeholder="متن پیامک فروشگاه را بنویسید…"></textarea></label>
+            <div class="meter"><span>@Fa(_text.Length) / @Fa(BulkSmsRules.MaxLength) نویسه</span><span>حدود @Fa(BulkSmsRules.Parts(_text.Trim())) بخش برای هر نفر</span></div>
+            <label class="consent"><input type="checkbox" @bind="_consent" @bind:after="Invalidate" /> اجازهٔ ارسال این پیام را از گیرندگان دارم.</label>
+            <footer><span><b>@Fa(Selected)</b> گیرنده</span><button type="button" class="primary" disabled="@(!CanReview)" @onclick="Preview"><ShellIcon Name="mail" />بررسی پیش از ارسال</button></footer>
+        </section>
+    </div>
+    @if (_review is not null)
+    {
+        <section class="review panel" aria-live="polite">
+            <header><span class="icon"><ShellIcon Name="mail" /></span><div><h2>تأیید نهایی ارسال</h2><small>هنوز پیامی ارسال نشده است.</small></div></header>
+            <blockquote>@_review.Text</blockquote>
+            <footer><span>گیرندگان نهایی: <b>@Fa(_review.Total) نفر</b></span><div class="actions"><button class="quiet" disabled="@_busy" @onclick="Invalidate">بازگشت</button><button class="primary" disabled="@_busy" @onclick="Confirm">@(_busy?"در حال ثبت…":"تأیید و ارسال")</button></div></footer>
+        </section>
+    }
+    @if (_report is not null)
+    {
+        <div class="notice" role="status"><b>نتیجهٔ ارسال</b><span>@Describe(_report)</span></div>
+    }
+    <section class="panel history">
+        <header><span class="icon"><ShellIcon Name="history" /></span><div><h2>ارسال‌های اخیر من</h2><small>پذیرش توسط اپراتور به معنی تحویل به گوشی نیست.</small></div><button class="quiet" type="button" disabled="@_busy" @onclick="History">تازه‌سازی</button></header>
+        @if(_history.Count==0){<div class="no-history">هنوز ارسالی ثبت نشده است.</div>}
+        @foreach(var item in _history)
+        {
+            <article @key="item.Id"><div><strong>@item.Text</strong><small>@item.CreatedUtc.ToLocalTime().ToString("g",new System.Globalization.CultureInfo("fa-IR")) · @Fa(item.Total) گیرنده</small></div><span>@Describe(item)</span>
+            @if(item.State==CampaignState.Finished && item.Rejected+item.Pending>0){<button class="quiet" disabled="@_busy" @onclick="()=>AskRetry(item)">بررسی ارسال مجدد</button>}</article>
+        }
+        @if(_retry is not null){<div class="retry"><span>فقط @Fa(_retry.Rejected+_retry.Pending) شمارهٔ ارسال‌نشده دوباره بررسی شود؟ موارد نامعلوم دوباره ارسال نمی‌شوند.</span><button class="quiet" @onclick="CancelRetry">انصراف</button><button class="primary" disabled="@_busy" @onclick="Retry">تأیید</button></div>}
+    </section>
+</div>

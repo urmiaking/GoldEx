@@ -14,6 +14,8 @@ public class StoreModuleMiddleware(RequestDelegate next)
         StoreModule? module = null;
         if (path.StartsWithSegments(ApiRoutes.SmartTrays.Base) || path.StartsWithSegments(ApiRoutes.Hubs.SmartTrays))
             module = StoreModule.SmartTray;
+        else if (path.StartsWithSegments("/api/bulk-sms"))
+            module = StoreModule.BulkSms;
         else if (path.StartsWithSegments(ApiRoutes.Mcp.Base) || path.StartsWithSegments("/api/mcp") ||
                  path.StartsWithSegments(ApiRoutes.PersonalAccessTokens.Base) || path.StartsWithSegments("/oauth/authorize"))
             module = StoreModule.Ai;

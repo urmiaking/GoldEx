@@ -1,0 +1,9 @@
+@inherits GoldExComponentBase
+@attribute [Route(ClientRoutes.Settings.BulkSms)]
+@attribute [Authorize(Roles = $"{BuiltinRoles.Administrators},{BuiltinRoles.Owners}")]
+<PageTitle>پیامک گروهی مشتریان</PageTitle>
+<SettingsHeading Icon="mail" Title="پیامک گروهی مشتریان" />
+<StoreModuleGate Module="bulk-sms">
+    <ChildContent><GoldEx.Client.Pages.Settings.Components.BulkSms.BulkSmsWorkspace /></ChildContent>
+    <Unavailable><div class="st-panel" role="status">پیامک گروهی برای این فروشگاه فعال نیست. مدیر می‌تواند آن را در تنظیمات فروشگاه فعال کند؛ فروشگاه‌های دمو امکان ارسال ندارند.</div></Unavailable>
+</StoreModuleGate>

@@ -17,7 +17,7 @@ namespace GoldEx.Server.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -416,6 +416,74 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.ToTable("BlogPosts", (string)null);
                 });
 
+            modelBuilder.Entity("GoldEx.Server.Domain.BulkSms.BulkSmsCampaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(670)
+                        .HasColumnType("nvarchar(670)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId", "CreatedUtc");
+
+                    b.HasIndex("StoreId", "CreatedBy", "RequestId")
+                        .IsUnique();
+
+                    b.ToTable("BulkSmsCampaigns", (string)null);
+                });
+
+            modelBuilder.Entity("GoldEx.Server.Domain.BulkSms.BulkSmsRecipient", b =>
+                {
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Mobile")
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(11)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("PackId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ProviderId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CampaignId", "Mobile");
+
+                    b.HasIndex("StoreId", "CampaignId", "Outcome");
+
+                    b.ToTable("BulkSmsRecipients", (string)null);
+                });
+
             modelBuilder.Entity("GoldEx.Server.Domain.CheckPaymentAggregate.CheckPayment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -570,6 +638,13 @@ namespace GoldEx.Server.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("BulkSmsMobile")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(11)")
+                        .HasComputedColumnSql("CONVERT(varchar(11), CASE WHEN ((LEN(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''))=11 AND LEFT(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''),2)='09') OR (LEN(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''))=13 AND LEFT(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''),4)='+989') OR (LEN(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''))=14 AND LEFT(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''),5)='00989') OR (LEN(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''))=12 AND LEFT(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''),3)='989') OR (LEN(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''))=10 AND LEFT(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''),1)='9')) AND RIGHT(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''),10) COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%' THEN '0'+RIGHT(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRANSLATE([PhoneNumber] COLLATE Latin1_General_100_BIN2,N'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',N'01234567890123456789'),N' ',N''),N'-',N''),N'(',N''),N')',N''),N' ',N''),N'‌',N''),10) END)", true);
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -605,6 +680,8 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.HasIndex("CreditLimitPriceUnitId");
 
                     b.HasIndex("FullName");
+
+                    b.HasIndex("StoreId", "BulkSmsMobile");
 
                     b.HasIndex("StoreId", "NationalId", "CustomerType")
                         .IsUnique();
@@ -2499,6 +2576,9 @@ namespace GoldEx.Server.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<bool>("BulkSmsEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -2872,6 +2952,16 @@ namespace GoldEx.Server.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("BlogCategory");
+                });
+
+            modelBuilder.Entity("GoldEx.Server.Domain.BulkSms.BulkSmsRecipient", b =>
+                {
+                    b.HasOne("GoldEx.Server.Domain.BulkSms.BulkSmsCampaign", null)
+                        .WithMany("Recipients")
+                        .HasForeignKey("StoreId", "CampaignId")
+                        .HasPrincipalKey("StoreId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GoldEx.Server.Domain.CheckPaymentAggregate.CheckPayment", b =>
@@ -4717,6 +4807,11 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.Navigation("BlogPosts");
 
                     b.Navigation("SubCategories");
+                });
+
+            modelBuilder.Entity("GoldEx.Server.Domain.BulkSms.BulkSmsCampaign", b =>
+                {
+                    b.Navigation("Recipients");
                 });
 
             modelBuilder.Entity("GoldEx.Server.Domain.CoinInstanceAggregate.CoinInstance", b =>

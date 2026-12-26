@@ -81,6 +81,7 @@ internal class StoreService(
             CustomDomain = s.CustomDomain,
             SmartTrayEnabled = !s.IsDemoStore && s.SmartTrayEnabled,
             AiEnabled = !s.IsDemoStore && s.AiEnabled,
+            BulkSmsEnabled = !s.IsDemoStore && s.BulkSmsEnabled,
             VitrineEnabled = !s.IsDemoStore && s.VitrineEnabled,
             IsDefault = storeUsers.First(su => su.StoreId == s.Id).IsDefault,
             IsCurrent = s.Id.Value == storeContext.StoreId
@@ -137,7 +138,8 @@ internal class StoreService(
                 IsActive = s.IsActive,
                 SmartTrayEnabled = !s.IsDemoStore && s.SmartTrayEnabled,
                 AiEnabled = !s.IsDemoStore && s.AiEnabled,
-                VitrineEnabled = !s.IsDemoStore && s.VitrineEnabled
+                BulkSmsEnabled = !s.IsDemoStore && s.BulkSmsEnabled,
+            VitrineEnabled = !s.IsDemoStore && s.VitrineEnabled
             }).ToList(),
             Total = total,
             Skip = filter.Skip ?? 0,
@@ -176,7 +178,7 @@ internal class StoreService(
 
             store.UpdateDetails(request.Name, request.Slug, logoUrl, backgroundImageUrl, request.CustomDomain);
             store.SetActive(request.IsActive);
-            store.SetModules(request.SmartTrayEnabled ?? store.SmartTrayEnabled, request.AiEnabled ?? store.AiEnabled, request.VitrineEnabled ?? store.VitrineEnabled);
+            store.SetModules(request.SmartTrayEnabled ?? store.SmartTrayEnabled, request.AiEnabled ?? store.AiEnabled, request.VitrineEnabled ?? store.VitrineEnabled, request.BulkSmsEnabled ?? store.BulkSmsEnabled);
 
             await storeRepository.CreateAsync(store, cancellationToken);
 
@@ -420,7 +422,7 @@ internal class StoreService(
 
         store.UpdateDetails(request.Name, request.Slug, logoUrl, backgroundImageUrl, request.CustomDomain);
         store.SetActive(request.IsActive);
-        store.SetModules(request.SmartTrayEnabled ?? store.SmartTrayEnabled, request.AiEnabled ?? store.AiEnabled, request.VitrineEnabled ?? store.VitrineEnabled);
+        store.SetModules(request.SmartTrayEnabled ?? store.SmartTrayEnabled, request.AiEnabled ?? store.AiEnabled, request.VitrineEnabled ?? store.VitrineEnabled, request.BulkSmsEnabled ?? store.BulkSmsEnabled);
 
         await storeRepository.UpdateAsync(store, cancellationToken);
 

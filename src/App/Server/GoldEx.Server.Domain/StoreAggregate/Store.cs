@@ -15,14 +15,16 @@ public class Store : EntityBase<StoreId>
     public bool SmartTrayEnabled { get; private set; }
     public bool AiEnabled { get; private set; }
     public bool VitrineEnabled { get; private set; }
+    public bool BulkSmsEnabled { get; private set; }
 
     public bool IsDemoStore => Slug == "demo" || Slug.StartsWith("trial-", StringComparison.OrdinalIgnoreCase);
 
-    public void SetModules(bool smartTray, bool ai, bool vitrine)
+    public void SetModules(bool smartTray, bool ai, bool vitrine, bool bulkSms = false)
     {
         SmartTrayEnabled = !IsDemoStore && smartTray;
         AiEnabled = !IsDemoStore && ai;
         VitrineEnabled = !IsDemoStore && vitrine;
+        BulkSmsEnabled = !IsDemoStore && bulkSms;
     }
 
     public static Store Create(

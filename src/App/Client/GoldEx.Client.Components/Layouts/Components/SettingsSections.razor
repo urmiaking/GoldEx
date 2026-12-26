@@ -12,6 +12,10 @@
                 {
                     <AuthorizeView Policy="@GoldEx.Shared.Constants.PaidStoreManagementPolicy.Name">@Link(item)</AuthorizeView>
                 }
+                else if (item.Module is not null && item.Roles is not null)
+                {
+                    <AuthorizeView Roles="@item.Roles"><StoreModuleGate Module="@item.Module"><ChildContent>@Link(item)</ChildContent></StoreModuleGate></AuthorizeView>
+                }
                 else if (item.Roles is not null)
                 {
                     <AuthorizeView Roles="@item.Roles">@Link(item)</AuthorizeView>
@@ -56,6 +60,7 @@
         ]),
         ("خدمات و مدیریت", [
             new(ClientRoutes.Settings.SmsTemplates, "mail", "قالب‌های پیامکی"),
+            new(ClientRoutes.Settings.BulkSms, "mail", "پیامک گروهی مشتریان", $"{BuiltinRoles.Administrators},{BuiltinRoles.Owners}", Module: "bulk-sms"),
             new(ClientRoutes.Settings.SmsLogs, "history", "تاریخچه پیامک‌ها"),
             new(ClientRoutes.Settings.PersonalAccessTokens, "spark", "اتصال به هوش مصنوعی", Module: "ai"),
             new(ClientRoutes.Settings.Stores, "building", "فروشگاه‌ها", BuiltinRoles.Administrators),

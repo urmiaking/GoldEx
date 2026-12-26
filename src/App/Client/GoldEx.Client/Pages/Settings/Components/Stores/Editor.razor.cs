@@ -121,7 +121,8 @@ public partial class Editor
             Model.CustomDomain,
             Model.SmartTrayEnabled,
             Model.AiEnabled,
-            Model.VitrineEnabled
+            Model.VitrineEnabled,
+            Model.BulkSmsEnabled
         );
 
         if (Id == null)

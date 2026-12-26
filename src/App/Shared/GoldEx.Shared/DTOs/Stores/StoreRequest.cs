@@ -11,5 +11,6 @@ public record StoreRequest(
     string? CustomDomain = null,
     bool? SmartTrayEnabled = null,
     bool? AiEnabled = null,
-    bool? VitrineEnabled = null
+    bool? VitrineEnabled = null,
+    bool? BulkSmsEnabled = null
 );
