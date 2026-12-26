@@ -57,15 +57,15 @@ internal sealed class BulkSmsService(GoldExDbContext db, IStoreContext stores, I
         var rows=await q.OrderBy(c=>c.FullName).ThenBy(c=>c.Id).Skip(Math.Max(0,skip)).Take(Math.Clamp(take,1,200)).Select(Row).ToListAsync(ct);
         return new(total,rows);
     }
-    public async Task<CampaignInfo> PrepareAsync(PrepareCampaign request,CancellationToken ct=default)
+    public async Task<CampaignPreview> PrepareAsync(PrepareCampaign request,CancellationToken ct=default)
     {
         var uid=await Guard(ct);
         var text=request.Text?.Trim() ?? "";
-        if(request.RequestId==Guid.Empty || !request.HasPermission || text.Length is 0 or > BulkSmsRules.MaxLength || request.Selection?.Filter is null ||
+        if(request.RequestId==Guid.Empty || !request.HasPermission || text.Length is 0 or > BulkSmsRules.MaxLength || !BulkSmsTemplate.IsValid(text) || request.Selection?.Filter is null ||
            request.Selection.CustomerIds is null || request.Selection.CustomerIds.Length>BulkSmsRules.MaxRecipients)
             throw new ValidationException("متن، انتخاب گیرندگان و اجازهٔ ارسال را بررسی کنید.");
         var prior=await db.Set<BulkSmsCampaign>().AsNoTracking().FirstOrDefaultAsync(x=>x.CreatedBy==uid && x.RequestId==request.RequestId,ct);
-        if(prior!=null) return await Info(prior.Id,ct);
+        if(prior!=null) return await PreviewInfo(prior.Id,ct);
         var sel=request.Selection; var ids=sel.CustomerIds.Select(id=>new CustomerId(id)).ToArray();
         var q=Filtered(sel.Filter);
         if(ids.Length!=0) q=sel.AllMatching?q.Where(c=>!ids.Contains(c.Id)):q.Where(c=>ids.Contains(c.Id));
@@ -73,7 +73,13 @@ internal sealed class BulkSmsService(GoldExDbContext db, IStoreContext stores, I
         var rows=await q.OrderBy(c=>c.Id).Take(BulkSmsRules.MaxRecipients+1).Select(Row).ToListAsync(ct);
         if(rows.Count is 0 or > BulkSmsRules.MaxRecipients) throw new ValidationException("انتخاب باید بین ۱ تا ۱۰٬۰۰۰ شمارهٔ همراه معتبر باشد.");
         var campaign=new BulkSmsCampaign { Id=Guid.CreateVersion7(),RequestId=request.RequestId,StoreId=db.CurrentStoreId,CreatedBy=uid,CreatedUtc=DateTime.UtcNow,Text=text };
-        campaign.Recipients=rows.Select(x=>new BulkSmsRecipient { CampaignId=campaign.Id,StoreId=db.CurrentStoreId,CustomerId=x.CustomerId,Mobile=x.Mobile }).ToList();
+        var storeName=await db.Set<Store>().AsNoTracking().Where(x=>x.Id==db.CurrentStoreId).Select(x=>x.Name).SingleAsync(ct);
+        campaign.Recipients=rows.Select(x=>{
+            var rendered=BulkSmsTemplate.Render(text,storeName,x.FullName);
+            if(rendered.Length is 0 or > BulkSmsRules.MaxLength)
+                throw new ValidationException("متن پس از جایگزینی نام‌ها از حد مجاز ۶۷۰ نویسه بیشتر می‌شود.");
+            return new BulkSmsRecipient { CampaignId=campaign.Id,StoreId=db.CurrentStoreId,CustomerId=x.CustomerId,Mobile=x.Mobile,RenderedText=rendered };
+        }).ToList();
         db.Add(campaign);
         try { await db.SaveChangesAsync(ct); }
         catch(DbUpdateException)
@@ -81,18 +87,40 @@ internal sealed class BulkSmsService(GoldExDbContext db, IStoreContext stores, I
             db.ChangeTracker.Clear();
             var found=await db.Set<BulkSmsCampaign>().AsNoTracking().SingleOrDefaultAsync(x=>x.CreatedBy==uid&&x.RequestId==request.RequestId,ct);
             if(found==null) throw;
-            return await Info(found.Id,ct);
+            return await PreviewInfo(found.Id,ct);
         }
-        db.ChangeTracker.Clear(); return await Info(campaign.Id,ct);
+        db.ChangeTracker.Clear(); return await PreviewInfo(campaign.Id,ct);
     }
     private static Expression<Func<BulkSmsCampaign,CampaignInfo>> Summary => c=>new CampaignInfo(c.Id,c.Text,c.CreatedUtc,c.State,c.Recipients.Count,
         c.Recipients.Count(r=>r.Outcome==SmsOutcome.Pending),c.Recipients.Count(r=>r.Outcome==SmsOutcome.Accepted),c.Recipients.Count(r=>r.Outcome==SmsOutcome.Rejected),
         c.Recipients.Count(r=>r.Outcome==SmsOutcome.Unknown || r.Outcome==SmsOutcome.InFlight),c.Recipients.Count(r=>r.Outcome==SmsOutcome.Skipped),c.Recipients.Count(r=>r.Outcome==SmsOutcome.Simulated));
     private Task<CampaignInfo> Info(Guid id,CancellationToken ct)=>db.Set<BulkSmsCampaign>().AsNoTracking().Where(c=>c.Id==id).Select(Summary).SingleAsync(ct);
-    public async Task<List<CampaignInfo>> HistoryAsync(CancellationToken ct=default)
+    private async Task<CampaignPreview> PreviewInfo(Guid id,CancellationToken ct)
+    {
+        var info=await Info(id,ct);
+        var bodies=await db.Set<BulkSmsRecipient>().AsNoTracking().Where(r=>r.CampaignId==id).OrderBy(r=>r.Mobile)
+            .Select(r=>r.RenderedText).ToListAsync(ct);
+        var rendered=bodies.Select(x=>x??info.Text).ToArray();
+        var parts=rendered.Select(BulkSmsRules.Parts).ToArray();
+        return new(info,rendered.Distinct(StringComparer.Ordinal).Take(2).ToArray(),parts.Min(),parts.Max(),parts.Sum(x=>(long)x));
+    }
+    public async Task<CampaignPage> HistoryAsync(CampaignFilter filter,int skip,int take,CancellationToken ct=default)
     {
         var uid=await Guard(ct);
-        return await db.Set<BulkSmsCampaign>().AsNoTracking().Where(c=>c.CreatedBy==uid && c.State!=CampaignState.Prepared).OrderByDescending(c=>c.CreatedUtc).Take(20).Select(Summary).ToListAsync(ct);
+        var q=db.Set<BulkSmsCampaign>().AsNoTracking().Where(c=>c.CreatedBy==uid && c.State!=CampaignState.Prepared);
+        var search=filter.Query?.Trim()??"";
+        if(search.Length>BulkSmsRules.MaxLength) throw new ValidationException("عبارت جستجو طولانی است.");
+        if(search.Length>0) q=q.Where(c=>c.Text.Contains(search));
+        q=filter.Status switch {
+            CampaignStatusFilter.Sending=>q.Where(c=>c.State==CampaignState.Sending),
+            CampaignStatusFilter.Accepted=>q.Where(c=>c.State==CampaignState.Finished && c.Recipients.All(r=>r.Outcome==SmsOutcome.Accepted)),
+            CampaignStatusFilter.Issues=>q.Where(c=>c.Recipients.Any(r=>r.Outcome==SmsOutcome.Rejected || r.Outcome==SmsOutcome.Unknown || r.Outcome==SmsOutcome.Skipped || r.Outcome==SmsOutcome.InFlight || (r.Outcome==SmsOutcome.Pending && c.State==CampaignState.Finished))),
+            CampaignStatusFilter.Simulated=>q.Where(c=>c.Recipients.Any(r=>r.Outcome==SmsOutcome.Simulated)),
+            _=>q
+        };
+        var total=await q.CountAsync(ct);
+        var rows=await q.OrderByDescending(c=>c.CreatedUtc).ThenByDescending(c=>c.Id).Skip(Math.Max(0,skip)).Take(Math.Clamp(take,1,200)).Select(Summary).ToListAsync(ct);
+        return new(total,rows);
     }
     public async Task<CampaignInfo> DispatchAsync(Guid id,bool retry,CancellationToken ct=default)
     {
@@ -108,7 +136,8 @@ internal sealed class BulkSmsService(GoldExDbContext db, IStoreContext stores, I
         try
         {
             var rows=await db.Set<BulkSmsRecipient>().Where(r=>r.CampaignId==id && (r.Outcome==SmsOutcome.Pending || (retry && r.Outcome==SmsOutcome.Rejected))).OrderBy(r=>r.Mobile).ToListAsync(end);
-            foreach(var batch in rows.Chunk(BulkSmsRules.BatchSize))
+            foreach(var bodyGroup in rows.GroupBy(r=>r.RenderedText??c.Text,StringComparer.Ordinal))
+            foreach(var batch in bodyGroup.Chunk(BulkSmsRules.BatchSize))
             {
                 await Guard(end);
                 var ids=batch.Select(x=>new CustomerId(x.CustomerId)).ToArray();
@@ -117,7 +146,7 @@ internal sealed class BulkSmsService(GoldExDbContext db, IStoreContext stores, I
                 foreach(var item in batch) item.Outcome=targets.Contains(item)?SmsOutcome.InFlight:SmsOutcome.Skipped;
                 await db.SaveChangesAsync(end); // persist handoff before contacting the provider
                 if(targets.Length==0) continue;
-                var result=await gateway.SendAsync(c.Text,targets.Select(r=>r.Mobile).ToArray());
+                var result=await gateway.SendAsync(bodyGroup.Key,targets.Select(r=>r.Mobile).ToArray());
                 for(var i=0;i<targets.Length;i++)
                 {
                     targets[i].Outcome=result.Outcomes[i]; targets[i].ProviderId=result.MessageIds[i]; targets[i].PackId=result.PackId;

@@ -19,6 +19,7 @@ public sealed class BulkSmsRecipient : IStoreFiltered
     public Guid CampaignId { get; set; }
     public Guid CustomerId { get; set; }
     public string Mobile { get; set; } = "";
+    public string? RenderedText { get; set; }
     public SmsOutcome Outcome { get; set; }
     public int? ProviderId { get; set; }
     public Guid? PackId { get; set; }

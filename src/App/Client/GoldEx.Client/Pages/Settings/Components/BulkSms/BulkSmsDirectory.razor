@@ -1,0 +1,57 @@
+@using GoldEx.Shared.DTOs.BulkSms
+@using GoldEx.Shared.Services.Abstractions
+@using GoldEx.Client.Components.Services
+@using GoldEx.Client.Pages.Settings.Shared
+@inject IBulkSmsService Service
+@inject ResponsiveDialogService Dialogs
+@implements IDisposable
+
+<div class="campaign-directory" dir="rtl">
+    <SettingsHeading Icon="mail" Title="پیامک گروهی" Create="NewCampaign" Action="پیامک جدید" Disabled="_dialogOpen" />
+    @if(_report is not null)
+    {
+        <div class="recent" role="status"><span class="recent-icon"><ShellIcon Name="@(_report.Simulated>0?"mail":"check")" /></span><div><strong>@(_report.Simulated>0?"ارسال شبیه‌سازی شد":"نتیجهٔ ارسال ثبت شد")</strong><small>@Summary(_report)</small></div><button type="button" class="icon-action" title="بستن" aria-label="بستن نتیجه" @onclick="()=>_report=null"><ShellIcon Name="close" /></button></div>
+    }
+    <section class="st-panel directory-panel" aria-label="فهرست پیامک‌های گروهی">
+        <div class="directory-toolbar">
+            <MudTextField T="string" Value="@_query" ValueChanged="SearchChanged" Immediate="true" DebounceInterval="350" Label="جستجو در متن" Clearable="true" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+            <MudSelect T="CampaignStatusFilter" Value="_status" ValueChanged="StatusChanged" Label="وضعیت" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" ToStringFunc="@StatusFilterTitle">
+                @foreach(var s in Enum.GetValues<CampaignStatusFilter>()){<MudSelectItem Value="@s">@StatusFilterTitle(s)</MudSelectItem>}
+            </MudSelect>
+            <button class="icon-action refresh" type="button" title="تازه‌سازی" aria-label="تازه‌سازی" @onclick="Reload"><ShellIcon Name="refresh" /></button>
+        </div>
+        @if(_failed)
+        {
+            <div class="load-error" role="alert">فهرست بارگیری نشد. <button class="icon-action" type="button" @onclick="Reload">تلاش دوباره</button></div>
+        }
+        <div class="directory-caption"><b>فهرست ارسال‌ها</b><small>@Fa(_total) پیامک گروهی</small></div>
+        <div class="campaign-scroll" tabindex="0" role="region" aria-label="ارسال‌های اخیر">
+            <Virtualize TItem="CampaignInfo" @key="_revision" ItemsProvider="Load" ItemSize="116" OverscanCount="3">
+                <ItemContent Context="item">
+                    <article class="campaign-row" @key="item.Id">
+                        <span class="campaign-symbol @Tone(item)"><ShellIcon Name="mail" /></span>
+                        <div class="campaign-content">
+                            <strong class="campaign-text" title="@item.Text">@item.Text</strong>
+                            <span class="campaign-meta"><ShellIcon Name="users" /><b>@Fa(item.Total) گیرنده</b><i></i><span>@DateLabel(item.CreatedUtc)</span></span>
+                            <span class="campaign-counts">@Summary(item)</span>
+                        </div>
+                        <span class="chip @Tone(item)"><i></i>@StateTitle(item)</span>
+                        <button type="button" class="view" title="جزئیات پیامک" aria-label="جزئیات پیامک" @onclick="()=>Details(item)"><ShellIcon Name="chevron-left" /><span>جزئیات</span></button>
+                    </article>
+                </ItemContent>
+                <Placeholder><div class="campaign-row skeleton"><span></span><div><i></i><i></i></div></div></Placeholder>
+                <EmptyContent>
+                    @if(!_failed)
+                    {
+                        <div class="directory-empty"><div class="empty-art"><ShellIcon Name="@(_status==CampaignStatusFilter.All && string.IsNullOrWhiteSpace(_query)?"mail":"search")" /></div>
+                        <h2>@(_status==CampaignStatusFilter.All && string.IsNullOrWhiteSpace(_query)?"هنوز پیامک گروهی ارسال نکرده‌اید":"ارسالی با این فیلتر پیدا نشد")</h2>
+                        <p>@(_status==CampaignStatusFilter.All && string.IsNullOrWhiteSpace(_query)?"برای اطلاع‌رسانی به مشتریان، یک پیام بنویسید و گیرندگان را انتخاب کنید.":"عبارت جستجو یا وضعیت ارسال را تغییر دهید.")</p>
+                        @if(_status==CampaignStatusFilter.All && string.IsNullOrWhiteSpace(_query)){<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="NewCampaign" StartIcon="@Icons.Material.Outlined.Add">پیامک جدید</MudButton>}
+                        else{<MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="Reset">پاک کردن فیلترها</MudButton>}
+                        </div>
+                    }
+                </EmptyContent>
+            </Virtualize>
+        </div>
+    </section>
+</div>

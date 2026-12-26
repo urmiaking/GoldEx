@@ -17,7 +17,7 @@ internal sealed class BulkSmsService(HttpClient http,JsonSerializerOptions json)
     }
     public Task<AudiencePage> AudienceAsync(AudienceFilter filter,int skip,int take,CancellationToken ct=default)
         =>Read<AudiencePage>(http.GetAsync($"{Base}/audience?q={Uri.EscapeDataString(filter.Query??"")}&type={filter.Type}&skip={skip}&take={take}",ct),ct);
-    public Task<CampaignInfo> PrepareAsync(PrepareCampaign request,CancellationToken ct=default)=>Read<CampaignInfo>(http.PostAsJsonAsync($"{Base}/preview",request,json,ct),ct);
+    public Task<CampaignPreview> PrepareAsync(PrepareCampaign request,CancellationToken ct=default)=>Read<CampaignPreview>(http.PostAsJsonAsync($"{Base}/preview",request,json,ct),ct);
     public Task<CampaignInfo> DispatchAsync(Guid id,bool retry,CancellationToken ct=default)=>Read<CampaignInfo>(http.PostAsync($"{Base}/{id}/confirm?retry={retry.ToString().ToLowerInvariant()}",null,ct),ct);
-    public Task<List<CampaignInfo>> HistoryAsync(CancellationToken ct=default)=>Read<List<CampaignInfo>>(http.GetAsync($"{Base}/history",ct),ct);
+    public Task<CampaignPage> HistoryAsync(CampaignFilter filter,int skip,int take,CancellationToken ct=default)=>Read<CampaignPage>(http.GetAsync($"{Base}/history?q={Uri.EscapeDataString(filter.Query??"")}&status={filter.Status}&skip={skip}&take={take}",ct),ct);
 }

@@ -18,6 +18,7 @@ internal sealed class BulkSmsRecipientConfiguration : IEntityTypeConfiguration<B
     public void Configure(EntityTypeBuilder<BulkSmsRecipient> b)
     {
         b.ToTable("BulkSmsRecipients"); b.HasKey(x => new { x.CampaignId, x.Mobile });
+        b.Property(x => x.RenderedText).HasMaxLength(BulkSmsRules.MaxLength);
         b.Property(x => x.Mobile).IsUnicode(false).HasMaxLength(11); b.HasIndex(x => new { x.StoreId, x.CampaignId, x.Outcome });
     }
 }

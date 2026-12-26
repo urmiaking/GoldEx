@@ -474,6 +474,10 @@ namespace GoldEx.Server.Infrastructure.Migrations
                     b.Property<int?>("ProviderId")
                         .HasColumnType("int");
 
+                    b.Property<string>("RenderedText")
+                        .HasMaxLength(670)
+                        .HasColumnType("nvarchar(670)");
+
                     b.Property<Guid>("StoreId")
                         .HasColumnType("uniqueidentifier");
 

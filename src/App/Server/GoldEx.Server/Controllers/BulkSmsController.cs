@@ -15,9 +15,9 @@ public sealed class BulkSmsController(IBulkSmsService service) : ApiControllerBa
     public Task<AudiencePage> Audience(string? q,CustomerType? type,int skip,int take,CancellationToken ct)
         =>service.AudienceAsync(new(q,type),skip,take,ct);
     [HttpPost("preview")]
-    public Task<CampaignInfo> Preview([FromBody] PrepareCampaign request,CancellationToken ct)=>service.PrepareAsync(request,ct);
+    public Task<CampaignPreview> Preview([FromBody] PrepareCampaign request,CancellationToken ct)=>service.PrepareAsync(request,ct);
     [HttpPost("{id:guid}/confirm")]
     public Task<CampaignInfo> Confirm(Guid id,bool retry,CancellationToken ct)=>service.DispatchAsync(id,retry,ct);
     [HttpGet("history")]
-    public Task<List<CampaignInfo>> History(CancellationToken ct)=>service.HistoryAsync(ct);
+    public Task<CampaignPage> History(string? q, CampaignStatusFilter status, int skip, int take, CancellationToken ct)=>service.HistoryAsync(new(q,status),skip,take,ct);
 }

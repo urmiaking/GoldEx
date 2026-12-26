@@ -27,3 +27,30 @@ public static class BulkSmsRules
         return length <= 160 ? 1 : (length + 152) / 153;
     }
 }
+
+public sealed record CampaignPreview(CampaignInfo Campaign, string[] Examples, int MinParts, int MaxParts, long TotalParts);
+public enum CampaignStatusFilter { All, Sending, Accepted, Issues, Simulated }
+public sealed record CampaignFilter(string? Query = null, CampaignStatusFilter Status = CampaignStatusFilter.All);
+public sealed record CampaignPage(int Total, IReadOnlyList<CampaignInfo> Rows);
+
+public static class BulkSmsTemplate
+{
+    public const string Store = "{{نام فروشگاه}}";
+    public const string Customer = "{{نام مشتری}}";
+    private static readonly System.Text.RegularExpressions.Regex Token = new(@"\{\{([^{}]+)\}\}", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // Match once, never re-evaluate text that came from a customer or store name.
+    public static bool IsValid(string text)
+    {
+        if (text.Length > BulkSmsRules.MaxLength) return false;
+        var rest = Token.Replace(text, m => m.Value is Store or Customer ? "" : "{{INVALID}}");
+        return !rest.Contains("{{") && !rest.Contains("}}");
+    }
+    public static string Render(string text, string store, string customer) =>
+        Token.Replace(text, m => m.Value switch
+        {
+            Store => store,
+            Customer => customer,
+            _ => throw new ArgumentException("Unknown SMS placeholder.")
+        });
+}
