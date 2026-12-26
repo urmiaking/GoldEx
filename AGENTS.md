@@ -1,5 +1,7 @@
 # GoldEx AI Agent Instructions
 
+Enterprise bulk SMS: see [module guard, delivery semantics and local QA](docs/ai/BULK_SMS.md). Never use the live gateway for verification.
+
 Read these documents before generating code:
 
 - ./docs/ai/ARCHITECTURE.md

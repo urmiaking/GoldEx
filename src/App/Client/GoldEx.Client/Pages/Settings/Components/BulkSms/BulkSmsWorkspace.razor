@@ -1,0 +1,83 @@
+@using GoldEx.Shared.DTOs.BulkSms
+@using GoldEx.Shared.Services.Abstractions
+@using GoldEx.Client.Components.Components.Dialogs
+@inject IBulkSmsService Service
+@implements IDisposable
+
+<EditorDialogFrame>
+    <DialogContent>
+        <div class="sms-wizard" dir="rtl">
+            <div class="sms-steps" aria-label="مراحل ارسال">
+                @foreach (var entry in new[] { (0,"گیرندگان","users"),(1,"متن پیامک","mail"),(2,"تأیید ارسال","check") })
+                {
+                    <button type="button" class="@(entry.Item1==_step?"active":entry.Item1<_step?"done":"")" disabled="@(_busy || entry.Item1>=_step)" @onclick="()=>Go(entry.Item1)" aria-current="@(entry.Item1==_step?"step":null)"><span><ShellIcon Name="@entry.Item3" /></span><b>@entry.Item2</b></button>
+                }
+            </div>
+            @if(_error is not null){<div class="sms-alert" role="alert">@_error</div>}
+            @if(_step==0)
+            {
+                <section class="sms-stage" @key="_step" aria-label="انتخاب گیرندگان">
+                    <div class="stage-head"><div><h3>مشتریان فروشگاه</h3><small>فقط شماره‌های همراه معتبر و یکتا نمایش داده می‌شوند.</small></div><span class="total-badge">@Fa(_total) نفر</span></div>
+                    <div class="sms-filters">
+                        <MudTextField T="string" Value="@_query" ValueChanged="QueryChanged" Immediate="true" DebounceInterval="300" Clearable="true" Label="نام یا شماره همراه" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" />
+                        <MudSelect T="CustomerType?" Value="@_type" ValueChanged="TypeChanged" Label="نوع مشتری" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Groups" ToStringFunc="@(v=>v.HasValue?v.Value.GetDisplayName():"همه مشتریان")">
+                            <MudSelectItem T="CustomerType?" Value="@((CustomerType?)null)"><div class="type-item"><MudIcon Icon="@Icons.Material.Outlined.Groups" Color="Color.Primary" Size="Size.Small" />همه مشتریان</div></MudSelectItem>
+                            @foreach(var t in Enum.GetValues<CustomerType>()){
+                                <MudSelectItem T="CustomerType?" Value="@t"><div class="type-item"><MudIcon Icon="@TypeIcon(t)" Color="Color.Primary" Size="Size.Small" />@t.GetDisplayName()</div></MudSelectItem>
+                            }
+                        </MudSelect>
+                    </div>
+                    <div class="choose"><label><input type="checkbox" checked="@(_all && _ids.Count==0)" @onchange="SelectAll" disabled="@(_total==0 || _busy || _loading)" /> انتخاب همه نتایج</label><button type="button" class="quiet" disabled="@(Selected==0 || _busy)" @onclick="Clear">پاک کردن انتخاب</button></div>
+                    <div class="audience" role="region" tabindex="0" aria-label="فهرست مشتریان قابل انتخاب">
+                        <Virtualize TItem="AudienceRow" @key="_revision" ItemsProvider="LoadRows" ItemSize="54" OverscanCount="3">
+                            <ItemContent Context="r">
+                                <label class="person @(Checked(r.CustomerId)?"selected":"")" @key="r.CustomerId">
+                                    <input type="checkbox" checked="@Checked(r.CustomerId)" @onchange="()=>Toggle(r.CustomerId)" disabled="@_busy" />
+                                    <span class="avatar">@Initial(r.FullName)</span><span class="person-name"><strong>@r.FullName</strong><small>@r.Type.GetDisplayName()</small></span>
+                                    <bdi class="number">@Fa(r.Mobile)</bdi>
+                                </label>
+                            </ItemContent>
+                            <Placeholder><div class="person ghost"><i></i><i></i></div></Placeholder>
+                            <EmptyContent><div class="empty"><ShellIcon Name="search" /><b>مشتری قابل انتخابی پیدا نشد</b><small>نوع مشتری یا عبارت جستجو را تغییر دهید.</small></div></EmptyContent>
+                        </Virtualize>
+                    </div>
+                </section>
+            }
+            else if(_step==1)
+            {
+                <section class="sms-stage" @key="_step" aria-label="متن پیام">
+                    <div class="stage-head"><div><h3>پیام شما</h3><small>متن را بنویس و در صورت نیاز شخصی‌سازی کن.</small></div><span class="total-badge">@Fa(Selected) گیرنده</span></div>
+                    <MudTextField T="string" Value="@_text" ValueChanged="TextChanged" Immediate="true" Label="متن پیامک" Lines="5" MaxLength="@BulkSmsRules.MaxLength" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth="true" />
+                    <div class="sms-meter"><span>@Fa(_text.Length) / @Fa(BulkSmsRules.MaxLength) نویسه</span><small>@(_text.Contains("{{")?"تعداد بخش پس از جایگزینی محاسبه می‌شود.":$"حدود {Fa(BulkSmsRules.Parts(_text.Trim()))} بخش برای هر نفر")</small></div>
+                    @if(!BulkSmsTemplate.IsValid(_text)){<div class="sms-alert" role="alert">متغیر پیامک ناقص یا نامعتبر است. از دکمه‌های زیر استفاده کنید.</div>}
+                    <div class="tokens">
+                        <div class="token-head"><ShellIcon Name="spark" /><b>درج خودکار در متن</b></div>
+                        <p>هنگام ارسال، اطلاعات واقعی فروشگاه و هر مشتری جایگزین این عبارت‌ها می‌شود.</p>
+                        <div class="token-buttons"><button type="button" @onclick="()=>Insert(BulkSmsTemplate.Store)"><MudIcon Icon="@Icons.Material.Outlined.Storefront" Size="Size.Small" /><span>نام فروشگاه</span><ShellIcon Name="plus" /></button><button type="button" @onclick="()=>Insert(BulkSmsTemplate.Customer)"><MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Small" /><span>نام مشتری</span><ShellIcon Name="plus" /></button></div>
+                    </div>
+                    <label class="consent"><input type="checkbox" @bind="_consent" @bind:after="Invalidate" /> از گیرندگان اجازهٔ دریافت این پیام را دارم.</label>
+                </section>
+            }
+            else if (_preview is not null)
+            {
+                <section class="sms-stage" @key="_step" aria-label="تأیید نهایی">
+                    <div class="stage-head"><div><h3>پیش‌نمایش واقعی</h3><small>قبل از تأیید، متن و تعداد نهایی را بررسی کنید.</small></div><span class="total-badge">@Fa(_preview.Campaign.Total) گیرنده</span></div>
+                    <div class="preview-stats"><div><span>گیرندگان</span><strong>@Fa(_preview.Campaign.Total)</strong></div><div><span>مجموع بخش‌های پیام</span><strong>@Fa(_preview.TotalParts)</strong></div><div><span>بخش برای هر نفر</span><strong>@Fa(_preview.MinParts)@(_preview.MinParts==_preview.MaxParts?"":$" تا {Fa(_preview.MaxParts)}")</strong></div></div>
+                    <div class="examples">@foreach(var sample in _preview.Examples){<article><span class="bubble-label"><ShellIcon Name="mail" />نمونه متن پس از جایگزینی</span><div class="bubble">@sample</div></article>}</div>
+                    <div class="note"><ShellIcon Name="check" /><span>در این مرحله هنوز پیامکی ارسال نشده. تعداد بخش‌ها برآوردی است و مبلغ قطعی به پنل پیامک بستگی دارد.</span></div>
+                </section>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <div class="sms-footer">
+            <span class="selection-summary"><ShellIcon Name="users" /><b>@Fa(_step==2?_preview?.Campaign.Total??Selected:Selected)</b> گیرنده</span>
+            <div class="footer-buttons">
+                <MudButton Variant="Variant.Text" Color="Color.Default" Disabled="_busy" OnClick="@Back">@(_step==0?"انصراف":"بازگشت")</MudButton>
+                @if(_step==0){<MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || _loading || Selected is <=0 or >BulkSmsRules.MaxRecipients)" OnClick="Next" EndIcon="@Icons.Material.Filled.ChevronLeft">ادامه</MudButton>}
+                else if(_step==1){<MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanReview)" OnClick="Preview" EndIcon="@Icons.Material.Filled.ChevronLeft">@(_busy?"در حال بررسی…":"پیش‌نمایش پیامک")</MudButton>}
+                else{<MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="Confirm" StartIcon="@Icons.Material.Outlined.Send">@(_busy?"در حال ثبت…":"تأیید و ارسال")</MudButton>}
+            </div>
+        </div>
+    </DialogActions>
+</EditorDialogFrame>

@@ -1,0 +1,38 @@
+@using GoldEx.Shared.DTOs.BulkSms
+@using GoldEx.Shared.Services.Abstractions
+@using GoldEx.Client.Components.Services
+@using GoldEx.Client.Components.Components.Dialogs
+@using static GoldEx.Client.Pages.Settings.Components.BulkSms.BulkSmsDirectory
+@inject IBulkSmsService Service
+<EditorDialogFrame>
+    <DialogContent>
+        <div class="details-body" dir="rtl">
+            <div class="details-top"><strong>@StateTitle(Campaign)</strong><span>@DateLabel(Campaign.CreatedUtc)</span></div>
+            <blockquote>@Campaign.Text</blockquote>
+            <div class="details-counts">
+                @foreach(var row in new[]{(Campaign.Total,"گیرنده"),(Campaign.Accepted,"پذیرفته‌شده"),(Campaign.Rejected,"ردشده"),(Campaign.Unknown,"نامعلوم"),(Campaign.Skipped,"شماره تغییر کرده"),(Campaign.Pending,"ارسال‌نشده"),(Campaign.Simulated,"شبیه‌سازی")}.Where(x=>x.Item1>0)){<div><strong>@Fa(row.Item1)</strong><small>@row.Item2</small></div>}
+            </div>
+            <p>پذیرفته‌شده به معنی پذیرش پیام توسط اپراتور است؛ تحویل به گوشی را تضمین نمی‌کند. پیام‌های نامعلوم باید ابتدا با اپراتور تطبیق داده شوند و خودکار تکرار نمی‌شوند.</p>
+            @if(_confirm){<div class="retry-note" role="alert">ارسال مجدد تنها برای @Fa(Campaign.Rejected+Campaign.Pending) گیرندهٔ ردشده یا ارسال‌نشده انجام می‌گیرد. تأیید می‌کنید؟</div>}
+            @if(_error){<div class="retry-note" role="alert">نتیجه دریافت نشد؛ وضعیت در فهرست ارسال‌ها بررسی شود.</div>}
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Disabled="_busy" OnClick="Close">بستن</MudButton>
+        @if(Campaign.State==CampaignState.Finished && Campaign.Rejected+Campaign.Pending>0){
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" OnClick="Retry">@(_confirm?"تأیید ارسال مجدد":"ارسال مجدد")</MudButton>
+        }
+    </DialogActions>
+</EditorDialogFrame>
+@code {
+    [CascadingParameter] public ResponsiveDialogSession Session {get;set;}=default!;
+    [Parameter, EditorRequired] public CampaignInfo Campaign {get;set;}=default!;
+    private bool _confirm,_error,_busy;
+    private void Close()=>Session.Cancel();
+    private async Task Retry()
+    {
+        if(_busy)return;if(!_confirm){_confirm=true;return;}_busy=true;Session.SetBusy(true);
+        try{var r=await Service.DispatchAsync(Campaign.Id,true);Session.Close(r);}
+        catch{_error=true;}finally{_busy=false;Session.SetBusy(false);}
+    }
+}

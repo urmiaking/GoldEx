@@ -78,6 +78,7 @@ public partial class Stores
                         IsActive = item.IsActive,
                         SmartTrayEnabled = item.SmartTrayEnabled,
                         AiEnabled = item.AiEnabled,
+                        BulkSmsEnabled = item.BulkSmsEnabled,
                         VitrineEnabled = item.VitrineEnabled,
                         Index = (filter.Skip ?? 0) + idx + 1
                     }).ToList()

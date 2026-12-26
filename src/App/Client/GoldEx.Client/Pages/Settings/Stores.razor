@@ -27,7 +27,7 @@
                         <span class="st-name">@context.Name <span class="st-label">@(context.IsActive ? "فعال" : "غیرفعال")</span></span>
                         <small><bdi>@context.Slug</bdi> <bdi>@context.CustomDomain</bdi></small>
                         <div class="st-modules">
-                            @foreach (var (name, enabled) in new[] { ("سینی هوشمند", context.SmartTrayEnabled), ("هوش مصنوعی", context.AiEnabled), ("ویترین", context.VitrineEnabled) })
+                            @foreach (var (name, enabled) in new[] { ("سینی هوشمند", context.SmartTrayEnabled), ("هوش مصنوعی", context.AiEnabled), ("ویترین", context.VitrineEnabled), ("پیامک گروهی", context.BulkSmsEnabled) })
                             {
                                 <span class="@(enabled ? "st-accent" : "st-muted")"><ShellIcon Name="@(enabled ? "check" : "minus")" />@name<span class="visually-hidden">@(enabled ? "فعال" : "غیرفعال")</span></span>
                             }

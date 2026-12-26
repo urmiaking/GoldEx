@@ -26,6 +26,9 @@ internal class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(x => x.PhoneNumber)
             .HasMaxLength(25);
 
+        builder.Property<string?>(BulkMobileColumn.Name).HasMaxLength(11).IsUnicode(false).HasComputedColumnSql(BulkMobileColumn.Sql(), stored: true);
+        builder.HasIndex(nameof(Customer.StoreId), BulkMobileColumn.Name);
+
         builder.Property(x => x.Address)
             .HasMaxLength(200);
 

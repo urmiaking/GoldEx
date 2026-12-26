@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GoldEx.Server.Application.Services;
 
-public enum StoreModule { SmartTray, Ai, Vitrine }
+public enum StoreModule { SmartTray, Ai, Vitrine, BulkSms }
 
 public static class StoreModuleAccess
 {
@@ -18,6 +18,7 @@ public static class StoreModuleAccess
         {
             StoreModule.SmartTray => store.SmartTrayEnabled,
             StoreModule.Ai => store.AiEnabled,
+            StoreModule.BulkSms => store.BulkSmsEnabled,
             StoreModule.Vitrine => store.VitrineEnabled,
             _ => false
         };

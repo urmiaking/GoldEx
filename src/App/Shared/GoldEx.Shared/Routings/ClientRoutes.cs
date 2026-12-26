@@ -109,6 +109,7 @@ public static class ClientRoutes
         public const string Coins = $"{SettingsPrefix}/coins";
         public const string BarcodeBuilder = $"{SettingsPrefix}/barcode-builder";
         public const string SmsTemplates = $"{SettingsPrefix}/sms-templates";
+        public const string BulkSms = $"{SettingsPrefix}/bulk-sms";
         public const string SmsLogs = $"{SettingsPrefix}/sms-logs";
         public const string BackupRestore = $"{SettingsPrefix}/backup-restore";
         public const string LicenseRequests = $"{SettingsPrefix}/license-requests";
